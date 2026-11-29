@@ -1,9 +1,9 @@
 .master-site #masterApp {
-  --workspace-ink: #271c1c;
-  --workspace-muted: #655958;
-  --workspace-accent: #762638;
-  --workspace-border: #eaded9;
-  --workspace-paper: #fffdfb;
+  --workspace-ink: var(--premium-ink);
+  --workspace-muted: #505D50;
+  --workspace-accent: var(--premium-forest);
+  --workspace-border: var(--premium-border);
+  --workspace-paper: var(--premium-paper);
 }
 .master-site #masterApp .workspace-heading {
   display: flex;
@@ -177,7 +177,7 @@
   margin-top: 5px;
   padding: 3px 8px;
   background: #f6e9ec;
-  color: #762638;
+  color: var(--premium-forest);
   border-radius: 7px;
   font-weight: 750;
 }

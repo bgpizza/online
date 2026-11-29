@@ -40,7 +40,11 @@
   list-style: none;
 }
 .operations-order-summary::-webkit-details-marker { display: none; }
-.operations-order-summary:hover { background: #f7f2e5; }
+.operations-order-summary:hover { background: var(--premium-cream); }
+.master-site #masterApp #ordersGrid .order-card.new .operations-order-summary {
+  background: #FFF0C8;
+  box-shadow: inset 4px 0 var(--premium-gold);
+}
 .operations-order-summary small { display: block; }
 .operations-items { overflow-wrap: anywhere; }
 .operations-expand { color: var(--premium-forest); font-weight: 750; }

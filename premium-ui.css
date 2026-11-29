@@ -1,13 +1,15 @@
 /* Shared Bake & Grill visual system. Ordering and workspace states keep their
    existing layout and event contracts. */
 :root {
-  --premium-forest: #123b2b;
+  --premium-forest: #173F2B;
   --premium-dark: #0b281d;
-  --premium-cream: #faf6ec;
-  --premium-paper: #fffdf8;
-  --premium-gold: #fbc547;
-  --premium-ink: #202620;
-  --premium-border: #e6dccb;
+  --premium-cream: #FFF8EB;
+  --premium-paper: #FFFFFF;
+  --premium-gold: #FFC83D;
+  --premium-ink: #222820;
+  --premium-border: #E8DFCE;
+  --premium-danger: #A9372B;
+  --premium-gold-hover: #F2B925;
   --premium-heading: Georgia, "Times New Roman", serif;
   --premium-shadow: 0 8px 25px #362b1710;
 }
@@ -789,7 +791,7 @@ body.customer-storefront #accountDashboard :is(.account-profile-head, .account-f
   box-shadow: var(--premium-shadow);
 }
 .customer-tracker .tracker .track-status-top .tracking-estimate {
-  border-color: #fbc54770;
+  border-color: #FFC83D70;
 }
 .customer-tracker .tracker .track-status-top .tracking-estimate strong {
   color: var(--premium-gold);
@@ -926,8 +928,9 @@ body.customer-storefront #checkoutModal .checkout-footer #confirmProceedOrder,
   min-height: 48px;
 }
 .customer-storefront #customizeSheet .customize-size-option:has(input:checked) {
-  background: #ffe8a4;
-  outline-color: #b4800f;
+  background: var(--premium-forest);
+  border-color: var(--premium-forest);
+  outline-color: var(--premium-forest);
 }
 .customer-storefront .manual-location-card-reference .manual-location-head,
 body.customer-storefront #checkoutModal .checkout-head {
@@ -1009,13 +1012,13 @@ body.customer-storefront #checkoutModal .checkout-coupon {
     margin-top: .85rem;
   }
   body.customer-storefront #categories {
-    background: var(--premium-forest);
+    background: var(--premium-cream);
     border-radius: .75rem;
   }
   body.customer-storefront #categories .cat.active {
-    background: var(--premium-gold);
-    border-color: var(--premium-gold);
-    color: var(--premium-dark);
+    background: var(--premium-forest);
+    border-color: var(--premium-forest);
+    color: var(--premium-paper);
   }
   body.customer-storefront #cartDrawer {
     display: flex;
@@ -1173,4 +1176,56 @@ body.customer-storefront #checkoutModal .checkout-coupon {
   body.customer-storefront #floatingCart .floating-cart-arrow span {
     display: none;
   }
+}
+
+.customer-storefront #menu .section > h2,
+.customer-storefront :is(.home-section-heading, .customer-account-page-head) :is(h1, h2) {
+  color: var(--premium-forest);
+}
+
+body.customer-storefront #customizeSheet #customizeBody .customize-size-option:has(input:checked) {
+  background: var(--premium-forest) !important;
+  border-color: var(--premium-forest) !important;
+  box-shadow: none !important;
+  color: var(--premium-paper);
+}
+
+body.customer-storefront #customizeSheet #customizeBody .customize-size-option:has(input:checked) :is(b, small, strong) {
+  color: var(--premium-paper) !important;
+}
+
+.customer-storefront #menu .product-card-action :is(.product-inline-qty, .qty-inline),
+.customer-storefront #customizeSheet .customize-qty,
+.customer-storefront #customizeSheet .customize-qty button,
+.customer-storefront #cartDrawer .cart-line .qty button {
+  background: var(--premium-paper) !important;
+  border: 1px solid var(--premium-border) !important;
+  color: var(--premium-forest) !important;
+}
+
+.customer-storefront :is(.location-status.bad, .checkout-error),
+.master-site :is(.status.out, .login-error) {
+  color: var(--premium-danger);
+}
+
+.master-site #loginGate {
+  background: var(--premium-cream);
+}
+
+.master-site #loginGate .login-box {
+  border: 1px solid var(--premium-border);
+  box-shadow: var(--premium-shadow);
+}
+
+.master-site #loginGate h1 {
+  color: var(--premium-forest);
+}
+
+.master-site #loginGate .login-btn {
+  background: var(--premium-gold);
+  color: var(--premium-forest);
+}
+
+.master-site #masterApp .master-bottom-nav {
+  background: var(--premium-forest);
 }
