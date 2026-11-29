@@ -31,7 +31,7 @@ async function syncCustomerAccount(user,nameHint=""){
  if(!before.exists)data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
  await ref.set(data,{merge:true});
  const profile={name,phone,uid:user.uid,phoneVerified:true};
- localStorage.setItem("bakeGrillCustomerProfile",JSON.stringify(profile));
+ try{localStorage.setItem("bakeGrillCustomerProfile",JSON.stringify(profile));}catch{}
  if(typeof customerProfile!=="undefined")customerProfile=profile;
  return {profile,isNew:!before.exists};
 }
@@ -169,7 +169,18 @@ async function finishLogin(code,target){
  // Firebase Phone Auth creates the Firebase Authentication user automatically
  // the first time this phone number successfully confirms an OTP.
  // Always ensure its UID-keyed Firestore customer profile exists as well.
- const result=await syncCustomerAccount(user,pendingName);
+ const enteredName=pendingName;
+ let result;
+ if(target==="checkout"){
+  const profile={name:String(enteredName||"Customer").trim().slice(0,60)||"Customer",
+   phone:normPhone(user.phoneNumber),uid:user.uid,phoneVerified:true};
+  if(typeof customerProfile!=="undefined")customerProfile=profile;
+  try{localStorage.setItem("bakeGrillCustomerProfile",JSON.stringify(profile));}catch{}
+  result={profile,isNew:false};
+  void syncCustomerAccount(user,profile.name).catch(error=>console.warn("Customer profile sync:",error));
+ }else{
+  result=await syncCustomerAccount(user,enteredName);
+ }
  const profile=result.profile,name=profile.name;
  window.saveCustomerDeliveryPreference?.();
  void window.restoreActiveCustomerOrder?.(user).catch(error=>console.warn("Active order:",error));
