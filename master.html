@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="promotions.css?v=20261124-coupon-stats-v1">
 <link rel="stylesheet" href="master-workspace.css?v=20261128-readable-text">
 <link rel="stylesheet" href="premium-ui.css?v=2">
+<link rel="stylesheet" href="master-operations.css?v=1">
 </head>
 <body class="master-site">
 <div id="loginGate" class="login-gate">
@@ -45,18 +46,19 @@
 
   <nav class="master-bottom-nav" aria-label="Master navigation">
     <div class="reference-staff-brand" aria-hidden="true"><img src="assets/logo.webp" alt=""><b>Bake &amp; Grill</b><small>Sanjua–Bakhrahat</small></div>
-    <button type="button" class="nav-item active" data-view="orders" aria-current="page"><span aria-hidden="true">▣</span><small>Orders</small></button>
+    <button type="button" class="nav-item active" data-view="orders" aria-current="page"><span aria-hidden="true">▣</span><small>Live Orders</small></button>
+    <button type="button" class="nav-item" data-view="corrections"><span aria-hidden="true">◇</span><small>Correction Requests</small></button>
     <button type="button" class="nav-item" data-view="customers"><span aria-hidden="true">◎</span><small>Customers</small></button>
     <button type="button" class="nav-item" data-view="analytics"><span aria-hidden="true">▥</span><small>Analytics</small></button>
     <button type="button" class="nav-item" data-view="inventory"><span aria-hidden="true">▤</span><small>Stock</small></button>
-    <button type="button" class="nav-item" data-view="menu"><span aria-hidden="true">☷</span><small>Menu</small></button>
-    <button type="button" class="nav-item" data-view="promotions"><span aria-hidden="true">◇</span><small>Promotions</small></button>
+    <button type="button" class="nav-item" data-view="menu"><span aria-hidden="true">☷</span><small>Menu Management</small></button>
+    <button type="button" class="nav-item" data-view="promotions"><span aria-hidden="true">◇</span><small>Coupons &amp; Promotions</small></button>
     <button type="button" class="nav-item" data-view="settings"><span aria-hidden="true">⚙</span><small>Settings</small></button>
   </nav>
 
   <section id="viewOrders" class="master-view active-view">
     <div class="orders-topline workspace-heading">
-      <div><h1>Order desk</h1><p>Website orders and delivery operations</p></div>
+      <div><h1>Live Orders</h1><p>Incoming orders and kitchen operations</p></div>
       <div class="workspace-actions">
         <button type="button" id="shopToggle" class="delivery-btn on" aria-pressed="true" disabled>Shop OPEN</button>
         <button type="button" id="deliveryToggle" class="delivery-btn on" aria-label="Toggle delivery availability" aria-pressed="true">Delivery ON</button>
@@ -89,8 +91,17 @@
         <label>Sort<select id="orderSort"><option value="overdue">Overdue first</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
       </div>
     </section>
+    <div class="operations-order-labels" aria-hidden="true"><span>Order #</span><span>Items</span><span>Amount</span><span>Placed (IST)</span><span>Status</span><span>ETA</span><span>Details</span></div>
     <section id="ordersGrid" class="orders-grid"></section>
     <button id="moreOrders" class="secondary" type="button" hidden>Show more orders</button>
+  </section>
+
+  <section id="viewCorrections" class="master-view">
+    <header class="workspace-heading"><div><h1>Correction Requests</h1><p>Review changes requested by customers.</p></div>
+      <label class="operations-sound"><input id="correctionAlert" type="checkbox" checked> Sound alert</label>
+    </header>
+    <div class="operations-filter"><strong id="correctionCounts" aria-live="polite"></strong><label>Show <select id="correctionFilter"><option value="all">All requests</option><option value="pending">Pending</option><option value="resolved">Resolved</option></select></label></div>
+    <div class="operations-table-wrap"><table class="operations-table"><thead><tr><th scope="col">Order</th><th scope="col">Request</th><th scope="col">Updated (IST)</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="correctionRows"></tbody></table></div>
   </section>
 
   <section id="viewCustomers" class="master-view">
@@ -289,7 +300,7 @@
   </section>
 
   <section id="viewInventory" class="master-view">
-    <header class="inventory-heading"><h1>Inventory</h1><button type="button" class="secondary" onclick="switchMasterView('menu')">Manage menu</button></header>
+    <header class="inventory-heading"><h1>Stock</h1><button type="button" class="secondary" onclick="switchMasterView('menu')">Manage menu</button></header>
     <div class="inventory-overview" role="group" aria-label="Filter by stock status">
       <button type="button" data-inv-status="all" aria-pressed="true">All items <b id="invAllCount">0</b></button>
       <button type="button" data-inv-status="in" aria-pressed="false">In stock <b id="invInCount">0</b></button>
@@ -503,9 +514,9 @@
 <script src="order-reference.js?v=1"></script>
 <script src="functions/pickup-slots.js?v=5"></script>
 <script src="order-tracking.js?v=1"></script>
-<script src="master.js?v=20261129-reference-layout"></script>
+<script src="master.js?v=20261129-operations"></script>
 <script src="master-push.js?v=20261120-unified-push-worker-v1"></script>
-<script src="master-ui.js?v=20261128-audit-fixes"></script>
+<script src="master-ui.js?v=20261129-operations"></script>
 <script src="master-enhancements.js?v=20261127-order-board"></script>
 <script src="master-promotions.js?v=20261127-offer-push"></script>
 <script src="master-pwa.js?v=20261120-unified-pwa-worker-v1"></script>
