@@ -399,6 +399,10 @@ function setup(){
     .catch(error=>console.warn("OTP verification prewarm:",error));
  });
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
+function setupAccount(){
+ setup();
+ if(new URLSearchParams(location.search).get("view")==="account")openPage();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setupAccount);else setupAccount();
 window.BakeGrillCustomerAccount={open:openPage,close:closeAccountPage,requestCheckoutOtp:()=>requestOtp("checkout"),refresh:()=>{const u=window.auth?.currentUser;return u?.phoneNumber?loadOrders({uid:u.uid,phone:normPhone(u.phoneNumber)}):Promise.resolve();}};
 })();

@@ -44,6 +44,16 @@ body { background:#faf5e9; color:#103820; }
 .tracker-actions { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; }
 .tracker-actions :is(button,a) { display:grid; place-items:center; text-align:center; padding:.8rem .5rem; border:0; border-radius:.75rem; min-height:48px; font:inherit; font-weight:700; text-decoration:none; background:#074c31; color:white; }
 .tracker-actions a { background:#ffce41; color:#103820; }
+
+.tracker-brand { display:grid; grid-template-columns:3rem 1fr 3rem; text-align:center; border-bottom:1px solid #e4c987; padding-bottom:.65rem; }
+.tracker-brand b,.tracker h1,.tracker-state h2 {font-family:Georgia,serif;color:#074c31}
+.tracker-state {text-align:center;background:#fff;border:1px solid #e8dfcf;border-radius:1rem;padding:1.5rem 1rem;box-shadow:0 8px 22px #5037150d}
+.tracker-state h2 {margin:.65rem 0;font-size:1.65rem}
+.tracker-state p {margin:0 0 1.1rem}
+.tracker-state a {display:block;padding:.75rem;color:#074c31}
+.tracker-state .tracker-primary {background:#074c31;color:white;border-radius:.7rem;font-weight:700;text-decoration:none}
+.tracker-state-icon {display:inline-grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#f4ead1;color:#074c31}
+.tracker [hidden] {display:none!important}
 </style>
 </head>
 <body>
@@ -59,10 +69,10 @@ body { background:#faf5e9; color:#103820; }
     <button id="trackLive" type="button">Refresh status</button>
     <a href="tel:+918240266267">Call Bake &amp; Grill</a>
   </div>
-  <p><a href="./#trackSection">Manage your order</a></p>
+  <p id="trackerManage" hidden><a href="./#trackSection">Manage your order</a></p>
   <div id="customerReviewPrompt" class="bg-customer-review-slot"></div>
-  <button id="enableNotifications" class="push-enable-btn" type="button">Get order updates on this phone</button>
-  <p class="push-help-text" id="pushHelpText">Enable notifications to receive order updates.</p>
+  <button id="enableNotifications" class="push-enable-btn" type="button" hidden>Get order updates on this phone</button>
+  <p class="push-help-text" id="pushHelpText" hidden>Enable notifications to receive order updates.</p>
 </main>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
@@ -90,6 +100,7 @@ function rememberStatus(status,id){
 }
 function showStatus(s,data={},id='',cached=false){
   const el=$('#liveStatus');
+  $('#trackerManage').hidden=false;
   $('#trackerReference').hidden=false;
   $('#trackerReference').textContent='Order #'+(window.BGOrderReference?.(id)||id);
   if(s==='CANCELLED'){
@@ -127,6 +138,8 @@ function showStatus(s,data={},id='',cached=false){
     el.append(time);
   }
   tracking.appendSummary(el,data);
+  const details=el.querySelector('.tracking-summary summary');
+  if(details)details.textContent='Order details';
   if(window.BGReviews)window.BGReviews.render($('#customerReviewPrompt'),id,s,db);
 }
 function renderTrackedSnapshot(data,id,cached){
@@ -141,21 +154,31 @@ async function check(){
   if(refresh.disabled)return;
   refresh.disabled=true;
   $('#liveStatus').textContent='Restoring your order session…';
-  let timer;
   try{
-    await Promise.race([
-      checkOrder(),
-      new Promise(resolve=>{timer=setTimeout(resolve,8500);})
-    ]);
+    await checkOrder();
   }finally{
-    clearTimeout(timer);
     refresh.disabled=false;
+  }
+}
+function showTrackerState(title,message,primary,href,history=false){
+  const status=$('#liveStatus');
+  status.innerHTML='<section class="tracker-state"><span class="tracker-state-icon" aria-hidden="true">↗</span><h2></h2><p></p><a class="tracker-primary"></a></section>';
+  const card=status.firstElementChild;
+  card.querySelector('h2').textContent=title;
+  card.querySelector('p').textContent=message;
+  const action=card.querySelector('a');
+  action.textContent=primary;
+  action.href=href;
+  if(history){
+    const link=document.createElement('a');
+    link.href='./?view=account';
+    link.textContent='View order history';
+    card.append(link);
   }
 }
 async function checkOrder(){
   const params=new URLSearchParams(location.search);
-  const id=String(params.get('order')||savedOrder('bakeGrillActiveOrder')||savedOrder('bakeGrillLastDeliveredOrder')||'').trim().toUpperCase();
-  if(!id){$('#liveStatus').textContent='No recent order found on this device. Place an order here first to track it automatically.';return;}
+  let id=String(params.get('order')||savedOrder('bakeGrillActiveOrder')||'').trim().toUpperCase();
   if(typeof firebaseReady==='undefined'||!firebaseReady){$('#liveStatus').textContent='Firebase is not configured.';return;}
   let authTimer;
   try{
@@ -169,10 +192,30 @@ async function checkOrder(){
     }
   }finally{clearTimeout(authTimer);}
   if(!window.auth?.currentUser?.phoneNumber){
-    $('#liveStatus').innerHTML='Please sign in with your verified mobile number on Bake &amp; Grill, then <a href="index.html">return to your order page</a>.';
+    showTrackerState('Sign in to track','Use the mobile number you placed your order with.','Sign in with mobile number','./?view=account');
     return;
   }
   unsub?.();orderUnsub?.();clearTimeout(trackingConnectTimer);
+  if(!id){
+    const user=window.auth.currentUser;
+    let lookupTimer;
+    try{
+      const orders=await Promise.race([
+        db.collection('orders').where('customerId','==',user.uid).get(),
+        new Promise((_,reject)=>{lookupTimer=setTimeout(()=>reject(new Error('Order lookup timed out')),6500);})
+      ]);
+      const active=orders.docs.filter(doc=>['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY'].includes(String(doc.data().status).toUpperCase()))
+        .sort((a,b)=>window.BGOrderTracking.toMillis(b.data().createdAt)-window.BGOrderTracking.toMillis(a.data().createdAt));
+      id=active[0]?.id;
+      if(!id){
+        showTrackerState('No active order','Once you place an order, you can track it here.','Browse menu','./#menu',!orders.empty);
+        return;
+      }
+    }catch{
+      $('#liveStatus').textContent='Could not check your orders. Tap Refresh status to try again.';
+      return;
+    }finally{clearTimeout(lookupTimer);}
+  }
   if(previousTrackedOrderId!==id){previousTrackedOrderId=id;previousTrackedStatus=null;}
   $('#liveStatus').textContent='Connecting to your live order…';
   const statusTimer=trackingConnectTimer=setTimeout(()=>{
