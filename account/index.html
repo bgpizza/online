@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=4">
+<link rel="stylesheet" href="premium-ui.css?v=6">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -671,6 +671,7 @@
 
 <div class="cart-drawer" id="cartDrawer">
   <div class="drawer-head"><h2>Your Cart</h2><button id="closeCart" type="button" aria-label="Close cart">✕</button></div>
+  <div class="mobile-cart-content">
   <section class="cart-selection" aria-labelledby="cartSelectionTitle">
     <div class="cart-selection-head">
       <div><h3 id="cartSelectionTitle">Selected items</h3><p id="cartSelectionCount"></p></div>
@@ -691,9 +692,12 @@
   
   <div class="cart-rule" id="cartRuleInfo">📍 Calculating delivery rule…</div>
   <div id="cartBillSummary" class="cart-bill-summary"></div>
-  <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
   <div id="cartDeliveryOffNotice" class="delivery-off-notice cart-delivery-off-notice" role="alert" aria-live="assertive" hidden><strong>⛔ DELIVERY IS CURRENTLY OFF</strong><span>We are not accepting delivery orders right now. Please try again later.</span> <button type="button" class="secondary" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway · Collect in store</button></div>
+  </div>
+  <div class="mobile-cart-actions">
+  <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
   <button id="checkoutBtn" class="primary" type="button" onclick="openCheckout()">Checkout →</button>
+  </div>
 </div>
 <div class="overlay" id="overlay"></div>
 
