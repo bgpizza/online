@@ -721,6 +721,37 @@ async function testMasterSound(){
     if(status)status.textContent=error.message||"Sound could not start";
   }
 }
+function watchOrderCorrections(play){
+  let pending=null;
+  return snapshot=>{
+    const next=new Set();
+    snapshot.forEach(doc=>{if(doc.data().correction?.state==="pending")next.add(doc.id);});
+    const hasNewRequest=pending&&[...next].some(id=>!pending.has(id));
+    pending=next;
+    if(hasNewRequest)void play();
+  };
+}
+async function playCorrectionChime(){
+  try{
+    if(!await unlockMasterAudio())throw new Error("Sound is blocked");
+    const ctx=sirenContext;
+    [660,880,1100].forEach((frequency,index)=>{
+      const start=ctx.currentTime+0.04+index*0.19;
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type="sine";
+      osc.frequency.value=frequency;
+      gain.gain.setValueAtTime(0.001,start);
+      gain.gain.exponentialRampToValueAtTime(0.28,start+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,start+0.16);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start);osc.stop(start+0.17);
+    });
+  }catch(error){
+    console.warn("Correction request sound unavailable:",error);
+    const status=$("#masterSoundStatus");
+    if(status)status.textContent="Correction request received. Tap Test Sound to enable alerts.";
+  }
+}
 function stopSiren(){try{clearInterval(sirenTimer);sirenTimer=null;if(sirenContext&&sirenContext.state!=='closed')sirenContext.suspend().catch(()=>{});}catch(e){}}
 
 function stopNewOrderAlert(){clearInterval(newOrderTimer);newOrderTimer=null;activeNewOrderId=null;stopSiren();document.title=ORIGINAL_TITLE;const ov=$("#newOrderOverlay");if(ov)ov.style.display="none";}
@@ -1128,7 +1159,11 @@ function startRealtime(){
     snapshot.forEach(doc => fraudFlags.set(doc.id, doc.data()));
     if (lastOrdersSnapshot) renderOrders(lastOrdersSnapshot);
   }, error => console.error("Fraud flags listener:", error));
-  unsubscribeOrders=db.collection("orders").onSnapshot(renderOrders,e=>{console.error(e);$("#ordersGrid").innerHTML='<div class="empty-orders"><b>Could not load orders</b><span>Check Firebase connection and rules.</span></div>'});
+  const checkCorrections=watchOrderCorrections(playCorrectionChime);
+  unsubscribeOrders=db.collection("orders").onSnapshot(snapshot=>{
+    checkCorrections(snapshot);
+    renderOrders(snapshot);
+  },e=>{console.error(e);$("#ordersGrid").innerHTML='<div class="empty-orders"><b>Could not load orders</b><span>Check Firebase connection and rules.</span></div>'});
   renderMenuEditor();
 }
 async function init(){
