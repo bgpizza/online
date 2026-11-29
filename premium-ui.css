@@ -645,12 +645,12 @@ body.customer-storefront .premium-home-hero .hero-actions a {
 
 @media (min-width: 900px) {
   body.customer-storefront .premium-home-hero {
-    grid-template-columns: minmax(265px, .8fr) minmax(0, 1.7fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
   }
 
   .premium-home-copy { grid-column: 1; grid-row: 1; }
-  .premium-home-hero .hero-carousel { grid-column: 2; grid-row: 1; }
+  .premium-home-hero .hero-carousel { grid-column: 1; }
   .premium-home-hero .storefront-hero:not([hidden]) { grid-column: 1 / -1; }
 }
 
