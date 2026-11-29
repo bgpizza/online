@@ -2407,18 +2407,7 @@ async function proceedOrderCore(){
   }
   const wantsOrderPush=!!document.getElementById('checkoutOrderNotifications')?.checked;
   cart=[];
-  closeCheckout();
-  closeCart();
-  closeOrderComplete();
-  openTrackingView({immediate:true});
-  try{
-    subscribeToOrder(orderId);
-    showOrderComplete(orderId);
-  }catch(error){
-    console.warn("Tracking initialization:",error);
-    const liveStatus=$("#liveStatus");
-    if(liveStatus)liveStatus.textContent="Order #"+window.BGOrderReference(orderId)+" placed. Open Track to reconnect.";
-  }
+  try { localStorage.setItem("bakeGrillActiveOrder",orderId); }catch {}
   try { sessionStorage.removeItem(ORDER_ATTEMPT_KEY); }catch {}
   try {
     if(readOrderDraft(localStorage,ORDER_ATTEMPT_KEY)?.orderId===order.orderId){
@@ -2461,20 +2450,6 @@ async function proceedOrder(){
   }
 }
 
-function showOrderComplete(orderId){
-  $("#orderComplete")?.classList.remove("show");
-  document.body.classList.remove("order-complete-open");
-  const pushReady=!!window.BakeGrillPush?.isEnabled?.();
-  if(pushReady)window.BakeGrillPush?.refreshUI?.();
-  else{
-    const pushButton=document.getElementById("enableNotifications");
-    if(pushButton){pushButton.textContent="🔔 Get Order Updates on This Phone";pushButton.disabled=false;pushButton.hidden=false;}
-    const pushHelp=document.getElementById("pushHelpText");
-    if(pushHelp){pushHelp.hidden=false;pushHelp.textContent="Your order has been sent to Bake & Grill. Enable notifications to receive status updates on this phone.";}
-  }
-  const liveStatus=document.getElementById("liveStatus");
-  if(liveStatus)liveStatus.textContent="Order #"+window.BGOrderReference(orderId)+" placed. Waiting for Bake & Grill to accept it…";
-}
 function openTrackingView({immediate=false}={}){
   const trackSection=document.getElementById("trackSection");
   document.querySelectorAll('.app-nav-item').forEach(function(x){
@@ -2806,10 +2781,6 @@ setTimeout(()=>{
         document.querySelectorAll('.app-nav-item').forEach(function(x){x.classList.remove('active');});
         btn.classList.add('active');
         if(target==='home') window.scrollTo({top:0,behavior:'smooth'});
-        if(target==='track'){
-          var id=lastObservedTrackOrderId;
-          window.location.assign(id?'./track.html?order='+encodeURIComponent(id):'./track.html');
-        }
         if(target==='offers') (document.querySelector('#storefrontOffers:not([hidden])') || document.getElementById('homeOffersSection'))?.scrollIntoView({behavior:'smooth',block:'start'});
         if(target==='cart') window.openCart ? window.openCart() : document.getElementById('openCart')?.click();
       });
