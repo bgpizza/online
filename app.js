@@ -299,7 +299,7 @@ function renderMenuCategories(){
   const visible=new Set(getMenuItems().filter(item=>item.category!=="Add-ons").map(item=>item.category));
   const names=["all",...categoryOrder.filter(category=>visible.delete(category)),...visible];
   const active=names.includes(selected)?selected:"all";
-  cats.innerHTML=names.map(category=>`<button class="cat${category===active?" active":""}" data-cat="${escHtml(category)}">${category==="all"?"All":(emoji[category]||"🍽️")+" "+escHtml(category)}</button>`).join("");
+  cats.innerHTML=names.map(category=>`<button class="cat${category===active?" active":""}" data-cat="${escHtml(category)}" aria-pressed="${category===active}">${category==="all"?"All":(emoji[category]||"🍽️")+" "+escHtml(category)}</button>`).join("");
 }
 function renderShopHours(settings){
   const validTime=value=>typeof value==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -322,7 +322,10 @@ function init(){
   renderMenuCategories();
   cats.addEventListener("click",e=>{
     const b=e.target.closest(".cat"); if(!b)return;
-    document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+    cats.querySelectorAll(".cat").forEach(button=>{
+      button.classList.toggle("active",button===b);
+      button.setAttribute("aria-pressed",String(button===b));
+    });
     renderMenu(b.dataset.cat);
     if(b.dataset.cat!=="all") document.getElementById("sec-"+slug(b.dataset.cat))?.scrollIntoView({behavior:"smooth",block:"start"});
   });
@@ -787,6 +790,13 @@ function setupSmartSearch(){
   if(!input)return;
   const run=()=>{searchQuery=input.value.trim();searchPriceMax=extractSearchPrice(searchQuery);updateSearchUI();renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");};
   input.addEventListener("input",run);
+  input.addEventListener("keydown",event=>{
+    if(event.key!=="Enter" || event.isComposing)return;
+    event.preventDefault();
+    run();
+    input.blur();
+    $("#menu")?.scrollIntoView({block:"start"});
+  });
   clear.onclick=()=>{input.value="";searchQuery="";searchPriceMax=null;updateSearchUI();renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");input.focus();};
   quick?.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;input.value=b.dataset.search;run();input.focus();window.scrollTo({top:document.querySelector(".smart-search-wrap").offsetTop-8,behavior:"smooth"});});
   $("#seeAllPicks")?.addEventListener("click",()=>{$("#clearSearch")?.click();document.querySelector("#menu")?.scrollIntoView({behavior:"smooth"});});
@@ -842,11 +852,21 @@ function renderMenu(filter="all"){
     if(!matchesSearch(x))return;
     (groups[x.category]??=[]).push(x); visible++;
   });
+  const query=normalizeSearch(searchQuery);
+  if(query){
+    const rank=item=>{
+      const name=normalizeSearch(item.name);
+      return name===query?0:name.startsWith(query)?1:name.includes(query)?2:3;
+    };
+    for(const items of Object.values(groups))items.sort((a,b)=>rank(a)-rank(b));
+  }
   if(!visible){
     menu.innerHTML=`<section class="no-search-results"><div>🔎</div><h2>No exact match</h2><p>Try a different search or browse the full menu.</p><button type="button" class="primary" id="showAllResults">Show all items</button></section>`;
     $("#showAllResults")?.addEventListener("click",()=>{
       document.querySelectorAll("#categories .cat").forEach(button=>{
-        button.classList.toggle("active",button.dataset.cat==="all");
+        const active=button.dataset.cat==="all";
+        button.classList.toggle("active",active);
+        button.setAttribute("aria-pressed",String(active));
       });
       if($("#smartSearch")?.value)$("#clearSearch").click();
       else renderMenu("all");
