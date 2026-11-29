@@ -897,7 +897,7 @@ function card(x,favorites=new Set(getFavoriteItemIds())){
   const sizeTeaser=x.friesOptions
     ?'<div class="product-size-preview" aria-label="French Fries sizes and prices">'+x.friesOptions.map(item=>'<span><b>'+FRIES_SIZES[item.id]+'</b><strong>'+money(item.price)+'</strong></span>').join("")+'</div>'
     :isPizza
-    ?'<div class="product-size-preview" aria-label="Pizza sizes and prices">'+PIZZA_SIZE_ORDER.filter(meta=>Number.isFinite(Number(x.prices?.[meta.label]))&&Number(x.prices[meta.label])>0).map(meta=>'<span><b>'+escHtml(meta.label.replace(" Bite",""))+'</b><small>'+meta.slices+' slices</small><strong>'+money(x.prices[meta.label])+'</strong></span>').join("")+'</div>'
+    ?'<div class="product-size-preview" aria-label="Pizza sizes and prices">'+PIZZA_SIZE_ORDER.filter(meta=>Number.isFinite(Number(x.prices?.[meta.label]))&&Number(x.prices[meta.label])>0).map(meta=>'<span><b>'+escHtml(meta.label.replace(" Bite",""))+'</b><small>'+meta.slices+' slices'+(stockOrderLimit(x.id)>1&&stockVariantLimit(x.id,meta.label)===1?' · Only 1 left':'')+'</small><strong>'+money(x.prices[meta.label])+'</strong></span>').join("")+'</div>'
     :"";
   const priceMeta=isPizza?"3 sizes · 4 / 6 / 8 slices":(x.price==="Ask"?"Contact us for price":"Ready to order");
   const favourite=favorites.has(String(x.id));
@@ -905,7 +905,7 @@ function card(x,favorites=new Set(getFavoriteItemIds())){
     '<button type="button" class="product-favorite-toggle '+(favourite?"is-favourite":"")+'" data-favorite-id="'+escHtml(x.id)+'" aria-label="'+(favourite?"Remove from":"Add to")+' favourites" aria-pressed="'+(favourite?"true":"false")+'">'+(favourite?"♥":"♡")+'</button>'+
     '<button type="button" class="product-card-open" data-id="'+escHtml(x.id)+'" aria-label="View '+escHtml(x.name)+' details">'+
       '<div class="card-img">'+visual+badgeHtml+'<span class="product-category-tag">'+escHtml(category)+'</span><span class="product-image-shade" aria-hidden="true"></span></div>'+
-      '<div class="card-body"><div class="product-card-meta">'+dietary+'<span class="product-card-fresh">'+(stock[x.id]?.posOnlyOne===true ? "Only 1 left" : "FRESHLY MADE")+'</span></div>'+
+      '<div class="card-body"><div class="product-card-meta">'+dietary+'<span class="product-card-fresh">'+(stockOrderLimit(x.id)===1 ? "Only 1 left" : "FRESHLY MADE")+'</span></div>'+
         '<div class="name">'+escHtml(x.name)+'</div>'+
         '<div class="desc">'+(x.description?escHtml(x.description):escHtml(category))+'</div>'+
         '<div class="product-card-price"><span class="price">'+priceText+'</span>'+(isPizza?'<small>Choose your portion</small>':'')+'</div>'+
