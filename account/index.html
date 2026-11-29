@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=3">
+<link rel="stylesheet" href="premium-ui.css?v=4">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -730,17 +730,7 @@
 </div>
       <div id="checkoutDeliveryOffNotice" class="delivery-off-notice checkout-delivery-off-notice" role="alert" aria-live="assertive" tabindex="-1" hidden><strong>Delivery is paused</strong><span>You can review your cart and place the order when delivery resumes.</span> <button type="button" class="secondary" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway · Collect in store</button></div>
       <div class="checkout-layout">
-        <div id="checkoutOrderSummary" class="checkout-order-summary"></div>
         <div class="checkout-details">
-          <section class="checkout-coupon" aria-labelledby="promoLabel">
-            <label id="promoLabel" for="promoCode">Coupon code</label>
-            <div class="promo-actions">
-              <input id="promoCode" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" aria-describedby="promoStatus">
-              <button id="promoApply" type="button">Apply</button>
-              <button id="promoRemove" type="button" hidden>Remove</button>
-            </div>
-            <p id="promoStatus" role="status"></p>
-          </section>
           <section class="checkout-section" id="checkoutTakeawayNotice" hidden>
             <h3>Collect in store</h3><p>Bake &amp; Grill, Sanjua, Bakhrahat. Enter your name and verify your mobile number to place a takeaway order.</p>
             <div class="checkout-field">
@@ -791,6 +781,15 @@
             <label for="orderInstructions">Order instructions <span>Optional</span></label>
             <textarea id="orderInstructions" maxlength="500" rows="2" placeholder="E.g. less spicy or call when you arrive"></textarea>
           </section>
+          <section class="checkout-coupon" aria-labelledby="promoLabel">
+            <label id="promoLabel" for="promoCode">Coupon code</label>
+            <div class="promo-actions">
+              <input id="promoCode" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" aria-describedby="promoStatus">
+              <button id="promoApply" type="button">Apply</button>
+              <button id="promoRemove" type="button" hidden>Remove</button>
+            </div>
+            <p id="promoStatus" role="status"></p>
+          </section>
           <section class="checkout-updates">
             <label for="checkoutOrderNotifications">
               <input id="checkoutOrderNotifications" type="checkbox" aria-describedby="checkoutPushOptinStatus">
@@ -799,6 +798,7 @@
             <p id="checkoutPushOptinStatus" class="checkout-push-optin-status" role="status" aria-live="polite">Optional · Receive notifications as your order progresses.</p>
           </section>
         </div>
+        <div id="checkoutOrderSummary" class="checkout-order-summary"></div>
       </div>
     </div>
     <footer class="checkout-footer">
@@ -883,7 +883,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=1"></script>
-<script defer src="app.js?v=20261129-reference-layout"></script>
+<script defer src="app.js?v=20261129-premium-finish"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
 <script defer src="storefront.js?v=20261128-order-reliability"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
