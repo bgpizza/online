@@ -616,6 +616,27 @@ function filterOrderBoard(orders, tab, status, day, query, sort){
   return matches.sort((left,right)=>overdueSince(left)-overdueSince(right));
 }
 const orderCardMarkup=new WeakMap();
+const orderLanes = [
+  ["NEW", "Incoming"],
+  ["ACCEPTED", "Accepted"],
+  ["PREPARING", "Preparing"],
+  ["READY", "Ready"],
+  ["OUT FOR DELIVERY", "Out for delivery"],
+  ["DELIVERED", "Completed"],
+  ["CANCELLED", "Cancelled"],
+  ["OTHER", "Other orders"]
+];
+function syncOrderBoardChildren(container, children) {
+  const retained = new Set(children);
+  for (const child of [...container.children]) {
+    if (!retained.has(child)) child.remove();
+  }
+  let cursor = container.firstElementChild;
+  for (const child of children) {
+    if (child !== cursor) container.insertBefore(child, cursor);
+    cursor = child.nextElementSibling;
+  }
+}
 function renderOrderBoard(reset=false){
   if(reset)visibleOrderLimit=orderPageSize;
   const showAll=activeOrderTab==="ALL";
@@ -626,6 +647,8 @@ function renderOrderBoard(reset=false){
   $("#lastUpdated").textContent=lastOrdersSnapshot?`${Math.min(rows.length,visibleOrderLimit)} of ${rows.length} shown`:"Loading orders…";
   $("#moreOrders").hidden=rows.length<=visibleOrderLimit;
   const grid=$("#ordersGrid");
+  const showLanes = showAll && !$("#allOrderStatus").value;
+  grid.classList.toggle("reference-order-lanes", showLanes && rows.length > 0);
   if(!rows.length){grid.innerHTML='<div class="empty-orders"><b>No matching orders</b><span>Try a different date, status or search.</span></div>';return;}
   const cards=[...grid.querySelectorAll("[data-order-card]")];
   const existing=new Map(cards.map(card=>[card.dataset.orderCard,card]));
@@ -649,12 +672,29 @@ function renderOrderBoard(reset=false){
     }
     return next;
   });
-  const retained=new Set(nextCards);
-  for(const child of [...grid.children])if(!retained.has(child))child.remove();
-  let cursor=grid.firstElementChild;
-  for(const card of nextCards){
-    if(card!==cursor)grid.insertBefore(card,cursor);
-    cursor=card.nextElementSibling;
+  if (showLanes) {
+    const sections = new Map([...grid.querySelectorAll(":scope > [data-order-lane]")].map(section => [section.dataset.orderLane, section]));
+    const groups = new Map(orderLanes.map(([key]) => [key, []]));
+    nextCards.forEach((card, index) => {
+      const status = rows[index].status;
+      groups.get(groups.has(status) ? status : "OTHER").push(card);
+    });
+    const activeSections = [];
+    for (const [key, name] of orderLanes) {
+      const cardsInLane = groups.get(key);
+      if (!cardsInLane.length && !["NEW", "ACCEPTED", "PREPARING"].includes(key)) continue;
+      const section = sections.get(key) || document.createElement("section");
+      if (!sections.has(key)) {
+        section.dataset.orderLane = key;
+        section.append(document.createElement("h2"), document.createElement("div"));
+      }
+      section.firstElementChild.textContent = `${name} (${cardsInLane.length})`;
+      syncOrderBoardChildren(section.lastElementChild, cardsInLane);
+      activeSections.push(section);
+    }
+    syncOrderBoardChildren(grid, activeSections);
+  } else {
+    syncOrderBoardChildren(grid, nextCards);
   }
   window.renderOrderDetails?.();
   document.querySelectorAll("#ordersGrid .order-phone-review").forEach(button => button.onclick = () => startPhoneReview(button.dataset.order, button));

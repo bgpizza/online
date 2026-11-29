@@ -1007,7 +1007,7 @@ function openCustomize(id, {fromHistory=false}={}){
     }
   }
   renderCustomizeSheet();
-  $("#customizeBody").scrollTop=0;
+  $("#customizeBody").parentElement.scrollTop=0;
   sheet.classList.add("show");
   sheet.setAttribute("aria-hidden","false");
   $("#closeCustomize").focus({preventScroll:true});

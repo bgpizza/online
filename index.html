@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=1">
+<link rel="stylesheet" href="premium-ui.css?v=2">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -545,6 +545,15 @@
 </details>
 
 
+<section class="reference-browse" aria-labelledby="referenceBrowseTitle">
+  <div><h2 id="referenceBrowseTitle">Browse Menu</h2><a href="#categories">View menu →</a></div>
+  <div class="reference-browse-grid">
+    <a href="#sec-veg-pizza" data-browse-category="Veg Pizza"><img src="hero-images/corn-capsicum.webp" alt="" loading="lazy"><strong>Veg Pizzas</strong></a>
+    <a href="#sec-chicken-pizza" data-browse-category="Chicken Pizza"><img src="hero-images/tandoori-chicken.webp" alt="" loading="lazy"><strong>Chicken Pizzas</strong></a>
+    <a href="#sec-burgers" data-browse-category="Burgers"><span aria-hidden="true">🍔</span><strong>Burgers</strong></a>
+    <a href="#sec-quick-bites" data-browse-category="Quick Bites"><span aria-hidden="true">🍟</span><strong>Quick Bites</strong></a>
+  </div>
+</section>
 <nav id="categories" class="categories" aria-label="Menu categories"></nav>
 
 <main id="menu"></main><div id="stockNotice" class="stock-notice">Inventory availability is updated by Bake & Grill.</div>
@@ -663,14 +672,14 @@
 <div class="customize-sheet" id="customizeSheet" aria-hidden="true">
   <div class="customize-sheet-backdrop" id="customizeBackdrop"></div>
   <div class="customize-panel">
-    <div class="customize-head"><div class="customize-product"><img id="customizeImage" src="" alt=""><div><small>Customize your item</small><h2 id="customizeName">Item</h2></div></div><button id="closeCustomize" class="modal-close" type="button">×</button></div>
-    <div id="customizeBody" class="customize-body"></div>
+    <div class="customize-head"><div class="customize-product"><div><small>Customize your item</small><h2 id="customizeName">Item</h2></div></div><button id="closeCustomize" class="modal-close" type="button">×</button></div>
+    <div class="customize-body reference-item-scroll"><img id="customizeImage" alt=""><div id="customizeBody"></div></div>
     <div class="customize-bottom"><div class="customize-qty"><button id="customizeMinus">−</button><b id="customizeQty">1</b><button id="customizePlus">+</button></div><button id="customizeAdd" class="customize-add">Add item ₹0</button></div>
   </div>
 </div>
 
 <div class="cart-drawer" id="cartDrawer">
-  <div class="drawer-head"><h2>Your Order</h2><button id="closeCart" type="button" aria-label="Close cart">✕</button></div>
+  <div class="drawer-head"><h2>Your Cart</h2><button id="closeCart" type="button" aria-label="Close cart">✕</button></div>
   <section class="cart-selection" aria-labelledby="cartSelectionTitle">
     <div class="cart-selection-head">
       <div><h3 id="cartSelectionTitle">Selected items</h3><p id="cartSelectionCount"></p></div>
@@ -693,7 +702,7 @@
   <div id="cartBillSummary" class="cart-bill-summary"></div>
   <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
   <div id="cartDeliveryOffNotice" class="delivery-off-notice cart-delivery-off-notice" role="alert" aria-live="assertive" hidden><strong>⛔ DELIVERY IS CURRENTLY OFF</strong><span>We are not accepting delivery orders right now. Please try again later.</span> <button type="button" class="secondary" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway · Collect in store</button></div>
-  <button id="checkoutBtn" class="primary" type="button" onclick="openCheckout()">✅ Proceed Order</button>
+  <button id="checkoutBtn" class="primary" type="button" onclick="openCheckout()">Checkout →</button>
 </div>
 <div class="overlay" id="overlay"></div>
 
@@ -814,11 +823,10 @@
   <div class="customer-account-page-head">
     <button type="button" id="accountBackHome" class="customer-account-close" aria-label="Close account">×</button>
     <h2 id="accountPageTitle">My Account</h2>
-    <p>Your account is linked to your verified mobile number. Sign in with the same number on your phone or computer to see the same account and orders.</p>
+    <p>Sign in to track orders and save your favourites.</p>
   </div>
   <div id="accountLoginPanel" class="customer-account-panel">
-    <h2>Mobile OTP Login</h2>
-    <p class="muted">Enter your Indian mobile number and tap Continue to receive a 6-digit verification code.</p>
+    <h2>Sign in with your phone</h2>
     <p class="account-session-note">✓ One-time sign-in: you will stay signed in on this browser, including after closing and reopening the site. OTP is needed again only after you log out, clear browser data, or use a new device/browser.</p>
     <label for="accountName">Your name (for new accounts)</label>
     <input id="accountName" type="text" maxlength="60" autocomplete="name" placeholder="Enter your name">
@@ -836,14 +844,17 @@
   </div>
   <div id="accountDashboard" class="customer-account-panel" hidden>
     <div class="account-profile-head"><div class="account-avatar">👤</div><div><h2 id="accountCustomerName">Customer</h2><p id="accountCustomerPhone"></p></div></div><div class="account-favorites-summary"><div><b>♥ Your Favourites</b><small id="accountFavoriteCount">Your saved menu items sync with this account.</small></div><button type="button" id="accountBrowseFavourites">Browse</button></div>
-    <h3>Saved Orders</h3>
+    <details class="reference-account-group"><summary>Saved orders</summary>
     <p class="muted">Save an order from your history to keep its sizes and toppings together.</p>
     <div id="accountSavedOrders" class="account-order-history"></div>
-    <h3>My Order History</h3>
+    </details>
+    <details class="reference-account-group" open><summary>Order history</summary>
     <p class="muted">Your past orders linked to this verified mobile number.</p>
     <div id="accountOrderHistory" class="account-order-history"><p>Loading your orders…</p></div>
-    <h3>Saved Delivery Addresses</h3>
+    </details>
+    <details class="reference-account-group"><summary>Saved addresses</summary>
     <div id="accountSavedAddresses" class="account-saved-addresses"><p class="muted">Addresses from your previous orders will appear here.</p></div>
+    </details>
     <button type="button" id="accountRefreshOrders" class="secondary">↻ Refresh Order History</button>
     <button type="button" id="accountLogout" class="account-logout">Log Out</button>
   </div>
@@ -852,12 +863,20 @@
 <div id="customerRecaptchaContainer" class="customer-recaptcha"></div>
 <nav class="app-bottom-nav" id="appBottomNav" aria-label="App navigation">
   <a class="app-nav-item active" href="/" data-page-link="home"><span>⌂</span><small>Home</small></a>
-  <a class="app-nav-item" href="./track.html"><span>📦</span><small>Track</small></a>
   <a class="app-nav-item" href="/offers" data-page-link="offers"><span>🏷️</span><small>Offers</small></a>
+  <a class="app-nav-item" href="./track.html"><span>📦</span><small>Track</small></a>
   <button type="button" class="app-nav-item" data-nav="cart"><span>🛒<b id="bottomCartCount">0</b></span><small>Cart</small></button>
   <a class="app-nav-item" href="/account" data-page-link="account"><span>👤</span><small>Account</small></a>
 </nav>
 <script>
+  document.querySelector('.reference-browse')?.addEventListener('click', event => {
+    const tile = event.target.closest('[data-browse-category]');
+    if (!tile) return;
+    const tab = [...document.querySelectorAll('#categories [data-cat]')].find(button => button.dataset.cat === tile.dataset.browseCategory);
+    if (!tab) return;
+    event.preventDefault();
+    tab.click();
+  });
   const currentPageLink = document.querySelector('[data-page-link="'+(document.documentElement.dataset.customerPage||'home')+'"]');
   for(const link of document.querySelectorAll('[data-page-link]'))link.classList.toggle('active',link===currentPageLink);
   currentPageLink?.setAttribute('aria-current','page');
@@ -881,7 +900,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=1"></script>
-<script defer src="app.js?v=20261129-tracking-return"></script>
+<script defer src="app.js?v=20261129-reference-layout"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
 <script defer src="storefront.js?v=20261128-order-reliability"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>

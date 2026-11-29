@@ -55,13 +55,13 @@ body { background:#faf5e9; color:#103820; }
 .tracker-state-icon {display:inline-grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#f4ead1;color:#074c31}
 .tracker [hidden] {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=1">
+<link rel="stylesheet" href="premium-ui.css?v=2">
 </head>
 <body class="customer-tracker">
 <main class="tracker">
   <header class="tracker-brand">
     <a href="./" aria-label="Back to menu">←</a>
-    <b>Bake &amp; Grill</b>
+    <b>Bake &amp; Grill Pizza<small>Sanjua–Bakhrahat</small></b>
   </header>
   <h1>Track your order</h1>
   <p id="trackerReference" hidden></p>
@@ -76,6 +76,12 @@ body { background:#faf5e9; color:#103820; }
   <button id="enableNotifications" class="push-enable-btn" type="button" hidden>Get order updates on this phone</button>
   <p class="push-help-text" id="pushHelpText" hidden>Enable notifications to receive order updates.</p>
 </main>
+<nav class="reference-track-nav" aria-label="App navigation">
+  <a href="/"><span aria-hidden="true">⌂</span>Home</a>
+  <a href="/#categories"><span aria-hidden="true">☰</span>Menu</a>
+  <a href="/track.html" aria-current="page"><span aria-hidden="true">▣</span>Track</a>
+  <a href="/account"><span aria-hidden="true">♙</span>Account</a>
+</nav>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
@@ -168,7 +174,7 @@ function showTrackerState(title,message,primary,href,history=false){
   $('#trackerReference').hidden=true;
   $('#trackerManage').hidden=true;
   const status=$('#liveStatus');
-  status.innerHTML='<section class="tracker-state"><span class="tracker-state-icon" aria-hidden="true">↗</span><h2></h2><p></p><a class="tracker-primary"></a></section>';
+  status.innerHTML='<section class="tracker-state"><span class="tracker-state-icon" aria-hidden="true">🍕</span><h2></h2><p></p><a class="tracker-primary"></a></section>';
   const card=status.firstElementChild;
   card.querySelector('h2').textContent=title;
   card.querySelector('p').textContent=message;
