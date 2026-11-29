@@ -1229,3 +1229,65 @@ body.customer-storefront #customizeSheet #customizeBody .customize-size-option:h
 .master-site #masterApp .master-bottom-nav {
   background: var(--premium-forest);
 }
+
+/* Compact discovery and ordering layout for phones. */
+@media (max-width: 700px) {
+  body.customer-storefront .reference-browse {
+    margin-block: .7rem 1rem;
+  }
+  body.customer-storefront .reference-browse-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .35rem;
+  }
+  body.customer-storefront .reference-browse-grid img {
+    aspect-ratio: 1;
+  }
+  body.customer-storefront .reference-browse-grid strong {
+    padding: 0 .2rem .45rem;
+    text-align: center;
+    font-size: .72rem;
+    overflow-wrap: anywhere;
+  }
+  body.customer-storefront #menu .section .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .55rem;
+  }
+  body.customer-storefront #menu .product-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: .55rem;
+    border: 1px solid var(--premium-border);
+    border-radius: .85rem;
+    background: var(--premium-paper);
+  }
+  body.customer-storefront #menu .product-card-open {
+    display: grid;
+    grid-template-columns: clamp(64px, 25vw, 110px) minmax(0, 1fr);
+    align-items: start;
+    gap: .65rem;
+    min-width: 0;
+  }
+  body.customer-storefront #menu .product-card .card-img {
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: .65rem;
+  }
+  body.customer-storefront #menu .product-card .card-body {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  body.customer-storefront #menu .product-card-action {
+    padding-top: .5rem;
+  }
+  body.customer-storefront #menu .product-card-action > .add {
+    min-height: 44px !important;
+  }
+  body.customer-storefront #cartDrawer .cart-line-product {
+    align-items: center;
+  }
+  body.customer-storefront #checkoutModal .fulfilment-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

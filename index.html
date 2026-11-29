@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=forest-gold-v1">
+<link rel="stylesheet" href="premium-ui.css?v=delivery-ui-1">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -480,6 +480,24 @@
   <button type="button" id="applyAppUpdate">Refresh</button>
 </div>
 
+<search class="premium-menu-search" aria-label="Search menu">
+  <label for="smartSearch">Find your favourites</label>
+  <div>
+    <input id="smartSearch" type="search" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="Try tandoori or cheese burger" aria-controls="menu">
+    <button id="clearSearch" type="button">Clear</button>
+  </div>
+  <p id="searchHint" role="status"></p>
+</search>
+<section class="reference-browse" aria-labelledby="referenceBrowseTitle">
+  <div><h2 id="referenceBrowseTitle">Browse Menu</h2><a href="#categories">View menu →</a></div>
+  <div class="reference-browse-grid">
+    <a href="#sec-veg-pizza" data-browse-category="Veg Pizza"><img src="item-images/107.webp" alt="" loading="lazy"><strong>Veg Pizzas</strong></a>
+    <a href="#sec-chicken-pizza" data-browse-category="Chicken Pizza"><img src="item-images/125.webp" alt="" loading="lazy"><strong>Chicken Pizzas</strong></a>
+    <a href="#sec-burgers" data-browse-category="Burgers"><img src="item-images/burger-b4.webp" alt="" loading="lazy" decoding="async"><strong>Burgers</strong></a>
+    <a href="#sec-quick-bites" data-browse-category="Quick Bites"><img src="item-images/french-fries-menu.webp" alt="" loading="lazy" decoding="async"><strong>Quick Bites</strong></a>
+  </div>
+</section>
+
 <div class="menu-order-controls">
 <div class="fulfilment-switch" role="group" aria-label="Order method">
   <button type="button" data-order-type="delivery" aria-pressed="true">Delivery</button>
@@ -521,23 +539,6 @@
 
 
 <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
-<search class="premium-menu-search" aria-label="Search menu">
-  <label for="smartSearch">Find your favourites</label>
-  <div>
-    <input id="smartSearch" type="search" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="Try tandoori or cheese burger" aria-controls="menu">
-    <button id="clearSearch" type="button">Clear</button>
-  </div>
-  <p id="searchHint" role="status"></p>
-</search>
-<section class="reference-browse" aria-labelledby="referenceBrowseTitle">
-  <div><h2 id="referenceBrowseTitle">Browse Menu</h2><a href="#categories">View menu →</a></div>
-  <div class="reference-browse-grid">
-    <a href="#sec-veg-pizza" data-browse-category="Veg Pizza"><img src="item-images/107.webp" alt="" loading="lazy"><strong>Veg Pizzas</strong></a>
-    <a href="#sec-chicken-pizza" data-browse-category="Chicken Pizza"><img src="item-images/125.webp" alt="" loading="lazy"><strong>Chicken Pizzas</strong></a>
-    <a href="#sec-burgers" data-browse-category="Burgers"><img src="item-images/burger-b4.webp" alt="" loading="lazy" decoding="async"><strong>Burgers</strong></a>
-    <a href="#sec-quick-bites" data-browse-category="Quick Bites"><img src="item-images/french-fries-menu.webp" alt="" loading="lazy" decoding="async"><strong>Quick Bites</strong></a>
-  </div>
-</section>
 
 <nav id="categories" class="categories" aria-label="Menu categories"></nav>
 
