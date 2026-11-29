@@ -170,6 +170,15 @@ async function finishLogin(code,target){
  // the first time this phone number successfully confirms an OTP.
  // Always ensure its UID-keyed Firestore customer profile exists as well.
  const enteredName=pendingName;
+ if(target==="account"){
+  const params=new URLSearchParams(location.search);
+  const orderId=params.get("trackOrder");
+  if(orderId&&/^[A-Z0-9-]{1,64}$/i.test(orderId)||params.get("returnToTrack")==="1"){
+   void syncCustomerAccount(user,enteredName).catch(error=>console.warn("Customer profile sync:",error));
+   location.assign(orderId&&/^[A-Z0-9-]{1,64}$/i.test(orderId)?"/track.html?order="+encodeURIComponent(orderId):"/track.html");
+   return;
+  }
+ }
  let result;
  if(target==="checkout"){
   const profile={name:String(enteredName||"Customer").trim().slice(0,60)||"Customer",
@@ -349,6 +358,10 @@ function openPage(){
 function setup(){
  $("accountBackHome")?.addEventListener("click",closeAccountPage);
  $("accountBrowseFavourites")?.addEventListener("click",()=>{
+  if(document.documentElement.dataset.customerPage==="account"){
+   location.assign("/#homeFavoritesSection");
+   return;
+  }
   closeAccountPage();
   document.getElementById("homeFavoritesSection")?.scrollIntoView({behavior:"smooth",block:"start"});
  });
