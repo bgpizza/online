@@ -538,7 +538,7 @@ function correctionControls(order){
   const request=order.correction;
   if(!request)return "";
   const buttons=request.state==="pending"&&["NEW","ACCEPTED"].includes(order.status)
-    ? ["acknowledged","declined"].map(state=>`<button type="button" class="wa-mini" data-correction-order="${esc(order.orderDocId)}" data-correction-state="${state}">${state==="acknowledged"?"Acknowledge":"Decline"}</button>`).join("")
+    ? correctionButtons(order)
     : "";
   return `<div class="order-instructions-note"><b>Correction request · ${esc(request.state)}</b><p>${esc(request.note)}</p>${buttons}</div>`;
 }
@@ -584,6 +584,7 @@ function renderOrders(snapshot){
   }
   renderKitchenLoad();
   renderOrderTabs();
+  renderCorrectionQueue();
   renderOrderBoard();
   scheduleOrderDashboard();
 }
@@ -616,16 +617,6 @@ function filterOrderBoard(orders, tab, status, day, query, sort){
   return matches.sort((left,right)=>overdueSince(left)-overdueSince(right));
 }
 const orderCardMarkup=new WeakMap();
-const orderLanes = [
-  ["NEW", "Incoming"],
-  ["ACCEPTED", "Accepted"],
-  ["PREPARING", "Preparing"],
-  ["READY", "Ready"],
-  ["OUT FOR DELIVERY", "Out for delivery"],
-  ["DELIVERED", "Completed"],
-  ["CANCELLED", "Cancelled"],
-  ["OTHER", "Other orders"]
-];
 function syncOrderBoardChildren(container, children) {
   const retained = new Set(children);
   for (const child of [...container.children]) {
@@ -647,8 +638,6 @@ function renderOrderBoard(reset=false){
   $("#lastUpdated").textContent=lastOrdersSnapshot?`${Math.min(rows.length,visibleOrderLimit)} of ${rows.length} shown`:"Loading orders…";
   $("#moreOrders").hidden=rows.length<=visibleOrderLimit;
   const grid=$("#ordersGrid");
-  const showLanes = showAll && !$("#allOrderStatus").value;
-  grid.classList.toggle("reference-order-lanes", showLanes && rows.length > 0);
   if(!rows.length){grid.innerHTML='<div class="empty-orders"><b>No matching orders</b><span>Try a different date, status or search.</span></div>';return;}
   const cards=[...grid.querySelectorAll("[data-order-card]")];
   const existing=new Map(cards.map(card=>[card.dataset.orderCard,card]));
@@ -657,13 +646,25 @@ function renderOrderBoard(reset=false){
     const distance=takeaway?null:orderDistanceKm(o);
     const map=takeaway?"":orderMapUrl(o);
     const route=takeaway?"":`<div class="order-route"><span>${distance===null?"Road distance unavailable":distance.toFixed(1)+" km by road"}</span>${map?`<a class="order-map-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Google Maps</a>`:""}</div>`;
-    const markup=`<article class="order-card ${o.status==="NEW"?"new":""}" data-order-card="${esc(o.orderId)}"><div class="order-card-head"><div><div class="order-id">#${esc(window.BGOrderReference(o.orderId))}</div><div class="order-time">${esc(dt)}</div><small class="order-fulfilment">${takeaway?"Takeaway":"Delivery"}</small>${takeaway&&o.pickupAt?`<div class="order-time"><strong>Pickup · ${esc(window.BGPickup.pickupLabel(o.pickupAt,true))}</strong></div>`:""}${eta?`<div class="order-time"><strong>${eta<Date.now()?"Overdue":"Estimated"} · ${esc(window.BGOrderTracking.formatTime(eta))}</strong></div>`:""}</div><span class="status-badge ${statusKey(o.status)}">${esc(takeaway&&o.status==="DELIVERED"?"COLLECTED":o.status||"NEW")}</span></div><div class="order-customer"><b>${esc(o.name||"Customer")}</b><small>📞 ${esc(o.phone||"—")}</small>${/^\d{10}$/.test(o.alternatePhone || "")?`<small>Backup contact · <a href="tel:+91${o.alternatePhone}">+91 ${o.alternatePhone}</a></small>`:""}${address?`<small class="order-address-text">${esc(address)}</small>`:""}${route}</div><div class="order-items">${orderItemsHtml(o)}</div>${posReceiptSummary(o)}${correctionControls(o)}${o.orderInstructions?`<div class="order-instructions-note"><b>📝 Customer Instructions</b><p>${esc(o.orderInstructions)}</p></div>`:""}<div class="order-meta"><span>Total</span><span class="order-total">₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>${o.couponCode?'<div class="order-meta"><span>Coupon '+esc(o.couponCode)+'</span><span>−₹'+Number(o.couponDiscount).toLocaleString("en-IN")+'</span></div>':""}${Number(o.minOrder)>0?`<div class="order-meta"><span>${o.status==="NEW"?"Submitted minimum · checked on acceptance":"Delivery minimum"}</span><span>₹${Number(o.minOrder).toLocaleString("en-IN")}</span></div>`:""}<div class="order-actions">${phoneReviewControls(o)}${o.status==="NEW"&&phoneReviewReason(o)?`<strong>Confirm by phone · ${esc(phoneReviewReason(o))}</strong><a class="order-main-btn" href="tel:+91${fraudPhone(o)}">Call customer</a>`:""}${act?`<button class="order-main-btn ${act[2]} advance-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" data-next="${esc(act[0])}">${act[1]}</button>`:""}${window.BGOrderTracking.isActive(o.status)&&!(takeaway&&o.status==="READY")?`<button type="button" class="order-more edit-order-eta" data-id="${esc(o.orderDocId||o.orderId)}">Update ETA</button>`:""}${o.status==="NEW"?`<button class="order-cancel-btn cancel-master-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}">✖ Cancel Order</button>`:""}<button type="button" class="order-more details-toggle master-disclosure" data-id="${esc(o.orderId)}" aria-controls="details-${esc(o.orderId)}" aria-expanded="false"><span>Details</span><span class="master-disclosure-icon" aria-hidden="true"></span></button></div><div class="order-details" id="details-${esc(o.orderId)}"><p><b>Order details</b></p>${renderOrderActivity(o)}<button type="button" class="wa-mini kitchen-ticket" data-id="${esc(o.orderDocId||o.orderId)}">Print KOT</button>${fraudPhone(o)?`<button type="button" class="wa-mini fraud-flag-toggle" data-id="${esc(o.orderDocId||o.orderId)}">${fraudFlags.has(fraudPhone(o))?"Remove fake-order flag":"Mark confirmed fake"}</button>`:""}<select class="order-status-select order-status" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" ${closed?"disabled":""}>${STATUS_LIST.filter(s=>!takeaway||s!=="OUT FOR DELIVERY").map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${takeaway&&s==="DELIVERED"?"COLLECTED":s}</option>`).join("")}</select><button class="wa-mini status-wa" data-id="${esc(o.orderDocId||o.orderId)}" data-phone="${esc(o.phone||"")}">💬 Send WhatsApp Status</button><button class="wa-mini order-share-wa" data-id="${esc(o.orderDocId||o.orderId)}">📲 Share Order on WhatsApp</button>${o.status==="DELIVERED"&&reviewSettings.googleEnabled?`<button class="wa-mini review-wa" data-id="${esc(o.orderDocId||o.orderId)}">⭐ Request Google Review on WhatsApp</button>`:""}</div></article>`;
+    const items = Array.isArray(o.items) ? o.items : [];
+    const itemsLabel = items.map(item => `${item.qty || item.quantity || 1} × ${item.name || item.itemName || "Item"}`).join(", ");
+    const orderLabel = window.BGOrderReference(o.orderId);
+    const amount = Number(o.total || 0).toLocaleString("en-IN");
+    const summary = `<summary class="operations-order-summary">
+      <span><b>#${esc(orderLabel)}</b><small>${takeaway ? "Takeaway" : "Delivery"}</small></span>
+      <span class="operations-items">${esc(itemsLabel || "—")}</span>
+      <span>₹${esc(amount)}</span><span>${esc(operationsTime(o.createdAt))}</span>
+      <span><b class="status-badge ${statusKey(o.status)}">${esc(takeaway && o.status === "DELIVERED" ? "COLLECTED" : o.status || "NEW")}</b></span>
+      <span>${eta ? esc(window.BGOrderTracking.formatTime(eta)) : "—"}</span><span class="operations-expand">View</span>
+    </summary>`;
+    const markup=`<article class="order-card ${o.status==="NEW"?"new":""}" data-order-card="${esc(o.orderId)}"><details class="operations-order">${summary}<div class="operations-order-content"><div class="order-card-head"><div><div class="order-id">#${esc(window.BGOrderReference(o.orderId))}</div><div class="order-time">${esc(dt)}</div><small class="order-fulfilment">${takeaway?"Takeaway":"Delivery"}</small>${takeaway&&o.pickupAt?`<div class="order-time"><strong>Pickup · ${esc(window.BGPickup.pickupLabel(o.pickupAt,true))}</strong></div>`:""}${eta?`<div class="order-time"><strong>${eta<Date.now()?"Overdue":"Estimated"} · ${esc(window.BGOrderTracking.formatTime(eta))}</strong></div>`:""}</div><span class="status-badge ${statusKey(o.status)}">${esc(takeaway&&o.status==="DELIVERED"?"COLLECTED":o.status||"NEW")}</span></div><div class="order-customer"><b>${esc(o.name||"Customer")}</b><small>📞 ${esc(o.phone||"—")}</small>${/^\d{10}$/.test(o.alternatePhone || "")?`<small>Backup contact · <a href="tel:+91${o.alternatePhone}">+91 ${o.alternatePhone}</a></small>`:""}${address?`<small class="order-address-text">${esc(address)}</small>`:""}${route}</div><div class="order-items">${orderItemsHtml(o)}</div>${posReceiptSummary(o)}${correctionControls(o)}${o.orderInstructions?`<div class="order-instructions-note"><b>📝 Customer Instructions</b><p>${esc(o.orderInstructions)}</p></div>`:""}<div class="order-meta"><span>Total</span><span class="order-total">₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>${o.couponCode?'<div class="order-meta"><span>Coupon '+esc(o.couponCode)+'</span><span>−₹'+Number(o.couponDiscount).toLocaleString("en-IN")+'</span></div>':""}${Number(o.minOrder)>0?`<div class="order-meta"><span>${o.status==="NEW"?"Submitted minimum · checked on acceptance":"Delivery minimum"}</span><span>₹${Number(o.minOrder).toLocaleString("en-IN")}</span></div>`:""}<div class="order-actions">${phoneReviewControls(o)}${o.status==="NEW"&&phoneReviewReason(o)?`<strong>Confirm by phone · ${esc(phoneReviewReason(o))}</strong><a class="order-main-btn" href="tel:+91${fraudPhone(o)}">Call customer</a>`:""}${act?`<button class="order-main-btn ${act[2]} advance-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" data-next="${esc(act[0])}">${act[1]}</button>`:""}${window.BGOrderTracking.isActive(o.status)&&!(takeaway&&o.status==="READY")?`<button type="button" class="order-more edit-order-eta" data-id="${esc(o.orderDocId||o.orderId)}">Update ETA</button>`:""}${o.status==="NEW"?`<button class="order-cancel-btn cancel-master-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}">✖ Cancel Order</button>`:""}<button type="button" class="order-more details-toggle master-disclosure" data-id="${esc(o.orderId)}" aria-controls="details-${esc(o.orderId)}" aria-expanded="false"><span>Details</span><span class="master-disclosure-icon" aria-hidden="true"></span></button></div><div class="order-details" id="details-${esc(o.orderId)}"><p><b>Order details</b></p>${renderOrderActivity(o)}<button type="button" class="wa-mini kitchen-ticket" data-id="${esc(o.orderDocId||o.orderId)}">Print KOT</button>${fraudPhone(o)?`<button type="button" class="wa-mini fraud-flag-toggle" data-id="${esc(o.orderDocId||o.orderId)}">${fraudFlags.has(fraudPhone(o))?"Remove fake-order flag":"Mark confirmed fake"}</button>`:""}<select class="order-status-select order-status" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" ${closed?"disabled":""}>${STATUS_LIST.filter(s=>!takeaway||s!=="OUT FOR DELIVERY").map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${takeaway&&s==="DELIVERED"?"COLLECTED":s}</option>`).join("")}</select><button class="wa-mini status-wa" data-id="${esc(o.orderDocId||o.orderId)}" data-phone="${esc(o.phone||"")}">💬 Send WhatsApp Status</button><button class="wa-mini order-share-wa" data-id="${esc(o.orderDocId||o.orderId)}">📲 Share Order on WhatsApp</button>${o.status==="DELIVERED"&&reviewSettings.googleEnabled?`<button class="wa-mini review-wa" data-id="${esc(o.orderDocId||o.orderId)}">⭐ Request Google Review on WhatsApp</button>`:""}</div></div></details></article>`;
     const card=existing.get(String(o.orderId));
     if(card&&orderCardMarkup.get(card)===markup)return card;
     template.innerHTML=markup;
     const next=template.content.firstElementChild;
     orderCardMarkup.set(next,markup);
     if(card){
+      next.querySelector(".operations-order").open=card.querySelector(".operations-order").open;
       if(card.querySelector(".details-toggle").getAttribute("aria-expanded")==="true"){
         next.querySelector(".details-toggle").setAttribute("aria-expanded","true");
         next.querySelector(".order-details").classList.add("open");
@@ -672,30 +673,7 @@ function renderOrderBoard(reset=false){
     }
     return next;
   });
-  if (showLanes) {
-    const sections = new Map([...grid.querySelectorAll(":scope > [data-order-lane]")].map(section => [section.dataset.orderLane, section]));
-    const groups = new Map(orderLanes.map(([key]) => [key, []]));
-    nextCards.forEach((card, index) => {
-      const status = rows[index].status;
-      groups.get(groups.has(status) ? status : "OTHER").push(card);
-    });
-    const activeSections = [];
-    for (const [key, name] of orderLanes) {
-      const cardsInLane = groups.get(key);
-      if (!cardsInLane.length && !["NEW", "ACCEPTED", "PREPARING"].includes(key)) continue;
-      const section = sections.get(key) || document.createElement("section");
-      if (!sections.has(key)) {
-        section.dataset.orderLane = key;
-        section.append(document.createElement("h2"), document.createElement("div"));
-      }
-      section.firstElementChild.textContent = `${name} (${cardsInLane.length})`;
-      syncOrderBoardChildren(section.lastElementChild, cardsInLane);
-      activeSections.push(section);
-    }
-    syncOrderBoardChildren(grid, activeSections);
-  } else {
-    syncOrderBoardChildren(grid, nextCards);
-  }
+  syncOrderBoardChildren(grid, nextCards);
   window.renderOrderDetails?.();
   document.querySelectorAll("#ordersGrid .order-phone-review").forEach(button => button.onclick = () => startPhoneReview(button.dataset.order, button));
   grid.querySelectorAll("[data-correction-order]").forEach(button=>button.onclick=()=>resolveOrderCorrection(button));
@@ -761,6 +739,41 @@ async function testMasterSound(){
     if(status)status.textContent=error.message||"Sound could not start";
   }
 }
+function operationsTime(value) {
+  const date = value?.toDate?.() || new Date(value || NaN);
+  return Number.isFinite(date.getTime()) ? date.toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"numeric", minute:"2-digit"}) : "—";
+}
+function renderCorrectionQueue() {
+  const tbody = $("#correctionRows");
+  if (!tbody) return;
+  const filter = $("#correctionFilter").value;
+  const requests = currentOrders.filter(order => order.correction);
+  const pending = requests.filter(order => order.correction.state === "pending").length;
+  $("#correctionCounts").textContent = `${pending} pending · ${requests.length - pending} resolved`;
+  const rows = requests.filter(order => filter === "all" || (order.correction.state === "pending") === (filter === "pending"));
+  tbody.innerHTML = rows.map(order => {
+    const request = order.correction;
+    const actionable = request.state === "pending" && ["NEW", "ACCEPTED"].includes(order.status);
+    return `<tr><th scope="row">#${esc(window.BGOrderReference(order.orderId))}</th><td>${esc(request.note)}</td><td>${esc(operationsTime(request.updatedAt))}</td><td>${esc(request.state)}</td><td>${actionable ? correctionButtons(order) : "—"}</td></tr>`;
+  }).join("") || '<tr><td colspan="5">No requests match this filter.</td></tr>';
+}
+function correctionButtons(order) {
+  return ["acknowledged","declined"].map(state=>`<button type="button" class="wa-mini" data-correction-order="${esc(order.orderDocId)}" data-correction-state="${state}">${state==="acknowledged"?"Acknowledge":"Decline"}</button>`).join("");
+}
+const correctionAlert = $("#correctionAlert");
+if (correctionAlert) {
+  try { correctionAlert.checked = localStorage.getItem("bgCorrectionAlert") !== "off"; } catch {}
+  correctionAlert.addEventListener("change", () => {
+    try { localStorage.setItem("bgCorrectionAlert", correctionAlert.checked ? "on" : "off"); } catch {}
+    if (correctionAlert.checked) void unlockMasterAudio();
+  });
+  $("#correctionFilter").addEventListener("change", renderCorrectionQueue);
+  renderCorrectionQueue();
+  $("#correctionRows").addEventListener("click", event => {
+    const button = event.target.closest("[data-correction-order]");
+    if (button && !button.disabled) void resolveOrderCorrection(button);
+  });
+}
 function watchOrderCorrections(play){
   let pending=null;
   return snapshot=>{
@@ -768,7 +781,7 @@ function watchOrderCorrections(play){
     snapshot.forEach(doc=>{if(doc.data().correction?.state==="pending")next.add(doc.id);});
     const hasNewRequest=pending&&[...next].some(id=>!pending.has(id));
     pending=next;
-    if(hasNewRequest)void play();
+    if(hasNewRequest && correctionAlert?.checked !== false)void play();
   };
 }
 async function playCorrectionChime(){
