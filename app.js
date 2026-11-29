@@ -323,13 +323,6 @@ function init(){
   cats.addEventListener("click",e=>{
     const b=e.target.closest(".cat"); if(!b)return;
     document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active")); b.classList.add("active");
-    const searchInput=$("#smartSearch");
-    if(searchInput?.value){
-      searchInput.value="";
-      searchQuery="";
-      searchPriceMax=null;
-      updateSearchUI();
-    }
     renderMenu(b.dataset.cat);
     if(b.dataset.cat!=="all") document.getElementById("sec-"+slug(b.dataset.cat))?.scrollIntoView({behavior:"smooth",block:"start"});
   });
@@ -792,7 +785,7 @@ function matchesSearch(x){
 function setupSmartSearch(){
   const input=$("#smartSearch"), clear=$("#clearSearch"), quick=$("#quickSearch");
   if(!input)return;
-  const run=()=>{searchQuery=input.value.trim();searchPriceMax=extractSearchPrice(searchQuery);updateSearchUI();renderMenu(searchQuery?"all":(document.querySelector(".cat.active")?.dataset.cat||"all"));};
+  const run=()=>{searchQuery=input.value.trim();searchPriceMax=extractSearchPrice(searchQuery);updateSearchUI();renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");};
   input.addEventListener("input",run);
   clear.onclick=()=>{input.value="";searchQuery="";searchPriceMax=null;updateSearchUI();renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");input.focus();};
   quick?.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;input.value=b.dataset.search;run();input.focus();window.scrollTo({top:document.querySelector(".smart-search-wrap").offsetTop-8,behavior:"smooth"});});
@@ -850,13 +843,20 @@ function renderMenu(filter="all"){
     (groups[x.category]??=[]).push(x); visible++;
   });
   if(!visible){
-    menu.innerHTML=`<section class="no-search-results"><div>🔎</div><h2>No exact match</h2><p>Try another word or one of the quick searches above.</p><button class="primary" id="showAllResults">Show all items</button></section>`;
-    $("#showAllResults")?.addEventListener("click",()=>{$("#clearSearch")?.click()});
+    menu.innerHTML=`<section class="no-search-results"><div>🔎</div><h2>No exact match</h2><p>Try a different search or browse the full menu.</p><button type="button" class="primary" id="showAllResults">Show all items</button></section>`;
+    $("#showAllResults")?.addEventListener("click",()=>{
+      document.querySelectorAll("#categories .cat").forEach(button=>{
+        button.classList.toggle("active",button.dataset.cat==="all");
+      });
+      if($("#smartSearch")?.value)$("#clearSearch").click();
+      else renderMenu("all");
+      document.querySelector('#categories [data-cat="all"]')?.focus();
+    });
   } else {
     menu.innerHTML=Object.entries(groups).map(([cat,arr])=>`<section class="section" id="sec-${slug(cat)}"><h2>${emoji[cat]||"🍽️"} ${cat}<span class="result-count">${arr.length}</span></h2><div class="grid">${arr.map(item=>card(item,favorites)).join("")}</div></section>`).join("");
   }
   const hint=$("#searchHint");
-  if(hint&&searchQuery)hint.textContent=`Found ${visible} matching item${visible===1?"":"s"} for “${searchQuery}”.`;
+  if(hint)hint.textContent=searchQuery ? `${visible} matching item${visible===1?"":"s"} for “${searchQuery}”.` : "";
   // Card interactions are delegated from #menu so they survive every menu re-render.
 
 }
