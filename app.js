@@ -581,12 +581,12 @@ function renderHomeFavorites(){
   const wrap=document.getElementById("homeFavoritesGrid");if(!wrap)return;
   const ids=getFavoriteItemIds();
   const favorites=new Set(ids);
-  const items=ids.map(id=>getMenuItems().find(x=>String(x.id)===id)).filter(x=>x&&isInStock(x.id)&&x.category!=="Add-ons").slice(0,6);
+  const items=ids.map(id=>getMenuItems().find(x=>String(x.id)===id)).filter(x=>x&&stockOrderLimit(x.id)>0&&x.category!=="Add-ons").slice(0,6);
   wrap.innerHTML=items.length?items.map(item=>card(item,favorites)).join(""):'<div class="home-favorites-empty"><span>♡</span><div><b>Your favourites will live here</b><small>Tap the heart on any menu item to save it for next time.</small></div></div>';
 }
 function renderHomeOffers(filter="all"){
   const section=document.getElementById("homeOffersSection"),wrap=document.getElementById("homeOffersGrid");if(!section||!wrap)return;
-  const combos=getMenuItems().filter(x=>isInStock(x.id)&&["Family Combos","Bondhu Combos"].includes(x.category));
+  const combos=getMenuItems().filter(x=>stockOrderLimit(x.id)>0&&["Family Combos","Bondhu Combos"].includes(x.category));
   const filtered=filter==="all"?combos:combos.filter(x=>x.category===filter);section.style.display=combos.length?"block":"none";
   wrap.innerHTML=filtered.length?filtered.map(x=>{
     const price=x.price==="Ask"?"Price on request":money(Number(x.price||0));
@@ -820,6 +820,7 @@ function getFriesOptions(items=getMenuItems()){
     .filter(item=>item && isInStock(item.id) && Number(item.price)>0);
 }
 function renderMenu(filter="all"){
+  if(document.documentElement.dataset.customerPage==="offers")return;
   const menu=$("#menu");
   const groups={}; let visible=0;
   const items=getMenuItems(), fries=getFriesOptions(items);
@@ -829,7 +830,7 @@ function renderMenu(filter="all"){
     if(isFries && item.id!==fries[0]?.id)return;
     const x=isFries?{...item,name:"French Fries",friesOptions:fries}:item;
     if(x.category==="Add-ons")return;
-    if(!isInStock(x.id))return;
+    if(stockOrderLimit(x.id)<=0)return;
     if(filter!=="all"&&x.category!==filter)return;
     if(!matchesSearch(x))return;
     (groups[x.category]??=[]).push(x); visible++;
@@ -2520,6 +2521,14 @@ function renderTrackStatus(s, statusData={}){
     box.append(button);
   }
 }
+function savedActiveOrder(){try{return localStorage.getItem("bakeGrillActiveOrder");}catch{return null;}}
+function clearActiveOrder(id,delivered=false){
+  if(savedActiveOrder()!==id)return;
+  try{
+    if(delivered)localStorage.setItem("bakeGrillLastDeliveredOrder",id);
+    localStorage.removeItem("bakeGrillActiveOrder");
+  }catch{}
+}
 function subscribeToOrder(id,{remember=true}={}){
   if(!firebaseCheck())return;
   const clean=String(id||"").trim();if(!clean)return;
@@ -2557,17 +2566,14 @@ function subscribeToOrder(id,{remember=true}={}){
       openTrackingView();
     }
     if(status==="DELIVERED"){
-      if(localStorage.getItem("bakeGrillActiveOrder")===clean){
-        localStorage.setItem("bakeGrillLastDeliveredOrder",clean);
-      }
+      clearActiveOrder(clean,true);
       const box=document.getElementById("liveStatus");
       if(box&&!box.querySelector(".order-finished-note"))box.insertAdjacentHTML("beforeend",`<p class="order-finished-note">Thank you! Your order has been ${data.orderType==="takeaway"?"collected":"delivered"}.</p>`);
-      if(localStorage.getItem("bakeGrillActiveOrder")===clean)localStorage.removeItem("bakeGrillActiveOrder");
       document.body.classList.remove("location-required");
       document.getElementById("locationGate")?.classList.remove("show");
     }
     if(status==="CANCELLED"){
-      if(localStorage.getItem("bakeGrillActiveOrder")===clean)localStorage.removeItem("bakeGrillActiveOrder");
+      clearActiveOrder(clean);
       document.body.classList.remove("location-required");
       document.getElementById("locationGate")?.classList.remove("show");
     }
@@ -2589,7 +2595,7 @@ function subscribeToOrder(id,{remember=true}={}){
   },error=>console.warn("Private order tracking fallback failed:",error));
 }
 async function cancelActiveOrder(){
-  const id=String(lastObservedTrackOrderId||localStorage.getItem("bakeGrillActiveOrder")||"").trim();
+  const id=String(lastObservedTrackOrderId||savedActiveOrder()||"").trim();
   if(!id){alert("Order ID not found.");return;}
   if(!firebaseCheck())return;
   const uid=window.auth?.currentUser?.uid||customerProfile?.uid||null;
@@ -2613,7 +2619,7 @@ async function cancelActiveOrder(){
     batch.update(db.collection("publicStatuses").doc(id),{status:"CANCELLED",updatedAt:firebase.firestore.FieldValue.serverTimestamp(),cancelledBy:"customer"});
     await batch.commit();
     if(lastObservedTrackOrderId===id)renderTrackStatus("CANCELLED");
-    if(localStorage.getItem("bakeGrillActiveOrder")===id)localStorage.removeItem("bakeGrillActiveOrder");
+    clearActiveOrder(id);
   }catch(e){
     console.error("Customer cancellation failed:",e);
     alert("Could not cancel the order. Please try again.");
@@ -2774,7 +2780,7 @@ window.addEventListener("storage",event=>{
 });
 setTimeout(enablePerformanceHints,0);
 setTimeout(()=>{
-  const saved=localStorage.getItem("bakeGrillActiveOrder");
+  const saved=savedActiveOrder();
   if(saved&&window.firebaseReady){
     subscribeToOrder(saved);
     // On refresh/reopen, restore tracking without requesting location again.
