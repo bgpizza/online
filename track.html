@@ -76,6 +76,7 @@ body { background:#faf5e9; color:#103820; }
 <script src="order-tracking.js?v=1"></script>
 <script src="order-reference.js?v=1"></script>
 <script>
+let trackingConnectTimer;
 let unsub=null, orderUnsub=null, previousTrackedStatus=null, previousTrackedOrderId="";
 const steps=['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY','DELIVERED'];
 const labels={NEW:'Waiting for restaurant',ACCEPTED:'Order accepted',PREPARING:'Being prepared',READY:'Ready for pickup','OUT FOR DELIVERY':'Out for delivery',DELIVERED:'Delivered',CANCELLED:'Restaurant not accepting orders'};
@@ -136,20 +137,50 @@ function renderTrackedSnapshot(data,id,cached){
   if(!cached)rememberStatus(status,id);
 }
 async function check(){
+  const refresh=$('#trackLive');
+  if(refresh.disabled)return;
+  refresh.disabled=true;
+  $('#liveStatus').textContent='Restoring your order session…';
+  let timer;
+  try{
+    await Promise.race([
+      checkOrder(),
+      new Promise(resolve=>{timer=setTimeout(resolve,8500);})
+    ]);
+  }finally{
+    clearTimeout(timer);
+    refresh.disabled=false;
+  }
+}
+async function checkOrder(){
   const params=new URLSearchParams(location.search);
   const id=String(params.get('order')||savedOrder('bakeGrillActiveOrder')||savedOrder('bakeGrillLastDeliveredOrder')||'').trim().toUpperCase();
   if(!id){$('#liveStatus').textContent='No recent order found on this device. Place an order here first to track it automatically.';return;}
   if(typeof firebaseReady==='undefined'||!firebaseReady){$('#liveStatus').textContent='Firebase is not configured.';return;}
-  try{await window.customerAuthReady;}catch(e){console.warn('Customer session restore:',e);}
+  let authTimer;
+  try{
+    await Promise.race([window.customerAuthReady,new Promise((_,reject)=>{
+      authTimer=setTimeout(()=>reject(new Error('Session restore timed out')),7000);
+    })]);
+  }catch(error){
+    if(!window.auth?.currentUser?.phoneNumber){
+      $('#liveStatus').textContent='Could not restore your session yet. Your order may already have been received. Tap Refresh status to try again.';
+      return;
+    }
+  }finally{clearTimeout(authTimer);}
   if(!window.auth?.currentUser?.phoneNumber){
     $('#liveStatus').innerHTML='Please sign in with your verified mobile number on Bake &amp; Grill, then <a href="index.html">return to your order page</a>.';
     return;
   }
-  unsub?.();orderUnsub?.();
+  unsub?.();orderUnsub?.();clearTimeout(trackingConnectTimer);
   if(previousTrackedOrderId!==id){previousTrackedOrderId=id;previousTrackedStatus=null;}
   $('#liveStatus').textContent='Connecting to your live order…';
+  const statusTimer=trackingConnectTimer=setTimeout(()=>{
+    if(!publicExists&&!privateOrder)$('#liveStatus').textContent='Live status is taking longer than expected. Tap Refresh status to try again.';
+  },10000);
   let publicReady=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false,publicCached=false,privateCached=false;
   const renderBest=()=>{
+    if(publicExists||privateOrder)clearTimeout(statusTimer);
     if(publicExists&&publicData){
       const data={...publicData};
       for(const field of ['orderType','pickupAt','createdAt','statusHistory','items','total']){
