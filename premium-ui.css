@@ -1449,3 +1449,64 @@ body.customer-storefront #cartDrawer .cart-line-actions .cart-item-total {
 body.customer-storefront #cartDrawer .cart-line-actions .qty {
   margin-inline-start: auto;
 }
+
+/* Quantity style 11: yellow ends and an ivory count. */
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty, #cartDrawer .cart-addon-controls) {
+  display: inline-grid !important;
+  grid-template-columns: minmax(44px, 1fr) minmax(24px, auto) minmax(44px, 1fr);
+  align-items: stretch;
+  width: fit-content;
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--premium-border) !important;
+  border-radius: 999px !important;
+  background: var(--premium-cream) !important;
+  color: var(--premium-dark) !important;
+}
+body.customer-storefront #cartDrawer .cart-addon-controls {
+  grid-template-columns: 44px minmax(24px, auto) 44px 44px;
+}
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty, #cartDrawer .cart-addon-controls) > button:not(.cart-addon-remove) {
+  display: grid;
+  place-items: center;
+  width: 100% !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--premium-gold) !important;
+  color: var(--premium-dark) !important;
+  font-size: 1.2rem !important;
+}
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty, #cartDrawer .cart-addon-controls) > button:first-child {
+  border-radius: 999px 0 0 999px !important;
+}
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty) > button:last-child {
+  border-radius: 0 999px 999px 0 !important;
+}
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty, #cartDrawer .cart-addon-controls) > :is(span, b) {
+  display: grid;
+  place-items: center;
+  padding-inline: 4px;
+  color: var(--premium-dark) !important;
+  font-weight: 800;
+}
+body.customer-storefront :is(#menu .product-inline-qty, #customizeSheet .customize-qty,
+#cartDrawer .cart-line-actions .qty, #cartDrawer .cart-addon-controls) > button:focus-visible {
+  outline: 2px solid var(--premium-forest);
+  outline-offset: -3px;
+}
+@media (max-width: 374px) {
+  body.customer-storefront #customizeSheet .customize-bottom {
+    flex-wrap: wrap;
+  }
+  body.customer-storefront #customizeSheet #customizeAdd {
+    flex: 1 0 100%;
+  }
+}
