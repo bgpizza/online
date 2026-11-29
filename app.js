@@ -323,6 +323,13 @@ function init(){
   cats.addEventListener("click",e=>{
     const b=e.target.closest(".cat"); if(!b)return;
     document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+    const searchInput=$("#smartSearch");
+    if(searchInput?.value){
+      searchInput.value="";
+      searchQuery="";
+      searchPriceMax=null;
+      updateSearchUI();
+    }
     renderMenu(b.dataset.cat);
     if(b.dataset.cat!=="all") document.getElementById("sec-"+slug(b.dataset.cat))?.scrollIntoView({behavior:"smooth",block:"start"});
   });
@@ -788,7 +795,7 @@ function setupSmartSearch(){
 function updateSearchUI(){
   const clear=$("#clearSearch"), hint=$("#searchHint"), count=$("#searchResultCount");
   if(clear)clear.style.visibility=searchQuery?"visible":"hidden";
-  if(hint)hint.textContent=searchQuery?"Searching the full menu — name, toppings, category, badge and price.":"Search the full menu by food name, topping, category, price or size.";
+  if(hint)hint.textContent="";
   if(count)count.textContent="";
 }
 function renderHeroPicks(){
