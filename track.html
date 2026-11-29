@@ -197,7 +197,8 @@ async function checkOrder(){
     }
   }finally{clearTimeout(authTimer);}
   if(!window.auth?.currentUser?.phoneNumber){
-    showTrackerState('Sign in to track','Use the mobile number you placed your order with.','Sign in with mobile number','/account');
+    const accountUrl=id?'/account/?trackOrder='+encodeURIComponent(id):'/account/?returnToTrack=1';
+    showTrackerState('Sign in to track','Use the mobile number you placed your order with.','Sign in with mobile number',accountUrl);
     return;
   }
   unsub?.();orderUnsub?.();clearTimeout(trackingConnectTimer);
@@ -205,15 +206,19 @@ async function checkOrder(){
     const user=window.auth.currentUser;
     let lookupTimer;
     try{
-      const orders=await Promise.race([
-        db.collection('orders').where('customerId','==',user.uid).get(),
+      const ownOrders=db.collection('orders').where('customerId','==',user.uid);
+      const [orders,history]=await Promise.race([
+        Promise.all([
+          ownOrders.where('status','in',['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY']).get(),
+          ownOrders.limit(1).get()
+        ]),
         new Promise((_,reject)=>{lookupTimer=setTimeout(()=>reject(new Error('Order lookup timed out')),6500);})
       ]);
       const active=orders.docs.filter(doc=>['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY'].includes(String(doc.data().status).toUpperCase()))
         .sort((a,b)=>window.BGOrderTracking.toMillis(b.data().createdAt)-window.BGOrderTracking.toMillis(a.data().createdAt));
       id=active[0]?.id;
       if(!id){
-        showTrackerState('No active order','Once you place an order, you can track it here.','Browse menu','./#menu',!orders.empty);
+        showTrackerState('No active order','Once you place an order, you can track it here.','Browse menu','./#menu',!history.empty);
         return;
       }
     }catch{
@@ -229,7 +234,11 @@ async function checkOrder(){
   let publicReady=false,privateReady=false,privateFailed=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false,publicCached=false,privateCached=false;
   const renderBest=()=>{
     if(publicExists||privateOrder)clearTimeout(statusTimer);
-    if(publicExists&&publicData){
+    const toMillis=window.BGOrderTracking.toMillis;
+    const preferPrivate=privateOrder&&(!publicData||
+      (!privateCached&&publicCached)||
+      (privateCached===publicCached&&toMillis(privateOrder.updatedAt)>toMillis(publicData.updatedAt)));
+    if(publicExists&&publicData&&!preferPrivate){
       const data={...publicData};
       for(const field of ['orderType','pickupAt','createdAt','statusHistory','items','total']){
         if(privateOrder?.[field]!=null)data[field]=privateOrder[field];
