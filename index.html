@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=9">
+<link rel="stylesheet" href="premium-ui.css?v=10">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -488,6 +488,7 @@
 <div id="deliveryBanner" class="delivery-banner on" role="status">🚚 Delivery is ON</div><button type="button" class="secondary delivery-banner" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway</button>
 </div>
 <section class="hero ordering-hero hero-wide premium-home-hero" aria-labelledby="premiumHomeHeading">
+  <h1 id="premiumHomeHeading" class="hero-visually-hidden">Bake &amp; Grill Pizza in Sanjua–Bakhrahat</h1>
   <figure id="storefrontHero" class="storefront-hero" hidden></figure>
   <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Featured Bake &amp; Grill pizzas">
     <figure class="hero-slide is-active">
@@ -514,21 +515,12 @@
           <button type="button" data-hero-next aria-label="Next pizza">›</button>
         </div>
   </div>
-  <div class="premium-home-copy">
-    <p>Sanjua–Bakhrahat</p>
-    <h1 id="premiumHomeHeading">Pizza, burgers &amp; more</h1>
-    <p class="premium-hero-service">Order for delivery or takeaway.</p>
-    <div class="hero-actions">
-      <a class="hero-order-btn" href="#categories">Order now <span aria-hidden="true">→</span></a>
-      <a class="hero-call-btn" href="tel:+918240266267">Call us</a>
-      <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
-    </div>
-  </div>
 </section>
 
 
 
 
+<button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
 <search class="premium-menu-search" aria-label="Search menu">
   <label for="smartSearch">Find your favourites</label>
   <div>
