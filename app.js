@@ -370,7 +370,14 @@ function init(){
         event.preventDefault();
         event.stopPropagation();
         const id=qty.dataset.id,delta=Number(qty.dataset.delta||0);
-        if(delta<0)removeOneProduct(id);else openCustomize(id);
+        if(delta<0){
+          removeOneProduct(id);
+        }else{
+          const index=cart.findIndex(line=>String(line.id)===id);
+          const hasMultipleOptions=cart.some((line,i)=>i!==index&&String(line.id)===id);
+          if(index>=0&&!hasMultipleOptions)changeQty(index,1);
+          else openCustomize(id);
+        }
         return;
       }
       const open=event.target.closest(".product-card-open");
@@ -881,12 +888,9 @@ function qtyControl(id,size="",label="ADD"){
   </div>`;
 }
 function removeOneProduct(id){
-  const index=cart.map(i=>i.id===id).lastIndexOf(true);
+  const index=cart.findLastIndex(i=>String(i.id)===String(id));
   if(index<0)return;
-  const item=cart[index];
-  item.qty=Number(item.qty||1)-1;
-  if(item.qty<=0) cart.splice(index,1);
-  renderCart();
+  changeQty(index,-1);
 }
 function card(x,favorites=new Set(getFavoriteItemIds())){
   const isPizza=x.type==="pizza"||!!x.prices;
