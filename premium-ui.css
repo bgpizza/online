@@ -1,0 +1,182 @@
+/* Shared Bake & Grill visual system. Ordering and workspace states keep their
+   existing layout and event contracts. */
+:root {
+  --premium-forest: #123b2b;
+  --premium-dark: #0b281d;
+  --premium-cream: #faf6ec;
+  --premium-paper: #fffdf8;
+  --premium-gold: #fbc547;
+  --premium-ink: #202620;
+  --premium-border: #e6dccb;
+  --premium-heading: Georgia, "Times New Roman", serif;
+  --premium-shadow: 0 8px 25px #362b1710;
+}
+
+body:is(.customer-storefront, .master-site, .customer-tracker, .customer-guide) {
+  background: var(--premium-cream);
+  color: var(--premium-ink);
+}
+
+body :is(.premium-nav, .tracker, .customer-guide) :focus-visible,
+.master-site #masterApp :focus-visible {
+  outline: 3px solid #a97213;
+  outline-offset: 3px;
+}
+
+body.customer-storefront .topbar,
+.master-site #masterApp .master-topbar,
+.customer-storefront > footer,
+.customer-guide header {
+  background: var(--premium-dark);
+  color: var(--premium-paper);
+  border-color: var(--premium-gold);
+}
+
+.customer-storefront .topbar .brand b,
+.master-site #masterApp .master-brand b {
+  color: var(--premium-paper);
+  font: 700 clamp(1.1rem, 2.4vw, 1.6rem)/1.05 var(--premium-heading);
+}
+
+.premium-nav {
+  display: none;
+}
+
+@media (min-width: 1050px) {
+  .premium-nav {
+    display: flex;
+    align-items: center;
+    gap: .2rem;
+  }
+
+  .premium-nav a {
+    color: var(--premium-paper);
+    font-weight: 700;
+    padding: .65rem .55rem;
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: .45rem;
+  }
+
+  .premium-nav a:is(:hover, [aria-current="page"]) {
+    background: #ffffff17;
+    color: var(--premium-gold);
+  }
+}
+
+.customer-storefront .hero-wide {
+  background: var(--premium-dark);
+  border-color: var(--premium-forest);
+  box-shadow: var(--premium-shadow);
+}
+
+.customer-storefront .hero-wide .hero-actions {
+  background: var(--premium-dark);
+}
+
+.customer-storefront .hero-wide .hero-order-btn,
+.customer-storefront :is(#checkoutBtn, #confirmProceedOrder, #customizeAdd),
+.customer-tracker .tracker-actions a {
+  background: var(--premium-gold);
+  color: var(--premium-dark);
+  border-color: var(--premium-gold);
+}
+
+.customer-storefront .hero-wide .hero-call-btn {
+  color: var(--premium-paper);
+  background: var(--premium-forest);
+  border-color: #ffffff38;
+}
+
+.customer-storefront :is(#menu .section > h2, .home-section-heading h2, .hero-picks h2,
+.location-gate-header h2, .customer-account-page-head h1, .customer-account-panel h2),
+.customer-guide :is(h1, h2),
+.master-site #masterApp :is(.workspace-heading h1, .analytics-hero h1, .inventory-heading h1,
+.catalogue-heading h1, .menu-management-heading h1, .order-desk-title h1) {
+  font-family: var(--premium-heading);
+  letter-spacing: -.025em;
+}
+
+.customer-storefront #menu .product-card,
+.customer-storefront :is(.home-offer-card, .hero-product, .customer-account-panel),
+.customer-storefront #checkoutModal :is(.checkout-order-summary, .checkout-section, .checkout-coupon),
+.customer-guide :is(.catalogue section, .card),
+.master-site #masterApp :is(.order-card, .order-toolbar, .master-settings-card, .analytics-report) {
+  background: var(--premium-paper);
+  border-color: var(--premium-border);
+  box-shadow: var(--premium-shadow);
+}
+
+.customer-storefront #menu .product-card :is(.name, .price) {
+  color: var(--premium-forest);
+}
+
+.customer-storefront #menu .product-card .desc {
+  color: #575b52;
+  font-size: .79rem;
+}
+
+.customer-storefront #menu .product-card-action > .add,
+.customer-storefront :is(#categories .cat.active, .fulfilment-switch button[aria-pressed="true"]) {
+  background: var(--premium-forest);
+  color: white;
+  border-color: var(--premium-forest);
+}
+
+.customer-storefront #menu .product-card-action > .add:enabled:hover {
+  background: var(--premium-dark);
+}
+
+.customer-storefront #menu .product-card-action > .add:disabled {
+  opacity: .55;
+}
+
+.customer-storefront :is(.location-gate-header, .checkout-head, #cartDrawer .drawer-head, .customize-head) {
+  background: var(--premium-forest);
+}
+
+.customer-tracker .tracker-brand {
+  background: var(--premium-forest);
+  color: var(--premium-paper);
+  padding: .6rem;
+  border: 0;
+  border-radius: .9rem;
+}
+
+.customer-tracker .tracker-brand b {
+  color: var(--premium-paper);
+}
+
+.customer-tracker .tracker :is(.track-status-top, .tracker-primary) {
+  background: var(--premium-forest);
+}
+
+.customer-tracker .tracker :is(.track-timeline, .tracker-state, .tracking-summary) {
+  background: var(--premium-paper);
+  border: 1px solid var(--premium-border);
+  box-shadow: var(--premium-shadow);
+}
+
+.customer-guide header a {
+  color: var(--premium-gold);
+}
+
+.master-site #masterApp .master-bottom-nav {
+  background: var(--premium-dark);
+  border-color: var(--premium-forest);
+}
+
+.master-site #masterApp .master-bottom-nav .nav-item {
+  color: var(--premium-paper);
+}
+
+.master-site #masterApp .master-bottom-nav .nav-item.active {
+  background: var(--premium-gold);
+  color: var(--premium-dark);
+}
+
+.master-site #masterApp .order-tabs .order-tab.active {
+  background: var(--premium-forest);
+  border-color: var(--premium-forest);
+  color: white;
+}

@@ -331,6 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
+<link rel="stylesheet" href="premium-ui.css?v=1">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -444,6 +445,12 @@
     <div class="logo"><img src="assets/logo.webp" alt="Bake & Grill logo" width="240" height="auto" decoding="async" fetchpriority="high"></div>
     <div><b>Bake & Grill</b><small>PIZZA • BURGERS • MORE</small></div>
   </div>
+  <nav class="premium-nav" aria-label="Main navigation">
+    <a href="/">Home</a>
+    <a href="/#categories">Menu</a>
+    <a href="/offers/" aria-current="page">Offers</a>
+    <a href="/track.html">Track order</a>
+  </nav>
   <button class="header-location" id="headerDeliveryLocation" type="button" aria-label="Select or change delivery location">
     <span class="header-location-pin" aria-hidden="true"><i></i></span>
     <span class="header-location-copy"><small>Delivering to</small><b id="headerDeliveryText">Select Delivery Location</b><small class="header-delivery-distance" id="headerDeliveryDistance">Area • PIN code • Road distance</small></span>
