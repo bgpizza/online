@@ -2639,7 +2639,16 @@ window.restoreActiveCustomerOrder=async function(user){
     .sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0))[0];
   if(latest&&latest.id!==lastObservedTrackOrderId)subscribeToOrder(latest.id);
 };
-function trackLiveStatus(){const id=String(localStorage.getItem("bakeGrillActiveOrder")||"").trim();if(!id){if(lastObservedTrackOrderId)return;$("#liveStatus").textContent="No recent order found on this device. Place an order here first to track it automatically.";return}subscribeToOrder(id);}
+function trackLiveStatus(){
+  let savedOrderId;
+  try { savedOrderId = localStorage.getItem("bakeGrillActiveOrder"); } catch {}
+  const id = String(savedOrderId || lastObservedTrackOrderId || "").trim();
+  if (id) {
+    subscribeToOrder(id);
+    return;
+  }
+  $("#liveStatus").textContent = "No recent order found on this device. Place an order here first to track it automatically.";
+}
 function trackOrder(id){
   if(typeof id==="string"&&id)subscribeToOrder(id,{remember:false});
   else trackLiveStatus();
