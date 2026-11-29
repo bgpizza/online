@@ -591,7 +591,7 @@ function renderHomeOffers(filter="all"){
   wrap.innerHTML=filtered.length?filtered.map(x=>{
     const price=x.price==="Ask"?"Price on request":money(Number(x.price||0));
     const image=x.image?'<img src="'+escHtml(x.image)+'" alt="'+escHtml(x.name)+'" loading="lazy" decoding="async">':'<span class="home-offer-fallback">'+(emoji[x.category]||"🎉")+'</span>';
-    return '<article class="home-offer-card"><div class="home-offer-image">'+image+'<span>'+escHtml(x.category.replace(" Combos",""))+'</span></div><div class="home-offer-copy"><h3>'+escHtml(x.name)+'</h3><p>From our current menu · Made fresh to order</p><div><b>'+price+'</b><button type="button" data-offer-item="'+escHtml(x.id)+'">View combo <span>→</span></button></div></div></article>';
+    return '<article class="home-offer-card"><div class="home-offer-image">'+image+'<span>'+escHtml(x.category.replace(" Combos",""))+'</span></div><div class="home-offer-copy"><h3>'+escHtml(x.name)+'</h3>'+(x.description?'<p>'+escHtml(x.description)+'</p>':'')+'<div><b>'+price+'</b><button type="button" data-offer-item="'+escHtml(x.id)+'">View combo <span>→</span></button></div></div></article>';
   }).join(""):'<p class="home-offers-empty">No combos in this category right now. Browse all available combos.</p>';
   wrap.querySelectorAll("[data-offer-item]").forEach(button=>button.addEventListener("click",()=>openCustomize(button.dataset.offerItem)));
 }
@@ -1113,7 +1113,7 @@ function updateCustomizeTotal(){
   const extrasTotal=customizeState.extras.reduce((sum,id)=>sum+customizeExtraPrice(id,x),0);
   const total=(customizeBasePrice(x)+extrasTotal)*customizeState.qty;
   $("#customizeQty").textContent=customizeState.qty;
-  $("#customizeAdd").textContent=(x.type==="pizza"||x.prices?"Add Pizza · ":"Add to Cart · ")+money(total);
+  $("#customizeAdd").textContent="Add to cart · "+money(total);
   const summary=document.getElementById("customizeExtraSummary");
   if(summary){
     const count=customizeState.extras.length;
