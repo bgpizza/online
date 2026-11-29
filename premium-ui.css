@@ -1069,17 +1069,23 @@ body.customer-storefront #checkoutModal .checkout-coupon {
     min-width: 0;
   }
 
-  body.customer-storefront #menu .product-inline-qty {
+  body.customer-storefront #menu .product-card-action .product-inline-qty {
+    box-sizing: border-box;
     display: grid;
-    grid-template-columns: 44px minmax(1.3rem, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr) minmax(1.25rem, auto) minmax(0, 1fr);
+    justify-items: stretch;
     width: min(100%, 150px);
+    max-width: 100%;
     margin-inline-start: auto;
+    gap: 2px;
     text-align: center;
   }
 
-  body.customer-storefront #menu .product-inline-qty .qty-inline {
-    width: 44px;
-    height: 44px;
+  body.customer-storefront #menu .product-card-action .product-inline-qty .qty-inline {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    padding-inline: 0;
   }
 }
 
