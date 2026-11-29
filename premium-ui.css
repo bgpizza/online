@@ -1382,3 +1382,50 @@ body.customer-storefront #cartDrawer .mobile-cart-actions .cart-total {
   border: 0;
   background: transparent;
 }
+
+/* Keep product and topping controls independent of each other's height. */
+body.customer-storefront #cartDrawer .cart-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .5rem;
+}
+body.customer-storefront #cartDrawer .cart-line-product {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+body.customer-storefront #cartDrawer .cart-line-copy {
+  overflow-wrap: anywhere;
+}
+body.customer-storefront #cartDrawer .cart-toppings {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+body.customer-storefront #cartDrawer .cart-toppings summary {
+  padding: .75rem .6rem;
+  background: var(--premium-cream);
+  border-radius: .6rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+body.customer-storefront #cartDrawer .cart-toppings summary b {
+  margin-inline-start: .4rem;
+}
+body.customer-storefront #cartDrawer .cart-toppings .cart-addon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+body.customer-storefront #cartDrawer .cart-toppings .cart-addon-info {
+  flex: 1 1 7rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  body.customer-storefront #cartDrawer .cart-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
