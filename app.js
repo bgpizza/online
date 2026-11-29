@@ -2368,7 +2368,17 @@ async function proceedOrderCore(){
     payable=result.total;
     orderId=result.orderId||orderId;
   }catch(e){
-    const existing = await checkoutDeadline(orderRef.get({source:"server"}),4000).catch(() => null);
+    const conclusive=["functions/failed-precondition","functions/resource-exhausted","functions/invalid-argument","functions/permission-denied","functions/unauthenticated"].includes(e.code);
+    let existing=null;
+    if(!conclusive){
+      const button=$("#confirmProceedOrder");
+      if(button)button.textContent="Checking order status…";
+      for(let attempt=0;attempt<3;attempt++){
+        existing=await checkoutDeadline(orderRef.get({source:"server"}),2500).catch(()=>null);
+        if(existing?.exists)break;
+        if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200));
+      }
+    }
     if (!existing?.exists || existing.data().customerId !== verifiedUser.uid) {
       if(e.details?.stockItem && typeof e.details.stockMessage === "string"){
         checkoutStockConflicts.set(e.details.stockItem, e.details.stockMessage);
@@ -2394,13 +2404,13 @@ async function proceedOrderCore(){
         }
         return;
       }
-      if(["functions/failed-precondition","functions/resource-exhausted","functions/invalid-argument"].includes(e.code)){
+      if(conclusive){
         if(isTakeaway())renderPickupTimes();
         alert(e.message);
         return;
       }
       console.error("Firebase order save failed:",e);
-      alert("Could not confirm your order. Retry with the same details so we can check the original submission.");
+      alert("Your order may already have been received. Retry here with the same details to check the original submission.");
       return;
     }
     payable=existing.data().total;
