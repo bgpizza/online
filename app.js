@@ -2627,7 +2627,7 @@ async function cancelActiveOrder(){
 }
 window.restoreActiveCustomerOrder=async function(user){
   const active=["NEW","ACCEPTED","PREPARING","READY","OUT FOR DELIVERY"];
-  const snapshot=await db.collection("orders").where("customerId","==",user.uid).get({source:"server"});
+  const snapshot=await db.collection("orders").where("customerId","==",user.uid).where("status","in",active).get({source:"server"});
   if(window.auth?.currentUser?.uid!==user.uid)return;
   const latest=snapshot.docs.filter(doc=>active.includes(doc.data().status))
     .sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0))[0];
