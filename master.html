@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="master-settings.css?v=20261122-disclosure-v2">
 <link rel="stylesheet" href="promotions.css?v=20261124-coupon-stats-v1">
 <link rel="stylesheet" href="master-workspace.css?v=20261128-readable-text">
-<link rel="stylesheet" href="premium-ui.css?v=4">
+<link rel="stylesheet" href="premium-ui.css?v=6">
 <link rel="stylesheet" href="master-operations.css?v=1">
 </head>
 <body class="master-site">
@@ -65,6 +65,16 @@
         <button type="button" class="secondary" onclick="switchMasterView('analytics')">Website Analytics</button>
       </div>
     </div>
+    <nav class="master-workspace-tiles" aria-label="Dashboard shortcuts">
+      <button type="button" onclick="switchMasterView('orders')"><strong>Live orders</strong><span>Review and update orders</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('corrections')"><strong>Correction requests</strong><span>Review customer requests</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('inventory')"><strong>Stock inventory</strong><span>Check quantities and availability</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('menu')"><strong>Menu management</strong><span>Edit dishes, sizes and prices</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('promotions')"><strong>Coupons &amp; promotions</strong><span>Manage offers and coupons</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('analytics')"><strong>Analytics</strong><span>Review order and traffic reports</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('customers')"><strong>Customers</strong><span>View customer insights</span><span aria-hidden="true">→</span></button>
+      <button type="button" onclick="switchMasterView('settings')"><strong>Settings</strong><span>Manage hours and delivery</span><span aria-hidden="true">→</span></button>
+    </nav>
     <section id="masterDashboard" class="master-dashboard" aria-label="Business overview"></section>
     <div class="bg-review-admin-toolbar">
       <div><b>⭐ Customer Reviews</b><small>Google Review requests & private customer feedback</small></div>
