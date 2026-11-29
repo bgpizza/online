@@ -64,6 +64,7 @@ body { background:#faf5e9; color:#103820; }
   </header>
   <h1>Track your order</h1>
   <p id="trackerReference" hidden></p>
+  <p id="trackerConnection" role="status"></p>
   <div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
   <div class="tracker-actions">
     <button id="trackLive" type="button">Refresh status</button>
@@ -147,13 +148,14 @@ function renderTrackedSnapshot(data,id,cached){
   if(!cached&&previousTrackedStatus!==null&&previousTrackedStatus!==status)window.showCustomerOrderStatusPopup?.(status,id);
   previousTrackedStatus=status;
   showStatus(status,data,id,cached);
+  $('#trackerConnection').textContent=cached?'Showing last saved status. Waiting for a connection…':'';
   if(!cached)rememberStatus(status,id);
 }
 async function check(){
   const refresh=$('#trackLive');
   if(refresh.disabled)return;
   refresh.disabled=true;
-  $('#liveStatus').textContent='Restoring your order session…';
+  $('#trackerConnection').textContent='Restoring your order session…';
   try{
     await checkOrder();
   }finally{
@@ -161,6 +163,9 @@ async function check(){
   }
 }
 function showTrackerState(title,message,primary,href,history=false){
+  $('#trackerConnection').textContent='';
+  $('#trackerReference').hidden=true;
+  $('#trackerManage').hidden=true;
   const status=$('#liveStatus');
   status.innerHTML='<section class="tracker-state"><span class="tracker-state-icon" aria-hidden="true">↗</span><h2></h2><p></p><a class="tracker-primary"></a></section>';
   const card=status.firstElementChild;
@@ -187,7 +192,7 @@ async function checkOrder(){
     })]);
   }catch(error){
     if(!window.auth?.currentUser?.phoneNumber){
-      $('#liveStatus').textContent='Could not restore your session yet. Your order may already have been received. Tap Refresh status to try again.';
+      $('#trackerConnection').textContent='Could not restore your session yet. Your order may already have been received. Tap Refresh status to try again.';
       return;
     }
   }finally{clearTimeout(authTimer);}
@@ -212,16 +217,16 @@ async function checkOrder(){
         return;
       }
     }catch{
-      $('#liveStatus').textContent='Could not check your orders. Tap Refresh status to try again.';
+      $('#trackerConnection').textContent='Could not check your orders. Tap Refresh status to try again.';
       return;
     }finally{clearTimeout(lookupTimer);}
   }
   if(previousTrackedOrderId!==id){previousTrackedOrderId=id;previousTrackedStatus=null;}
-  $('#liveStatus').textContent='Connecting to your live order…';
+  $('#trackerConnection').textContent='Connecting to your live order…';
   const statusTimer=trackingConnectTimer=setTimeout(()=>{
-    if(!publicExists&&!privateOrder)$('#liveStatus').textContent='Live status is taking longer than expected. Tap Refresh status to try again.';
+    if(!publicExists&&!privateOrder)$('#trackerConnection').textContent='Live status is taking longer than expected. Tap Refresh status to try again.';
   },10000);
-  let publicReady=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false,publicCached=false,privateCached=false;
+  let publicReady=false,privateReady=false,privateFailed=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false,publicCached=false,privateCached=false;
   const renderBest=()=>{
     if(publicExists||privateOrder)clearTimeout(statusTimer);
     if(publicExists&&publicData){
@@ -233,23 +238,27 @@ async function checkOrder(){
       return;
     }
     if(privateOrder){renderTrackedSnapshot(privateOrder,id,privateCached);return;}
-    if(publicFailed)$('#liveStatus').textContent='Could not connect to order tracking. Check your connection and try Refresh.';
+    if((publicReady||publicFailed)&&(privateReady||privateFailed)){
+      clearTimeout(statusTimer);
+      $('#trackerConnection').textContent=publicFailed||privateFailed
+        ?'Live status is unavailable. Tap Refresh status to try again.'
+        :'Order not found. Check the order link or contact Bake & Grill.';
+    }
   };
   unsub=db.collection('publicStatuses').doc(id).onSnapshot({includeMetadataChanges:true},snapshot=>{
-    publicCached=snapshot.metadata.fromCache;publicReady=true;publicExists=snapshot.exists;publicData=snapshot.exists?(snapshot.data()||{}):null;
+    publicCached=snapshot.metadata.fromCache;publicReady=!publicCached;publicExists=snapshot.exists;publicData=snapshot.exists?(snapshot.data()||{}):null;
     renderBest();
-    if(!snapshot.exists&&!privateOrder)$('#liveStatus').textContent='Connecting to your order record…';
   },error=>{
     console.error('Public status listener failed:',error);publicFailed=true;renderBest();
   });
   orderUnsub=db.collection('orders').doc(id).onSnapshot({includeMetadataChanges:true},snapshot=>{
     privateCached=snapshot.metadata.fromCache;
+    privateReady=!privateCached;
     privateOrder=snapshot.exists?(snapshot.data()||{}):null;
-    if(privateOrder)renderBest();
-    else if(!privateOrder&&!publicExists&&publicReady)$('#liveStatus').textContent='Your recent order could not be found. Please contact Bake &amp; Grill if you need help.';
+    renderBest();
   },error=>{
     console.warn('Private order tracking fallback unavailable:',error);
-    if(!publicExists&&!privateOrder)$('#liveStatus').textContent='Order tracking is unavailable on this device. Please return to the main website and sign in with your verified number.';
+    privateFailed=true;renderBest();
   });
 }
 $('#trackLive').onclick=check;
