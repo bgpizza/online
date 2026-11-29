@@ -2435,7 +2435,10 @@ async function proceedOrderCore(){
   void db.collection("customers").doc(verifiedUser.uid).set({
     name,phone,phoneNumber:verifiedUser.phoneNumber,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   },{merge:true}).catch(error=>console.warn("Customer profile sync:",error));
-  void window.BakeGrillPush?.attachToOrder?.(orderId,wantsOrderPush);
+  try{
+    await checkoutDeadline(Promise.resolve(window.BakeGrillPush?.attachToOrder?.(orderId,wantsOrderPush)),1500);
+  }catch(error){console.warn("Order notification setup:",error);}
+  window.location.assign("./track.html?order="+encodeURIComponent(orderId));
 }
 let orderSubmitting=false;
 async function proceedOrder(){
@@ -2803,7 +2806,10 @@ setTimeout(()=>{
         document.querySelectorAll('.app-nav-item').forEach(function(x){x.classList.remove('active');});
         btn.classList.add('active');
         if(target==='home') window.scrollTo({top:0,behavior:'smooth'});
-        if(target==='track') document.getElementById('trackSection')?.scrollIntoView({behavior:'smooth',block:'start'});
+        if(target==='track'){
+          var id=lastObservedTrackOrderId;
+          window.location.assign(id?'./track.html?order='+encodeURIComponent(id):'./track.html');
+        }
         if(target==='offers') (document.querySelector('#storefrontOffers:not([hidden])') || document.getElementById('homeOffersSection'))?.scrollIntoView({behavior:'smooth',block:'start'});
         if(target==='cart') window.openCart ? window.openCart() : document.getElementById('openCart')?.click();
       });
