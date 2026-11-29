@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#171719">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bake &amp; Grill">
+<meta name="application-name" content="Bake &amp; Grill">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="preload" as="image" href="assets/logo.webp" fetchpriority="high">
+<link rel="preconnect" href="https://d2ol7oe51mr4n9.cloudfront.net" crossorigin>
+<meta name="theme-color" content="#171719">
+<title>Account | Bake &amp; Grill</title>
+<meta name="description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
+<meta name="robots" content="noindex,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pizza in Bakhrahat | Bake &amp; Grill, Sanjua">
+<meta property="og:description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
+<meta property="og:url" content="https://bakeandgrill.in/">
+<meta property="og:image" content="https://bakeandgrill.in/assets/home-pizza-960.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bake &amp; Grill | Pizza &amp; Fast Food in Bakhrahat">
+<meta name="twitter:description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
+<meta name="twitter:image" content="https://bakeandgrill.in/assets/home-pizza-960.webp">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:locale" content="en_IN">
+<link rel="stylesheet" href="styles.css?v=20261125-delivery-result-v1">
+<link rel="stylesheet" href="order-fulfilment.css?v=20261126-tracking-eta">
+<link rel="stylesheet" href="p0-ordering-overrides.css?v=20261122-checkout-v1">
+<!-- SEO / Google structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Restaurant",
+      "@id": "https://bakeandgrill.in/#restaurant",
+      "name": "Bake & Grill",
+      "url": "https://bakeandgrill.in/",
+      "telephone": "+918240266267",
+      "image": "https://bakeandgrill.in/assets/home-pizza-960.webp",
+      "logo": "https://bakeandgrill.in/assets/logo.webp",
+      "description": "Bake & Grill is a pizza restaurant and fast-food shop in Sanjua, Bakhrahat, South 24 Parganas, West Bengal. Serving veg and chicken pizzas, burgers, sandwiches, quick bites and combo meals for dine-in, takeaway and local delivery.",
+      "areaServed": [
+        {
+          "@type": "Place",
+          "name": "Sanjua"
+        },
+        {
+          "@type": "Place",
+          "name": "Bakhrahat"
+        }
+      ],
+      "servesCuisine": [
+        "Pizza",
+        "Fast Food"
+      ],
+      "priceRange": "₹₹",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Thakurpukur Bakhrahat Road, Sanjua",
+        "addressLocality": "Sanjua, Bakhrahat",
+        "addressRegion": "West Bengal",
+        "postalCode": "743377",
+        "addressCountry": "IN"
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
+          ],
+          "opens": "10:00",
+          "closes": "22:00"
+        }
+      ],
+      "hasMenu": "https://bakeandgrill.in/",
+      "sameAs": [
+        "https://www.facebook.com/BGPIZZA",
+        "https://www.instagram.com/bakeandgrillpizza"
+      ],
+      "potentialAction": {
+        "@type": "OrderAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://bakeandgrill.in/",
+          "inLanguage": "en-IN",
+          "actionPlatform": [
+            "https://schema.org/DesktopWebPlatform",
+            "https://schema.org/MobileWebPlatform"
+          ]
+        }
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 22.3909,
+        "longitude": 88.2189
+      },
+      "hasMap": "https://maps.google.com/maps?cid=5368410699464973137",
+      "menu": "https://bakeandgrill.in/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bakeandgrill.in/#website",
+      "url": "https://bakeandgrill.in/",
+      "name": "Bake & Grill",
+      "publisher": {
+        "@id": "https://bakeandgrill.in/#restaurant"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://bakeandgrill.in/#webpage",
+      "url": "https://bakeandgrill.in/",
+      "name": "Pizza Delivery in Sanjua, Bakhrahat | Bake & Grill",
+      "isPartOf": {
+        "@id": "https://bakeandgrill.in/#website"
+      },
+      "mainEntity": {
+        "@id": "https://bakeandgrill.in/#restaurant"
+      },
+      "inLanguage": "en-IN"
+    }
+  ]
+}
+</script>
+
+<!-- Google Analytics 4: Bake & Grill -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-M2B7FN48S9"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-M2B7FN48S9', {send_page_view: true});
+  window.bgAnalyticsEvent = function(eventName, params) {
+    try { if (typeof window.gtag === 'function') window.gtag('event', eventName, params || {}); }
+    catch (e) { console.warn('Analytics event failed:', eventName, e); }
+  };
+</script>
+<!-- Optional Meta advertising measurement -->
+<script>
+(function(){
+  var key='bg_meta_ads_consent_v1', started=false, allowed=false, seen=new Set();
+  function read(){try{return localStorage.getItem(key)}catch(e){return null}}
+  function start(){
+    if(started){window.fbq('consent','grant');return;}
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=true;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=true;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('set','autoConfig',false,'1186128379591981');
+    window.fbq('init','1186128379591981');
+    started=true;
+    window.fbq('track','PageView');
+  }
+  function choose(v){allowed=v==='yes';try{localStorage.setItem(key,v)}catch(e){}if(allowed)start();else if(started)window.fbq('consent','revoke');var panel=document.getElementById('bgMetaChoice');if(panel)panel.hidden=true;}
+  var lastCheckoutKey='', lastCheckoutAt=0;
+  var previous=window.bgAnalyticsEvent;
+  window.bgAnalyticsEvent=function(name,p){
+    if(typeof previous==='function')previous(name,p);
+    try{
+      if(!allowed||!started)return;
+      var event={view_item:'ViewContent',add_to_cart:'AddToCart',begin_checkout:'InitiateCheckout',purchase:'Purchase'}[name];
+      if(!event)return;
+      p=p||{};var items=Array.isArray(p.items)?p.items:[], data={currency:'INR',content_type:'product',contents:items.map(function(i){return {id:String(i.item_id||''),quantity:Number(i.quantity||1),item_price:Number(i.price||0)}})};
+      data.content_ids=data.contents.map(function(i){return i.id});data.num_items=data.contents.reduce(function(n,i){return n+i.quantity},0);
+      if(Number.isFinite(Number(p.value)))data.value=Number(p.value);
+      if(event==='InitiateCheckout'){
+        var checkoutKey=JSON.stringify([data.value,data.contents]);
+        var now=Date.now();
+        if(checkoutKey===lastCheckoutKey && now-lastCheckoutAt<3000)return;
+        lastCheckoutKey=checkoutKey;lastCheckoutAt=now;
+      }
+      if(event==='Purchase'){
+        var id=String(p.transaction_id||'');if(!id||seen.has(id))return;
+        try{if(localStorage.getItem('bg_meta_purchase_'+id))return}catch(e){}
+        window.fbq('track',event,data,{eventID:id});seen.add(id);
+        try{localStorage.setItem('bg_meta_purchase_'+id,'1')}catch(e){}
+      }else window.fbq('track',event,data);
+    }catch(e){console.warn('Optional advertising measurement failed',e)}
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    var panel=document.createElement('section');
+    panel.id='bgMetaChoice';
+    panel.setAttribute('aria-labelledby','bgMetaChoiceTitle');
+    panel.innerHTML='<div class="ads-privacy-copy"><h2 id="bgMetaChoiceTitle">Advertising privacy choices</h2><p>Choose whether to allow Meta to measure how our ads perform. Ordering works either way.</p><a href="/privacy.html">Read our privacy policy</a></div><div class="ads-privacy-actions"><button type="button" data-choice="yes">Allow</button><button type="button" data-choice="no">Decline</button></div>';
+    var toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='ads-privacy-toggle';
+    toggle.textContent='Advertising privacy choices';
+    toggle.setAttribute('aria-controls',panel.id);
+    function showPanel(open){
+      panel.hidden=!open;
+      toggle.setAttribute('aria-expanded',String(open));
+    }
+    toggle.addEventListener('click',function(){showPanel(panel.hidden)});
+    var footer=document.querySelector('footer')||document.body;
+    footer.append(toggle,panel);
+    panel.querySelectorAll('button').forEach(function(button){
+      button.addEventListener('click',function(){
+        choose(button.dataset.choice);
+        showPanel(false);
+        toggle.focus();
+      });
+    });
+    var preference=read();
+    showPanel(preference!=='yes' && preference!=='no');
+    if(preference==='yes')choose(preference);
+  });
+})();
+</script>
+
+<style>
+  html:has(#otpVerificationScreen[open]), body:has(#otpVerificationScreen[open]) {
+    overflow: hidden;
+  }
+  #otpVerificationScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    border: 0;
+    background: #fff8ef;
+    color: #211b17;
+    overscroll-behavior: contain;
+  }
+  #otpVerificationScreen[open] { display: grid; align-items: safe center; justify-items: center; }
+  #otpVerificationScreen > section {
+    box-sizing: border-box;
+    width: min(100%, 420px);
+    padding: clamp(20px, 5vw, 32px);
+    border: 1px solid #e9ded0;
+    border-radius: 20px;
+    background: white;
+  }
+  #otpVerificationScreen h2 { margin: 0 0 10px; }
+  #otpVerificationScreen input { box-sizing: border-box; width: 100%; font-size: 16px; }
+  #otpVerificationScreen button { min-height: 44px; }
+  #otpVerificationScreen [hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="poulomi.css?v=20261126-pwa-ordering">
+<link rel="stylesheet" href="shop-hours.css?v=20261122-premium-v1">
+<style>
+.delivery-banner.off.scheduled-restart{width:fit-content;max-width:calc(100% - 24px);margin:12px auto 16px;padding:12px 18px;border:1px solid #ead8c4;border-radius:14px;background:#fff5e3;color:#65391d;font-weight:750;text-align:center;box-shadow:0 3px 14px #573a2110}
+</style>
+<link rel="stylesheet" href="promotions.css?v=20261124-kitchen-stock-v1">
+<style>
+  .ads-privacy-toggle {
+    display: block;
+    margin: 1rem auto .65rem;
+    padding: .55rem 1rem;
+    min-height: 44px;
+    border: 1px solid #92734d;
+    border-radius: 999px;
+    background: #242021;
+    color: #ffe1a6;
+    font-family: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #bgMetaChoice[hidden] { display: none; }
+  #bgMetaChoice {
+    display: flex;
+    width: min(100%, 44rem);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 1.15rem 1.25rem;
+    gap: 1.25rem;
+    align-items: center;
+    text-align: left;
+    background: #272122;
+    border: 1px solid #786047;
+    border-radius: 16px;
+    color: #fff4e5;
+  }
+  #bgMetaChoice h2 { margin: 0 0 .4rem; font-size: 1rem; color: #fff4e5; }
+  #bgMetaChoice p { margin: 0 0 .45rem; color: #ded1c4; font-size: .875rem; line-height: 1.5; }
+  #bgMetaChoice a { color: #ffe1a6; font-size: .82rem; text-underline-offset: 3px; }
+  .ads-privacy-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+  .ads-privacy-actions button {
+    min-height: 44px;
+    min-width: 5rem;
+    padding: .55rem .8rem;
+    border: 1px solid #d6ad75;
+    border-radius: 9px;
+    background: #352b27;
+    color: #fff4e5;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ads-privacy-toggle:hover, .ads-privacy-actions button:hover { background: #49372d; }
+  .ads-privacy-toggle:focus-visible, #bgMetaChoice :focus-visible {
+    outline: 2px solid #ffcf81;
+    outline-offset: 3px;
+  }
+  @media (max-width: 600px) {
+    #bgMetaChoice { flex-direction: column; align-items: stretch; gap: .85rem; }
+    .ads-privacy-actions button { flex: 1; }
+  }
+</style>
+<link rel="stylesheet" href="customer-finish.css?v=8">
+<script defer src="pwa.js?v=20261128-install-cta"></script>
+<script>
+  const customerPage = location.pathname.replace(/\/$/, '').split('/').pop();
+  if (customerPage === 'offers' || customerPage === 'account') document.documentElement.dataset.customerPage = customerPage;
+</script>
+<style>
+  .app-nav-item { text-decoration:none; }
+  html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
+  html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
+</style>
+</head>
+<body class="customer-storefront">
+<div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
+  <div class="location-gate-card">
+    <header class="location-gate-header">
+      <div class="location-gate-topline">
+        <span>BAKE &amp; GRILL</span>
+        <button type="button" id="locationGateClose" aria-label="Close location check">×</button>
+      </div>
+      <h2 id="deliveryGateTitle">Where should we deliver?</h2>
+      <p class="location-gate-intro" id="deliveryGateIntro">Check delivery and the minimum order for your address.</p>
+    </header>
+    <div class="location-gate-actions">
+      <button class="primary" id="locationGateRetry" type="button">Use my current location</button>
+      <button class="manual-gps" id="locationGateManual" type="button">Search address or choose on map</button>
+      <div class="gate-status" id="locationGateStatus" role="status"></div>
+    </div>
+    <section class="location-gate-tiers" aria-labelledby="deliveryMinimumTitle">
+      <div class="location-gate-tiers-heading"><h3 id="deliveryMinimumTitle">Minimum order</h3><span>Free delivery</span></div>
+      <div class="eligibility-preview">
+        <div><small>0–1 km</small><b>₹199</b></div>
+        <div><small>1–3 km</small><b>₹286</b></div>
+        <div><small>Over 3–5 km</small><b>₹374</b></div>
+        <div><small>Over 5–8 km</small><b>₹497</b></div>
+      </div>
+      <p class="eligibility-preview-foot">Distances are by road from Bake &amp; Grill. No delivery beyond 8 km.</p>
+    </section>
+    <section id="savedDeliveryAddresses" aria-labelledby="savedDeliveryTitle" hidden>
+      <h3 id="savedDeliveryTitle">Saved addresses</h3>
+      <div id="savedDeliverySlots"></div>
+      <p id="savedDeliveryMessage" role="status"></p>
+    </section>
+    <div class="gate-help" id="locationGateHelp">You can browse the menu without sharing your location.</div>
+    <div class="location-eligibility-result" id="locationEligibilityResult" hidden></div>
+  </div>
+</div>
+
+<div class="manual-location-modal" id="manualLocationModal" aria-modal="true" role="dialog" aria-labelledby="manualLocationTitle">
+  <div class="manual-location-card manual-location-card-reference">
+    <div class="manual-location-head"><div><h2 id="manualLocationTitle">Set delivery location</h2><p>Find your address, then confirm the delivery pin.</p></div><button type="button" id="closeManualLocation" aria-label="Close">×</button></div>
+    <div class="location-stepper" id="locationStepProgress" aria-label="Location selection progress">
+      <div class="location-step active" data-step-indicator="1"><span>1</span><b>Choose area</b></div><i></i>
+      <div class="location-step" data-step-indicator="2"><span>2</span><b>Map &amp; address</b></div><i></i>
+      <div class="location-step" data-step-indicator="3"><span>3</span><b>Delivery check</b></div>
+    </div>
+    <section class="manual-location-step" id="manualStep1">
+      <div class="manual-step-heading"><b>Find your address</b><small>Search by building, area, street, landmark or PIN code.</small></div>
+      <div class="blinkit-location-chooser">
+        <button type="button" class="blinkit-detect-btn" id="manualDetectLocation">Use my current location</button>
+        <span class="blinkit-or">Or search manually</span>
+        <label class="blinkit-pin-search"><span aria-hidden="true">⌕</span><input id="manualLocationSearch" type="search" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="Building name, area or PIN code" aria-label="Search by building, area, PIN code, street or landmark"/></label>
+        <button class="primary" id="manualSearchBtn" type="button">Search</button>
+      </div>
+      <div class="manual-search-caption">For a closer match, add the area or PIN code to your search.</div>
+      <div id="manualSearchStatus" class="manual-search-message" role="status" aria-live="polite" hidden></div>
+      <div id="manualSearchResults" class="manual-search-results" aria-label="Delivery location suggestions"></div>
+      <button class="manual-map-fallback" id="manualChooseOnMap" type="button">Pick a location on the map</button>
+      <button class="manual-gps" id="tryGpsAgain" type="button" hidden>📍 Try GPS Again</button>
+    </section>
+    <section class="manual-address-panel location-wizard-panel" id="manualAddressPanel" hidden>
+      <div class="manual-step-heading"><b>Step 2 · Confirm map and address</b><small>Enter your address and place the map pin at your delivery entrance.</small></div>
+      <div class="manual-address-map-status" id="manualAddressMapStatus" role="status" aria-live="polite">Enter your address details to find the matching place on the map.</div>
+      <div class="delivery-address-layout">
+      <div class="delivery-map-column" id="deliveryMapColumn">
+      <div class="reference-map-toolbar"><span>📍 Your delivery location</span><button type="button" id="manualResetMap">↗ Reset map</button></div>
+      <aside class="delivery-pin-notice" id="deliveryPinNotice" aria-labelledby="deliveryPinTitle">
+        <span class="delivery-pin-notice-icon" aria-hidden="true">📍</span>
+        <div>
+          <strong id="deliveryPinTitle" tabindex="-1">Set the pin at your delivery gate</strong>
+          <span class="delivery-pin-state" id="deliveryPinState" role="status"></span>
+          <p>Drag the red pin or tap the exact spot on the map.</p>
+          <p lang="bn">লাল পিনটা টেনে বাড়ির গেটে রাখুন, অথবা ম্যাপে ঠিক জায়গায় ট্যাপ করুন।</p>
+        </div>
+        <p id="deliveryPinRequired" class="delivery-pin-required" role="status" hidden>ঠিক জায়গায় পিন বসিয়ে আবার Check delivery availability চাপুন।</p>
+      </aside>
+      <div aria-describedby="deliveryPinNotice" id="manualMap" class="manual-map reference-address-map"></div>
+      <div class="manual-location-hint" id="manualLocationHint">Tap the map or drag the red pin to your exact house or delivery gate.</div>
+      </div>
+      <div class="delivery-address-column" id="deliveryAddressColumn">
+      <div class="manual-address-section-title" id="deliveryAddressDetails" tabindex="-1">Delivery address details</div>
+      <div class="manual-address-grid reference-address-grid">
+        <label>House / Flat number<input id="addrHouseNumber" autocomplete="address-line2" placeholder="e.g. 12A, 2nd Floor"></label>
+        <label>Building / Society<input id="addrBuilding" autocomplete="organization" placeholder="Building or society name"></label>
+        <label class="reference-address-full">Area / Village <em>*</em><input id="addrArea" autocomplete="address-level3" placeholder="Area or village name" required></label>
+        <label>Street / Road<input id="addrStreet" autocomplete="address-line1" placeholder="Street or road name"></label>
+        <label>Landmark<input id="addrLandmark" placeholder="Nearby school, market, hospital"></label>
+        <label>Post Office<input id="addrPostOffice" placeholder="Post office name"></label>
+        <label>PIN Code <em>*</em><input id="addrPincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit PIN code" required></label>
+      </div>
+      <div class="manual-address-note" id="manualAddressNote">Your map pin and address details help our delivery team find the correct entrance.</div>
+      <button type="button" class="reference-find-address" id="findAddressOnMap">Find typed address on map</button>
+      </div>
+      </div>
+      <div class="location-step-actions reference-address-actions">
+        <button type="button" class="manual-gps" id="backToLocationStep1">← Back</button>
+        <button type="button" class="primary manual-confirm" id="confirmManualLocation">Check delivery availability →</button>
+      </div>
+    </section>
+    <section id="manualStep3" class="location-wizard-panel manual-step-three" hidden>
+      <div class="manual-step-heading"><b>Delivery check</b></div>
+      <div class="manual-step-three-card" id="manualStep3Result" role="status" aria-atomic="true"></div>
+      <div class="location-step-actions reference-step3-actions">
+        <button type="button" class="manual-gps" id="backToLocationStep2">← Edit address</button>
+        <button type="button" class="primary" id="confirmLocationAndContinue" hidden>Confirm &amp; continue →</button>
+      </div>
+    </section>
+  </div>
+</div>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><img src="assets/logo.webp" alt="Bake & Grill logo" width="240" height="auto" decoding="async" fetchpriority="high"></div>
+    <div><b>Bake & Grill</b><small>PIZZA • BURGERS • MORE</small></div>
+  </div>
+  <button class="header-location" id="headerDeliveryLocation" type="button" aria-label="Select or change delivery location">
+    <span class="header-location-pin" aria-hidden="true"><i></i></span>
+    <span class="header-location-copy"><small>Delivering to</small><b id="headerDeliveryText">Select Delivery Location</b><small class="header-delivery-distance" id="headerDeliveryDistance">Area • PIN code • Road distance</small></span>
+    <span class="header-location-chevron" aria-hidden="true"><span class="header-location-action"></span><span>›</span></span>
+  </button>
+  <a class="desktop-account-button" href="/account">Account</a>
+  <button class="header-install-app" id="headerInstallApp" type="button" hidden>Install App</button>
+  <button class="cart-btn" id="openCart">🛒 <span id="cartCount">0</span></button>
+</header>
+
+<div class="pwa-install-banner" id="pwaInstallBanner" role="region" aria-label="Install Bake & Grill app">
+  <div class="pwa-install-icon" aria-hidden="true"><span>BG</span><small>APP</small></div>
+  <div class="pwa-install-copy">
+    <span class="pwa-install-kicker">INSTALL THE FREE APP</span>
+    <strong>Bake &amp; Grill on your home screen</strong>
+    <span>One tap to order, track deliveries and get updates — just like an app.</span>
+  </div>
+  <button class="pwa-install-btn" id="installNowBtn" type="button"><span>Install</span><small>FREE APP</small></button>
+  <button class="pwa-install-close" id="closeInstallBanner" type="button" aria-label="Close install message">×</button>
+</div>
+<div id="connectionStatus" class="connection-status" role="status" aria-live="polite" hidden>
+  <span class="connection-status-dot" aria-hidden="true"></span>
+  <span data-connection-copy>You are offline. Reconnect to place or update an order.</span>
+</div>
+<div id="appUpdateNotice" class="app-update-notice" role="status" aria-live="polite" aria-hidden="true" hidden>
+  <div><b>A new Bake &amp; Grill update is ready</b><small>Refresh when you are done with your current order.</small></div>
+  <button type="button" id="applyAppUpdate">Refresh</button>
+</div>
+
+<div class="menu-order-controls">
+<div class="fulfilment-switch" role="group" aria-label="Order method">
+  <button type="button" data-order-type="delivery" aria-pressed="true">Delivery</button>
+  <button type="button" data-order-type="takeaway" aria-pressed="false">Takeaway</button>
+</div>
+<div id="deliveryBanner" class="delivery-banner on" role="status">🚚 Delivery is ON</div><button type="button" class="secondary delivery-banner" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway</button>
+</div>
+<section class="hero ordering-hero hero-wide">
+  <h1 class="hero-visually-hidden">Bake &amp; Grill pizza, burgers and more in Sanjua, Bakhrahat</h1>
+  <figure id="storefrontHero" class="storefront-hero" hidden></figure>
+  <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Featured Bake &amp; Grill pizzas">
+    <figure class="hero-slide is-active">
+      <img src="hero-images/tandoori-chicken.webp" width="1440" height="540" alt="Tandoori Chicken Pizza. A little smoke. A lot of love." fetchpriority="high" decoding="async" draggable="false">
+    </figure>
+    <figure class="hero-slide" aria-hidden="true">
+      <img data-hero-src="hero-images/veggie-foursome.webp" width="1440" height="540" alt="Veggie Foursome. Four veggies. One happy slice." fetchpriority="low" decoding="async" draggable="false">
+    </figure>
+    <figure class="hero-slide" aria-hidden="true">
+      <img data-hero-src="hero-images/chicken-paradise.webp" width="1440" height="540" alt="Chicken Paradise Pizza. Good toppings. Better together." fetchpriority="low" decoding="async" draggable="false">
+    </figure>
+    <figure class="hero-slide" aria-hidden="true">
+      <img data-hero-src="hero-images/classic-paneer.webp" width="1440" height="540" alt="Classic Paneer. Soft paneer. A slice of comfort." fetchpriority="low" decoding="async" draggable="false">
+    </figure>
+    <figure class="hero-slide" aria-hidden="true">
+      <img data-hero-src="hero-images/chicken-keema.webp" width="1440" height="540" alt="Chicken Keema Pizza. A little kick. A whole lot of comfort." fetchpriority="low" decoding="async" draggable="false">
+    </figure>
+    <figure class="hero-slide" aria-hidden="true">
+      <img data-hero-src="hero-images/corn-capsicum.webp" width="1440" height="540" alt="Corn Capsicum. Sweet corn. Happy crunch." fetchpriority="low" decoding="async" draggable="false">
+    </figure>
+    <div class="hero-carousel-controls" hidden>
+          <button type="button" data-hero-prev aria-label="Previous pizza">‹</button>
+          <button type="button" data-hero-toggle aria-label="Pause pizza slideshow">Ⅱ</button>
+          <button type="button" data-hero-next aria-label="Next pizza">›</button>
+        </div>
+  </div>
+  <div class="hero-actions">
+    <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
+        <a class="hero-order-btn" href="#categories">Explore the menu <span aria-hidden="true">→</span></a>
+        <a class="hero-call-btn" href="tel:+918240266267"><span aria-hidden="true">☎</span> Call us</a>
+      </div>
+</section>
+
+<details class="poulomi">
+  <summary class="poulomi-header">How can we help?</summary>
+  <div class="poulomi-body">
+    <div hidden><input id="smartSearch" type="search" aria-label="Menu filter"><button id="clearSearch" type="button">Clear menu filter</button></div>
+    <div id="poulomiConversation" class="poulomi-conversation" role="log" aria-label="Storefront help conversation">
+      <p class="poulomi-reply">Ask about the menu, delivery, your order or the shop.</p>
+    </div>
+    <div class="poulomi-prompts" aria-label="Suggested questions">
+      <button type="button" data-ask="Chicken pizza under ₹300">Chicken pizza under ₹300</button>
+      <button type="button" data-ask="Delivery to my address">Check delivery</button>
+      <button type="button" data-ask="Track my order">Track order</button>
+      <button type="button" data-ask="Shop timings and directions">Shop info</button>
+    </div>
+    <form id="poulomiForm" class="poulomi-form">
+      <input id="poulomiQuery" maxlength="240" aria-label="Type your question" placeholder="Type your question…" autocomplete="off" required>
+      <button type="button" id="poulomiMic" aria-label="Ask by voice" title="Ask by voice" hidden>🎙</button>
+      <button type="submit">Send <span aria-hidden="true">↑</span></button>
+    </form>
+    <div class="poulomi-tools"><span id="poulomiNotice" role="status"></span><button type="button" id="poulomiListen" hidden>Listen to reply</button></div>
+  </div>
+</details>
+
+
+<nav id="categories" class="categories" aria-label="Menu categories"></nav>
+
+<main id="menu"></main><div id="stockNotice" class="stock-notice">Inventory availability is updated by Bake & Grill.</div>
+
+<section class="home-favorites-section" id="homeFavoritesSection">
+  <div class="home-section-heading"><div><span class="home-eyebrow">SAVED FOR LATER</span><h2>Your Favourites ♥</h2><p>Your go-to bites, all in one place.</p></div><span class="home-heading-mark" id="favoriteFeedback" aria-live="polite"></span></div>
+  <div class="home-favorites-grid" id="homeFavoritesGrid"></div>
+</section>
+<section id="storefrontOffers" class="storefront-offers" hidden aria-labelledby="storefrontOffersTitle">
+  <h2 id="storefrontOffersTitle">Offers &amp; coupons</h2>
+  <div id="storefrontCards" class="storefront-cards"></div>
+</section>
+<section class="home-offers-section" id="homeOffersSection">
+  <div class="home-section-heading"><div><span class="home-eyebrow">GOOD FOOD, BETTER TOGETHER</span><h2>Offers &amp; Combos</h2><p>Explore our current combo menu and sharing picks.</p></div><span class="home-heading-mark">BAKE &amp; GRILL</span></div>
+  <div class="home-offers-filters" id="homeOffersFilters"><button type="button" class="active" data-offer-filter="all">All combos</button><button type="button" data-offer-filter="Bondhu Combos">Bondhu</button><button type="button" data-offer-filter="Family Combos">Family</button></div>
+  <div class="home-offers-grid" id="homeOffersGrid"></div>
+</section>
+<section class="hero-picks" id="heroPicksSection">
+  <div class="section-head-row"><div><span class="pill">⭐ QUICK PICKS</span><h2>Popular choices</h2><p>Explore these menu favourites.</p></div><button id="seeAllPicks" class="secondary small-btn">View all</button></div>
+  <div id="heroPicks" class="hero-picks-grid"></div>
+</section>
+
+
+<section class="delivery-guide" aria-labelledby="deliveryGuideTitle">
+  <header class="delivery-guide-header">
+    <div>
+      <h2 id="deliveryGuideTitle">Free delivery up to 8 km</h2>
+      <p>Distance is measured by road from Bake &amp; Grill.</p>
+    </div>
+    <button id="locateBtn" type="button" class="primary">Check my location <span aria-hidden="true">↗</span></button>
+  </header>
+  <div class="delivery-guide-body">
+    <div id="locationStatus" class="location-status" role="status">
+      <div class="delivery-location-prompt">
+        <span class="delivery-location-icon" aria-hidden="true"><span></span></span>
+        <div>
+          <strong>Check delivery to your address</strong>
+          <p>Use “Check my location” to see your road distance and minimum order.</p>
+        </div>
+      </div>
+    </div>
+    <h3>Minimum order by distance</h3>
+    <dl class="delivery-guide-tiers">
+      <div data-delivery-tier="1"><dt>0–1 km</dt><dd>₹199</dd></div>
+      <div data-delivery-tier="3"><dt>Over 1–3 km</dt><dd>₹286</dd></div>
+      <div data-delivery-tier="5"><dt>Over 3–5 km</dt><dd>₹374</dd></div>
+      <div data-delivery-tier="8"><dt>Over 5–8 km</dt><dd>₹497</dd></div>
+      <div><dt id="deliveryGuideOutside">Over 8 km</dt><dd>No delivery</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="standalone-track" id="trackSection">
+  <div class="track-box">
+    <span class="pill">📦 ORDER TRACKING</span>
+    <h2>Check Your Order Status</h2>
+    <p>Track your latest active order automatically. Sign in with your verified mobile number to track it on another device.</p>
+    <div class="track-row">
+      <button id="trackLive" class="primary">🔄 Refresh My Order Status</button>
+    </div>
+    <div id="liveStatus" class="checkout-location track-live-card"></div>
+    <div id="customerReviewPrompt" class="bg-customer-review-slot"></div>
+    <label><input id="offerPushOptIn" type="checkbox" disabled> Get Bake &amp; Grill offers on this device</label>
+    <p id="offerPushStatus" role="status">Sign in with your mobile number to enable offer alerts.</p>
+    <button id="enableNotifications" class="push-enable-btn" type="button" aria-pressed="false">🔔 Enable Notifications</button>
+    <div id="pushStatusCard" class="push-status-card" data-state="off" role="status" aria-live="polite"><span id="pushStatusIcon" class="push-status-icon">○</span><span class="push-status-copy"><b id="pushStatusTitle">NOTIFICATIONS ARE OFF</b><small id="pushStatusDetail">Tap the button and choose Allow to receive order updates on this phone.</small></span></div>
+    <p class="push-help-text" id="pushHelpText">After placing your order, tap this button and choose Allow. We’ll send updates when your order is accepted, prepared and dispatched.</p>
+  </div>
+</section>
+
+<section class="local-seo directions-card" aria-labelledby="directions-title">
+  <div class="directions-copy">
+    <h2 id="directions-title">Visit Bake &amp; Grill</h2>
+    <p class="directions-locality">Sanjua, Bakhrahat</p>
+    <address>Thakurpukur–Bakhrahat Road<br>South 24 Parganas, West Bengal 743377</address>
+    <p class="directions-hours" data-shop-hours>Open daily · 10 AM–10 PM IST</p>
+  </div>
+  <a class="directions-link" href="https://maps.google.com/maps?cid=5368410699464973137">
+    <span class="directions-arrow" aria-hidden="true">↗</span>
+    <span><strong>Get directions</strong><small>Open in Google Maps</small></span>
+  </a>
+</section>
+
+<section class="contact-us" id="contactUs" aria-label="Contact Bake & Grill">
+  <div class="contact-card">
+    <div class="contact-copy">
+      <span class="pill">📞 CONTACT US</span>
+      <h2>Need help with your order?</h2>
+      <p>Call us or message Bake & Grill on WhatsApp.</p>
+      <strong class="contact-number">+91 82402 66267</strong>
+    </div>
+    <div class="contact-actions">
+      <a class="contact-call" href="tel:+918240266267" aria-label="Call Bake and Grill at 8240266267">📞 Call Now</a>
+      <a class="contact-whatsapp" href="https://wa.me/918240266267?text=Hello%20Bake%20%26%20Grill%2C%20I%20need%20help%20with%20my%20order." target="_blank" rel="noopener" aria-label="Chat with Bake and Grill on WhatsApp">💬 WhatsApp</a>
+    </div>
+    <nav class="contact-social" aria-label="Follow Bake &amp; Grill">
+      <a href="https://www.facebook.com/BGPIZZA" target="_blank" rel="noopener">
+        <span class="contact-social-icon contact-facebook-icon" aria-hidden="true">f</span>
+        <span>Facebook</span><span class="contact-social-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a href="https://www.instagram.com/bakeandgrillpizza" target="_blank" rel="noopener">
+        <span class="contact-social-icon contact-instagram-icon" aria-hidden="true"><i></i></span>
+        <span>Instagram</span><span class="contact-social-arrow" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+  </div>
+</section>
+
+<footer>
+  <strong>Bake & Grill Pizza</strong>
+  <p>Sanjua, Bakhrahat, West Bengal • Order online • +91 82402 66267</p>
+  <p class="small">Delivery rule: 0–1 KM minimum ₹199 • Over 1–3 KM minimum ₹286 • Over 3–5 KM minimum ₹374 • Over 5–8 KM minimum ₹497 • See the delivery guide above for today’s service area. Delivery charge is FREE.</p>
+  <p><a href="#menu" aria-label="Browse the Bake and Grill menu">Browse the menu</a> · <a href="/delivery/">Delivery area and minimum order</a> · <a href="/privacy.html">Privacy Policy</a></p>
+</footer>
+
+<div class="customize-sheet" id="customizeSheet" aria-hidden="true">
+  <div class="customize-sheet-backdrop" id="customizeBackdrop"></div>
+  <div class="customize-panel">
+    <div class="customize-head"><div class="customize-product"><img id="customizeImage" src="" alt=""><div><small>Customize your item</small><h2 id="customizeName">Item</h2></div></div><button id="closeCustomize" class="modal-close" type="button">×</button></div>
+    <div id="customizeBody" class="customize-body"></div>
+    <div class="customize-bottom"><div class="customize-qty"><button id="customizeMinus">−</button><b id="customizeQty">1</b><button id="customizePlus">+</button></div><button id="customizeAdd" class="customize-add">Add item ₹0</button></div>
+  </div>
+</div>
+
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-head"><h2>Your Order</h2><button id="closeCart" type="button" aria-label="Close cart">✕</button></div>
+  <section class="cart-selection" aria-labelledby="cartSelectionTitle">
+    <div class="cart-selection-head">
+      <div><h3 id="cartSelectionTitle">Selected items</h3><p id="cartSelectionCount"></p></div>
+      <button id="clearCart" class="cart-clear-button" type="button" hidden>Clear cart</button>
+    </div>
+    <div id="cartItems"></div>
+  </section>
+  <details class="cart-rule" id="groupCart">
+    <summary>Group cart</summary>
+    <p>Share your selections. Friends can send their own cart links back to the person placing the order.</p>
+    <button type="button" id="groupCartShare" class="secondary">Share my selections</button>
+    <button type="button" id="groupCartImport" class="secondary">Add a friend's selections</button>
+    <p id="groupCartStatus" role="status"></p>
+  </details>
+  <div id="cartAddFeedback" class="cart-add-feedback" role="status" aria-live="polite"></div>
+  <div id="cartSuggestions" class="cart-suggestions" hidden></div>
+  
+  
+  <div class="cart-rule" id="cartRuleInfo">📍 Calculating delivery rule…</div>
+  <div id="cartBillSummary" class="cart-bill-summary"></div>
+  <div class="cart-total"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+  <div id="cartDeliveryOffNotice" class="delivery-off-notice cart-delivery-off-notice" role="alert" aria-live="assertive" hidden><strong>⛔ DELIVERY IS CURRENTLY OFF</strong><span>We are not accepting delivery orders right now. Please try again later.</span> <button type="button" class="secondary" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway · Collect in store</button></div>
+  <button id="checkoutBtn" class="primary" type="button" onclick="openCheckout()">✅ Proceed Order</button>
+</div>
+<div class="overlay" id="overlay"></div>
+
+<div class="order-complete" id="orderComplete" role="dialog" aria-modal="true" aria-label="Order complete">
+  <div class="order-complete-card">
+    <div style="font-size:72px">🎉</div>
+    <h2>ORDER COMPLETE!</h2>
+    <p>Your order has been received.</p>
+    <p><strong>Order ID: <span id="completeOrderId">—</span></strong></p>
+    <p>Total: <strong id="completeOrderTotal">₹0</strong></p>
+    <p>Your order is now connected to the restaurant. You can follow every status update below.</p>
+    <button class="primary" type="button" onclick="closeOrderComplete()">Done</button>
+  </div>
+</div>
+
+<!-- Always-visible mobile cart CTA -->
+<button id="floatingCart" class="floating-cart" type="button" aria-label="Open your cart">
+  <span class="floating-cart-icon" aria-hidden="true">🛒</span>
+  <span class="floating-cart-text"><b>Your Order</b><small id="floatingCartMeta">Your cart is empty</small></span>
+  <span class="floating-cart-total" id="floatingCartTotal">₹0</span>
+  <span class="floating-cart-arrow"><span>View Cart</span><b aria-hidden="true">→</b></span>
+</button>
+
+<div class="modal" id="checkoutModal" aria-hidden="true">
+  <div class="modal-box checkout-panel" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <header class="checkout-head">
+      <h2 id="checkoutTitle" tabindex="-1">Confirm your order</h2>
+      <button class="modal-close" type="button" aria-label="Close checkout" onclick="closeCheckout()">×</button>
+    </header>
+    <div class="checkout-scroll">
+<div class="fulfilment-switch" role="group" aria-label="Order method">
+  <button type="button" data-order-type="delivery" aria-pressed="true">Delivery</button>
+  <button type="button" data-order-type="takeaway" aria-pressed="false">Takeaway</button>
+</div>
+      <div id="checkoutDeliveryOffNotice" class="delivery-off-notice checkout-delivery-off-notice" role="alert" aria-live="assertive" tabindex="-1" hidden><strong>Delivery is paused</strong><span>You can review your cart and place the order when delivery resumes.</span> <button type="button" class="secondary" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway · Collect in store</button></div>
+      <div class="checkout-layout">
+        <div id="checkoutOrderSummary" class="checkout-order-summary"></div>
+        <div class="checkout-details">
+          <section class="checkout-coupon" aria-labelledby="promoLabel">
+            <label id="promoLabel" for="promoCode">Coupon code</label>
+            <div class="promo-actions">
+              <input id="promoCode" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" aria-describedby="promoStatus">
+              <button id="promoApply" type="button">Apply</button>
+              <button id="promoRemove" type="button" hidden>Remove</button>
+            </div>
+            <p id="promoStatus" role="status"></p>
+          </section>
+          <section class="checkout-section" id="checkoutTakeawayNotice" hidden>
+            <h3>Collect in store</h3><p>Bake &amp; Grill, Sanjua, Bakhrahat. Enter your name and verify your mobile number to place a takeaway order.</p>
+            <div class="checkout-field">
+              <label for="checkoutPickupTime">When will you collect your order?</label>
+              <select id="checkoutPickupTime" aria-describedby="checkoutPickupHint" required disabled></select>
+              <small id="checkoutPickupHint" aria-live="polite"></small>
+            </div>
+          </section>
+          <section class="checkout-section" id="checkoutAddressSection" aria-labelledby="checkoutAddressTitle">
+            <div class="checkout-section-heading">
+              <h3 id="checkoutAddressTitle">Delivery address</h3>
+              <button id="checkoutCheckLocation" class="checkout-text-button" type="button">Check location</button>
+            </div>
+            <p id="checkoutLocation">Check your location to see delivery availability.</p>
+          </section>
+          <section class="checkout-section" aria-labelledby="checkoutContactTitle">
+            <h3 id="checkoutContactTitle">Contact details</h3>
+            <div id="customerAccountForm">
+              <div class="checkout-contact-fields">
+                <div class="checkout-field">
+                  <label for="checkoutName">Name</label>
+                  <input id="checkoutName" type="text" autocomplete="name" maxlength="60" placeholder="Your full name">
+                </div>
+                <div class="checkout-field">
+                  <label for="checkoutPhone">Mobile number</label>
+                  <div class="checkout-phone"><span aria-hidden="true">+91</span><input id="checkoutPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit number" aria-describedby="checkoutPhoneHelp checkoutPhoneError"></div>
+                </div>
+              </div>
+              <p id="checkoutPhoneError" role="alert" style="display:none"></p>
+              <p id="checkoutPhoneHelp">We’ll send an SMS code to verify your mobile number before you place your order.</p>
+              <p class="recaptcha-disclosure">This site is protected by reCAPTCHA.</p>
+              <div id="checkoutOtpPanel" class="customer-otp-panel" hidden>
+                <label for="checkoutOtpCode">6-digit OTP</label>
+                <input id="checkoutOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter SMS OTP">
+                <button id="checkoutVerifyOtp" class="primary" type="button">Verify OTP</button>
+                <button id="checkoutResendOtp" class="secondary" type="button">Resend OTP</button>
+                <p id="checkoutOtpStatus" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="checkout-field checkout-backup">
+              <label for="checkoutAlternatePhone">Backup mobile number <span>Optional</span></label>
+              <div class="checkout-phone"><span aria-hidden="true">+91</span><input id="checkoutAlternatePhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number" aria-describedby="checkoutAlternateHelp checkoutAlternateError"></div>
+              <p id="checkoutAlternateHelp">Another number we can call for this delivery.</p>
+              <p id="checkoutAlternateError" role="alert" hidden></p>
+            </div>
+          </section>
+          <section class="checkout-section checkout-field">
+            <label for="orderInstructions">Order instructions <span>Optional</span></label>
+            <textarea id="orderInstructions" maxlength="500" rows="2" placeholder="E.g. less spicy or call when you arrive"></textarea>
+          </section>
+          <section class="checkout-updates">
+            <label for="checkoutOrderNotifications">
+              <input id="checkoutOrderNotifications" type="checkbox" aria-describedby="checkoutPushOptinStatus">
+              <span>Get order updates on this phone</span>
+            </label>
+            <p id="checkoutPushOptinStatus" class="checkout-push-optin-status" role="status" aria-live="polite">Optional · Receive notifications as your order progresses.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+    <footer class="checkout-footer">
+      <div><span>Order total</span><strong id="checkoutFooterTotal">₹0</strong></div>
+      <button id="confirmProceedOrder" class="primary" type="button">Place order →</button>
+    </footer>
+  </div>
+</div>
+
+
+<section id="customerAccountPage" class="customer-account-page" role="dialog" aria-modal="true" aria-labelledby="accountPageTitle" hidden>
+  <div class="customer-account-dialog">
+  <div class="customer-account-page-head">
+    <button type="button" id="accountBackHome" class="customer-account-close" aria-label="Close account">×</button>
+    <h2 id="accountPageTitle">My Account</h2>
+    <p>Your account is linked to your verified mobile number. Sign in with the same number on your phone or computer to see the same account and orders.</p>
+  </div>
+  <div id="accountLoginPanel" class="customer-account-panel">
+    <h2>Mobile OTP Login</h2>
+    <p class="muted">Enter your Indian mobile number and tap Continue to receive a 6-digit verification code.</p>
+    <p class="account-session-note">✓ One-time sign-in: you will stay signed in on this browser, including after closing and reopening the site. OTP is needed again only after you log out, clear browser data, or use a new device/browser.</p>
+    <label for="accountName">Your name (for new accounts)</label>
+    <input id="accountName" type="text" maxlength="60" autocomplete="name" placeholder="Enter your name">
+    <label for="accountPhone">Mobile number</label>
+    <div class="account-phone-row"><span>+91</span><input id="accountPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number"></div>
+    <button type="button" id="accountContinue" class="primary">Continue</button>
+    <p class="recaptcha-disclosure">This site is protected by reCAPTCHA.</p>
+    <div id="accountOtpPanel" class="customer-otp-panel" hidden>
+      <label for="accountOtpCode">6-digit OTP</label>
+      <input id="accountOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter SMS OTP">
+      <button type="button" id="accountVerifyOtp" class="primary">Verify &amp; Sign In</button>
+      <button type="button" id="accountResendOtp" class="secondary">Resend OTP</button>
+    </div>
+    <p id="accountOtpStatus" role="status" aria-live="polite"></p>
+  </div>
+  <div id="accountDashboard" class="customer-account-panel" hidden>
+    <div class="account-profile-head"><div class="account-avatar">👤</div><div><h2 id="accountCustomerName">Customer</h2><p id="accountCustomerPhone"></p></div></div><div class="account-favorites-summary"><div><b>♥ Your Favourites</b><small id="accountFavoriteCount">Your saved menu items sync with this account.</small></div><button type="button" id="accountBrowseFavourites">Browse</button></div>
+    <h3>Saved Orders</h3>
+    <p class="muted">Save an order from your history to keep its sizes and toppings together.</p>
+    <div id="accountSavedOrders" class="account-order-history"></div>
+    <h3>My Order History</h3>
+    <p class="muted">Your past orders linked to this verified mobile number.</p>
+    <div id="accountOrderHistory" class="account-order-history"><p>Loading your orders…</p></div>
+    <h3>Saved Delivery Addresses</h3>
+    <div id="accountSavedAddresses" class="account-saved-addresses"><p class="muted">Addresses from your previous orders will appear here.</p></div>
+    <button type="button" id="accountRefreshOrders" class="secondary">↻ Refresh Order History</button>
+    <button type="button" id="accountLogout" class="account-logout">Log Out</button>
+  </div>
+  </div>
+</section>
+<div id="customerRecaptchaContainer" class="customer-recaptcha"></div>
+<nav class="app-bottom-nav" id="appBottomNav" aria-label="App navigation">
+  <a class="app-nav-item active" href="/" data-page-link="home"><span>⌂</span><small>Home</small></a>
+  <a class="app-nav-item" href="./track.html"><span>📦</span><small>Track</small></a>
+  <a class="app-nav-item" href="/offers" data-page-link="offers"><span>🏷️</span><small>Offers</small></a>
+  <button type="button" class="app-nav-item" data-nav="cart"><span>🛒<b id="bottomCartCount">0</b></span><small>Cart</small></button>
+  <a class="app-nav-item" href="/account" data-page-link="account"><span>👤</span><small>Account</small></a>
+</nav>
+<script>
+  const currentPageLink = document.querySelector('[data-page-link="'+(document.documentElement.dataset.customerPage||'home')+'"]');
+  for(const link of document.querySelectorAll('[data-page-link]'))link.classList.toggle('active',link===currentPageLink);
+  currentPageLink?.setAttribute('aria-current','page');
+  if(document.documentElement.dataset.customerPage) document.title =
+    (document.documentElement.dataset.customerPage === 'offers' ? 'Offers' : 'Account') + ' | Bake & Grill';
+</script>
+
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
+<script defer src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
+<script defer src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
+<script defer src="hero-carousel.js?v=20261128-light-storefront"></script>
+<script defer src="customer-reviews.js?v=20261121-google-review-link-v1"></script>
+<script defer src="menu-data.js?v=20261121-combo-details-v1"></script>
+<script defer src="pizza-image-overrides.js?v=20261124-classic-paneer-v1"></script>
+<script defer src="delivery-schedule.js?v=1"></script>
+<script defer src="order-reference.js?v=1"></script>
+<script defer src="functions/pickup-slots.js?v=5"></script>
+<script defer src="order-tracking.js?v=1"></script>
+<script defer src="app.js?v=20261129-checkout-recovery"></script>
+<script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
+<script defer src="storefront.js?v=20261128-order-reliability"></script>
+<script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
+<script defer src="customer-account.js?v=20261129-customer-pages"></script>
+<script defer src="notifications.js?v=20261127-offer-push"></script>
+<script defer src="customer-status-popup.js?v=20261118-v1"></script>
+<dialog id="otpVerificationScreen" aria-labelledby="otpVerificationTitle">
+  <section>
+    <h2 id="otpVerificationTitle">Verify your mobile number</h2>
+    <p id="otpVerificationNumber"></p>
+    <div id="otpVerificationContent"></div>
+    <button type="button" id="otpEditNumber" class="secondary">Change mobile number</button>
+  </section>
+</dialog>
+</body>
+</html>
