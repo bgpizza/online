@@ -171,7 +171,7 @@ function showTrackerState(title,message,primary,href,history=false){
   action.href=href;
   if(history){
     const link=document.createElement('a');
-    link.href='./?view=account';
+    link.href='/account';
     link.textContent='View order history';
     card.append(link);
   }
@@ -192,7 +192,7 @@ async function checkOrder(){
     }
   }finally{clearTimeout(authTimer);}
   if(!window.auth?.currentUser?.phoneNumber){
-    showTrackerState('Sign in to track','Use the mobile number you placed your order with.','Sign in with mobile number','./?view=account');
+    showTrackerState('Sign in to track','Use the mobile number you placed your order with.','Sign in with mobile number','/account');
     return;
   }
   unsub?.();orderUnsub?.();clearTimeout(trackingConnectTimer);

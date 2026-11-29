@@ -316,6 +316,7 @@ async function loadOrders(profile){
  }catch(e){console.error("Customer order history:",e);box.innerHTML="<p>Could not load order history. Please refresh or sign in again.</p>";}
 }
 function closeAccountPage(){
+ if(document.documentElement.dataset.customerPage==="account"){location.assign("/");return;}
  const page=$("customerAccountPage");
  if(page)page.hidden=true;
  document.body.classList.remove("account-open");
@@ -401,7 +402,7 @@ function setup(){
 }
 function setupAccount(){
  setup();
- if(new URLSearchParams(location.search).get("view")==="account")openPage();
+ if(document.documentElement.dataset.customerPage==="account"||new URLSearchParams(location.search).get("view")==="account")openPage();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setupAccount);else setupAccount();
 window.BakeGrillCustomerAccount={open:openPage,close:closeAccountPage,requestCheckoutOtp:()=>requestOtp("checkout"),refresh:()=>{const u=window.auth?.currentUser;return u?.phoneNumber?loadOrders({uid:u.uid,phone:normPhone(u.phoneNumber)}):Promise.resolve();}};
