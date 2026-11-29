@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#e51b23">
+<meta name="theme-color" content="#074c31">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/favicon.png" type="image/png">
-<meta name="theme-color" content="#e51b23">
+<meta name="theme-color" content="#074c31">
 <meta name="robots" content="noindex,follow">
   <title>Bake & Grill — Track Order</title>
 <link rel="stylesheet" href="styles.css?v=20261120-track-master-push-sync-v1">
@@ -21,25 +21,49 @@
   gtag('config', 'G-M2B7FN48S9', {send_page_view: true});
 </script>
 
+<style>
+body { background:#faf5e9; color:#103820; }
+.tracker { box-sizing:border-box; width:min(100%,34rem); margin:auto; padding:1.25rem 1rem 2rem; }
+.tracker-brand { display:flex; align-items:center; gap:1rem; font-size:1.35rem; }
+.tracker-brand a { padding:.6rem; color:inherit; text-decoration:none; }
+.tracker h1 { margin:1.15rem 0 .25rem; font-size:clamp(2rem,7vw,2.7rem); line-height:1.1; }
+#trackerReference { margin:.5rem 0; }
+#liveStatus { margin:1rem 0; }
+.tracker .track-status-top { display:block; padding:1.2rem; border-radius:1rem; background:#074c31; color:white; }
+.tracker .track-status-top strong { color:white; font-size:1.55rem; }
+.tracker .track-status-top .tracking-estimate { background:transparent; color:white; border:0; padding:0; margin:.4rem 0; }
+.tracker .track-status-top .tracking-estimate :is(strong,span,small) { color:white; font-size:1rem; }
+.tracker-update { color:#e0f0e6; font-size:.9rem; margin:.5rem 0 0; }
+.tracker .track-timeline { display:grid; grid-template-columns:1fr; padding:1rem; margin:1rem 0; background:white; border-radius:1rem; gap:.8rem; }
+.tracker .track-step { display:grid; grid-template-columns:2rem 1fr; text-align:left; align-items:center; padding:0; background:transparent; }
+.tracker .track-step small { grid-column:2; }
+.tracker .track-step span { margin:0; background:#e2e8e3; color:#103820; }
+.tracker .track-step.done span { background:#074c31; color:white; }
+.tracker .track-step.current span { background:#ffce41; color:#103820; }
+.tracker .tracking-summary { padding:1rem; background:white; border-radius:.8rem; }
+.tracker-actions { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; }
+.tracker-actions :is(button,a) { display:grid; place-items:center; text-align:center; padding:.8rem .5rem; border:0; border-radius:.75rem; min-height:48px; font:inherit; font-weight:700; text-decoration:none; background:#074c31; color:white; }
+.tracker-actions a { background:#ffce41; color:#103820; }
+</style>
 </head>
 <body>
-<header class="topbar">
-  <a class="master-link" href="index.html">← Menu</a>
-  <div class="brand"><div class="logo"><img src="assets/logo.png" alt="Bake & Grill logo"></div><div><b>Bake & Grill</b><small>ORDER TRACKING</small></div></div>
-  <a class="track-link" href="master.html">⚙️ Master</a>
-</header>
-<section class="standalone-track track-page">
-  <div class="track-box">
-    <span class="pill">📦 ORDER TRACKING</span>
-    <h1>Check Your Order Status</h1>
-    <p>Your latest order on this device will be tracked automatically. No Order ID needed.</p>
-    <div class="track-row"><button id="trackLive" class="primary">🔄 Refresh My Order Status</button></div>
-    <div id="liveStatus" class="checkout-location"></div>
-    <div id="customerReviewPrompt" class="bg-customer-review-slot"></div>
-    <button id="enableNotifications" class="push-enable-btn" type="button">🔔 Get Order Updates on This Phone</button>
-    <p class="push-help-text" id="pushHelpText">Enter your Order ID, check its status, then tap this button and choose Allow.</p>
+<main class="tracker">
+  <header class="tracker-brand">
+    <a href="./" aria-label="Back to menu">←</a>
+    <b>Bake &amp; Grill</b>
+  </header>
+  <h1>Track your order</h1>
+  <p id="trackerReference" hidden></p>
+  <div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
+  <div class="tracker-actions">
+    <button id="trackLive" type="button">Refresh status</button>
+    <a href="tel:+918240266267">Call Bake &amp; Grill</a>
   </div>
-</section>
+  <p><a href="./#trackSection">Manage your order</a></p>
+  <div id="customerReviewPrompt" class="bg-customer-review-slot"></div>
+  <button id="enableNotifications" class="push-enable-btn" type="button">Get order updates on this phone</button>
+  <p class="push-help-text" id="pushHelpText">Enable notifications to receive order updates.</p>
+</main>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
@@ -50,13 +74,23 @@
 <script src="customer-reviews.js?v=20261121-google-review-link-v1"></script>
 <script src="functions/pickup-slots.js?v=5"></script>
 <script src="order-tracking.js?v=1"></script>
+<script src="order-reference.js?v=1"></script>
 <script>
 let unsub=null, orderUnsub=null, previousTrackedStatus=null, previousTrackedOrderId="";
 const steps=['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY','DELIVERED'];
 const labels={NEW:'Waiting for restaurant',ACCEPTED:'Order accepted',PREPARING:'Being prepared',READY:'Ready for pickup','OUT FOR DELIVERY':'Out for delivery',DELIVERED:'Delivered',CANCELLED:'Restaurant not accepting orders'};
 function $(s){return document.querySelector(s)}
-function showStatus(s,data={},id=''){
+function savedOrder(key){try{return localStorage.getItem(key);}catch{return null;}}
+function rememberStatus(status,id){
+  try{
+    if(status==='DELIVERED')localStorage.setItem('bakeGrillLastDeliveredOrder',id);
+    if(['DELIVERED','CANCELLED'].includes(status)&&savedOrder('bakeGrillActiveOrder')===id)localStorage.removeItem('bakeGrillActiveOrder');
+  }catch{}
+}
+function showStatus(s,data={},id='',cached=false){
   const el=$('#liveStatus');
+  $('#trackerReference').hidden=false;
+  $('#trackerReference').textContent='Order #'+(window.BGOrderReference?.(id)||id);
   if(s==='CANCELLED'){
     el.innerHTML='<div class="track-cancel"><div class="track-status-icon">⛔</div><strong>Order cancelled</strong><p></p></div>';
     el.querySelector('p').textContent=data.cancelReason || 'This order has been cancelled.';
@@ -64,9 +98,9 @@ function showStatus(s,data={},id=''){
   }
   const takeaway=data.orderType==='takeaway';
   const timeline=takeaway?steps.filter(step=>step!=='OUT FOR DELIVERY'):steps;
-  const label=step=>step==='READY'?(takeaway?'Ready for pickup':'Order packed'):takeaway&&step==='DELIVERED'?'Collected':labels[step]||step;
+  const label=step=>step==='READY'?(takeaway?'Ready for pickup':'Order packed'):takeaway&&step==='DELIVERED'?'Collected':labels[step]||'Status unavailable';
   const idx=Math.max(0,timeline.indexOf(s));
-  el.innerHTML='<div class="track-status-top"><div><small>ORDER STATUS</small><strong>'+label(s)+'</strong></div><span class="track-live-dot">● LIVE</span></div><div class="track-timeline'+(takeaway?' takeaway-timeline':'')+'">'+timeline.map((x,i)=>'<div class="track-step '+(i<=idx?'done ':'')+(i===idx?'current':'')+'"><span>'+(i<idx?'✓':i===idx?'●':'')+'</span><b>'+label(x)+'</b></div>').join('')+'</div>';
+  el.innerHTML='<div class="track-status-top"><div><small>ORDER STATUS</small><strong>'+label(s)+'</strong></div></div><div class="track-timeline'+(takeaway?' takeaway-timeline':'')+'">'+timeline.map((x,i)=>'<div class="track-step '+(i<=idx?'done ':'')+(i===idx?'current':'')+'"><span>'+(i<idx?'✓':i===idx?'●':'')+'</span><b>'+label(x)+'</b></div>').join('')+'</div>';
   const tracking=window.BGOrderTracking;
   const times=tracking.milestoneTimes(data);
   el.querySelectorAll('.track-step').forEach((step,index)=>{
@@ -76,13 +110,15 @@ function showStatus(s,data={},id=''){
     time.textContent=label;
     step.append(time);
   });
+  const card=el.querySelector('.track-status-top');
+  tracking.appendEstimate(card,{...data,status:s});
   const updated=tracking.formatTime(data.updatedAt);
-  if(updated){
+  if(updated||cached){
     const time=document.createElement('p');
-    time.textContent='Last update · '+updated;
-    el.append(time);
+    time.className='tracker-update';
+    time.textContent=(cached?'Last saved status':'Last update')+(updated?' · '+updated:'');
+    card.append(time);
   }
-  tracking.appendEstimate(el,{...data,status:s});
   const pickup=takeaway?window.BGPickup.pickupLabel(data.pickupAt,true):'';
   if(pickup){
     const time=document.createElement('p');
@@ -90,26 +126,18 @@ function showStatus(s,data={},id=''){
     el.append(time);
   }
   tracking.appendSummary(el,data);
-  const contact=document.createElement('a');
-  contact.href='tel:+918240266267';
-  contact.className='secondary tracking-contact';
-  contact.textContent='Call Bake & Grill';
-  el.append(contact);
   if(window.BGReviews)window.BGReviews.render($('#customerReviewPrompt'),id,s,db);
 }
-function renderTrackedSnapshot(data,id,source){
+function renderTrackedSnapshot(data,id,cached){
   const status=String(data?.status||'UNKNOWN').toUpperCase();
-  if(previousTrackedStatus!==null&&previousTrackedStatus!==status)window.showCustomerOrderStatusPopup?.(status,id);
+  if(!cached&&previousTrackedStatus!==null&&previousTrackedStatus!==status)window.showCustomerOrderStatusPopup?.(status,id);
   previousTrackedStatus=status;
-  if(status==='DELIVERED')localStorage.setItem('bakeGrillLastDeliveredOrder',id);
-  showStatus(status,data,id);
-  const note=document.getElementById('trackSourceNote');
-  if(note)note.textContent=source==='public'?'Live tracking connected':'Live status connected from your secure order record';
-  if(['DELIVERED','CANCELLED'].includes(status)&&localStorage.getItem('bakeGrillActiveOrder')===id)localStorage.removeItem('bakeGrillActiveOrder');
+  showStatus(status,data,id,cached);
+  if(!cached)rememberStatus(status,id);
 }
 async function check(){
   const params=new URLSearchParams(location.search);
-  const id=String(params.get('order')||localStorage.getItem('bakeGrillActiveOrder')||localStorage.getItem('bakeGrillLastDeliveredOrder')||'').trim().toUpperCase();
+  const id=String(params.get('order')||savedOrder('bakeGrillActiveOrder')||savedOrder('bakeGrillLastDeliveredOrder')||'').trim().toUpperCase();
   if(!id){$('#liveStatus').textContent='No recent order found on this device. Place an order here first to track it automatically.';return;}
   if(typeof firebaseReady==='undefined'||!firebaseReady){$('#liveStatus').textContent='Firebase is not configured.';return;}
   try{await window.customerAuthReady;}catch(e){console.warn('Customer session restore:',e);}
@@ -120,27 +148,28 @@ async function check(){
   unsub?.();orderUnsub?.();
   if(previousTrackedOrderId!==id){previousTrackedOrderId=id;previousTrackedStatus=null;}
   $('#liveStatus').textContent='Connecting to your live order…';
-  let publicReady=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false;
+  let publicReady=false,publicExists=false,publicData=null,privateOrder=null,publicFailed=false,publicCached=false,privateCached=false;
   const renderBest=()=>{
     if(publicExists&&publicData){
       const data={...publicData};
       for(const field of ['orderType','pickupAt','createdAt','statusHistory','items','total']){
         if(privateOrder?.[field]!=null)data[field]=privateOrder[field];
       }
-      renderTrackedSnapshot(data,id,'public');
+      renderTrackedSnapshot(data,id,publicCached);
       return;
     }
-    if(privateOrder){renderTrackedSnapshot(privateOrder,id,'private');return;}
+    if(privateOrder){renderTrackedSnapshot(privateOrder,id,privateCached);return;}
     if(publicFailed)$('#liveStatus').textContent='Could not connect to order tracking. Check your connection and try Refresh.';
   };
-  unsub=db.collection('publicStatuses').doc(id).onSnapshot(snapshot=>{
-    publicReady=true;publicExists=snapshot.exists;publicData=snapshot.exists?(snapshot.data()||{}):null;
+  unsub=db.collection('publicStatuses').doc(id).onSnapshot({includeMetadataChanges:true},snapshot=>{
+    publicCached=snapshot.metadata.fromCache;publicReady=true;publicExists=snapshot.exists;publicData=snapshot.exists?(snapshot.data()||{}):null;
     renderBest();
     if(!snapshot.exists&&!privateOrder)$('#liveStatus').textContent='Connecting to your order record…';
   },error=>{
     console.error('Public status listener failed:',error);publicFailed=true;renderBest();
   });
-  orderUnsub=db.collection('orders').doc(id).onSnapshot(snapshot=>{
+  orderUnsub=db.collection('orders').doc(id).onSnapshot({includeMetadataChanges:true},snapshot=>{
+    privateCached=snapshot.metadata.fromCache;
     privateOrder=snapshot.exists?(snapshot.data()||{}):null;
     if(privateOrder)renderBest();
     else if(!privateOrder&&!publicExists&&publicReady)$('#liveStatus').textContent='Your recent order could not be found. Please contact Bake &amp; Grill if you need help.';
