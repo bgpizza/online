@@ -712,3 +712,121 @@ body.customer-storefront .premium-home-hero .hero-actions a {
   font-weight: 700;
   text-decoration: none;
 }
+
+/* Shared finishing details for the ordering journey and staff workspace. */
+body.customer-storefront .premium-home-hero {
+  border: 1px solid #294d39;
+  box-shadow: 0 14px 30px #182e2429;
+}
+body.customer-storefront .premium-home-hero .hero-order-btn {
+  padding-inline: 1.2rem;
+  font-weight: 800;
+}
+body.customer-storefront .reference-browse-grid a {
+  box-shadow: var(--premium-shadow);
+}
+body.customer-storefront .reference-browse-grid a:focus-visible {
+  outline: 3px solid #a97213;
+  outline-offset: 3px;
+}
+body.customer-storefront .home-offer-card .home-offer-copy {
+  align-self: stretch;
+  gap: .55rem;
+  padding: .85rem;
+}
+body.customer-storefront .home-offer-card .home-offer-copy h3 {
+  font-size: clamp(.95rem, 2vw, 1.15rem);
+  color: var(--premium-dark);
+}
+body.customer-storefront .home-offer-card .home-offer-copy p {
+  font-size: .84rem;
+  color: #4f574e;
+}
+body.customer-storefront .home-offer-card .home-offer-copy > div {
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+body.customer-storefront .home-offer-card .home-offer-copy > div > b {
+  color: var(--premium-forest);
+}
+body.customer-storefront .home-offer-card .home-offer-copy button {
+  min-height: 44px;
+  color: var(--premium-dark);
+  background: var(--premium-gold);
+}
+body.customer-storefront #menu .product-card :is(.card-body, .product-card-price) {
+  min-width: 0;
+}
+body.customer-storefront #menu .product-card-action > .add {
+  min-height: 44px;
+  font-weight: 750;
+}
+body.customer-storefront #checkoutModal .checkout-panel {
+  --checkout-ink: var(--premium-dark);
+  --checkout-muted: #505d50;
+  --checkout-line: var(--premium-border);
+  background: var(--premium-cream);
+}
+body.customer-storefront #checkoutModal .checkout-scroll > .fulfilment-switch {
+  margin: 0 0 1rem;
+}
+body.customer-storefront #checkoutModal .checkout-footer {
+  padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 20px #152a1710;
+}
+body.customer-storefront #checkoutModal .checkout-section h3 {
+  margin: 0 0 .45rem;
+  color: var(--premium-dark);
+}
+body.customer-storefront #accountDashboard :is(.account-profile-head, .account-favorites-summary, .reference-account-group) {
+  border: 1px solid var(--premium-border);
+  border-radius: .85rem;
+  padding: .85rem;
+  background: var(--premium-paper);
+}
+.customer-tracker .tracker .track-status-top {
+  box-shadow: var(--premium-shadow);
+}
+.customer-tracker .tracker .track-status-top .tracking-estimate {
+  border-color: #fbc54770;
+}
+.customer-tracker .tracker .track-status-top .tracking-estimate strong {
+  color: var(--premium-gold);
+}
+.customer-guide main > h2 {
+  color: var(--premium-forest);
+}
+.customer-guide main a {
+  color: var(--premium-forest);
+}
+.customer-guide main a.order {
+  background: var(--premium-forest);
+  color: var(--premium-paper);
+}
+.master-site #masterApp :is(.master-kpi, .order-toolbar, .inventory-tools, .analytics-controls) {
+  border: 1px solid var(--premium-border);
+  background: var(--premium-paper);
+  color: var(--premium-dark);
+  box-shadow: none;
+}
+.master-site #masterApp .master-kpi :is(span, strong, small) {
+  color: var(--premium-dark);
+}
+.master-site #masterApp .master-kpi:first-child {
+  background: #fbf0d3;
+}
+.master-site #masterApp .order-tabs .order-tab {
+  min-height: 44px;
+}
+.master-site #masterApp .operations-table tbody tr:nth-child(even) {
+  background: var(--premium-cream);
+}
+@media (max-width: 700px) {
+  body.customer-storefront .premium-home-copy {
+    padding: 18px;
+  }
+  body.customer-storefront #checkoutModal :is(.checkout-details, .checkout-order-summary) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
