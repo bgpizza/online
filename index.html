@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=4">
+<link rel="stylesheet" href="premium-ui.css?v=5">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -517,6 +517,7 @@
   <div class="premium-home-copy">
     <p>Sanjua–Bakhrahat</p>
     <h1 id="premiumHomeHeading">Pizza, burgers &amp; more</h1>
+    <p class="premium-hero-service">Order for delivery or takeaway.</p>
     <div class="hero-actions">
       <a class="hero-order-btn" href="#categories">Order now <span aria-hidden="true">→</span></a>
       <a class="hero-call-btn" href="tel:+918240266267">Call us</a>
@@ -525,27 +526,7 @@
   </div>
 </section>
 
-<details class="poulomi">
-  <summary class="poulomi-header">How can we help?</summary>
-  <div class="poulomi-body">
-    <div hidden><input id="smartSearch" type="search" aria-label="Menu filter"><button id="clearSearch" type="button">Clear menu filter</button></div>
-    <div id="poulomiConversation" class="poulomi-conversation" role="log" aria-label="Storefront help conversation">
-      <p class="poulomi-reply">Ask about the menu, delivery, your order or the shop.</p>
-    </div>
-    <div class="poulomi-prompts" aria-label="Suggested questions">
-      <button type="button" data-ask="Chicken pizza under ₹300">Chicken pizza under ₹300</button>
-      <button type="button" data-ask="Delivery to my address">Check delivery</button>
-      <button type="button" data-ask="Track my order">Track order</button>
-      <button type="button" data-ask="Shop timings and directions">Shop info</button>
-    </div>
-    <form id="poulomiForm" class="poulomi-form">
-      <input id="poulomiQuery" maxlength="240" aria-label="Type your question" placeholder="Type your question…" autocomplete="off" required>
-      <button type="button" id="poulomiMic" aria-label="Ask by voice" title="Ask by voice" hidden>🎙</button>
-      <button type="submit">Send <span aria-hidden="true">↑</span></button>
-    </form>
-    <div class="poulomi-tools"><span id="poulomiNotice" role="status"></span><button type="button" id="poulomiListen" hidden>Listen to reply</button></div>
-  </div>
-</details>
+
 
 
 <section class="reference-browse" aria-labelledby="referenceBrowseTitle">
@@ -557,6 +538,14 @@
     <a href="#sec-quick-bites" data-browse-category="Quick Bites"><img src="item-images/french-fries-menu.webp" alt="" loading="lazy" decoding="async"><strong>Quick Bites</strong></a>
   </div>
 </section>
+<search class="premium-menu-search" aria-label="Search menu">
+  <label for="smartSearch">Find your favourites</label>
+  <div>
+    <input id="smartSearch" type="search" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="Try tandoori or cheese burger" aria-controls="menu">
+    <button id="clearSearch" type="button">Clear</button>
+  </div>
+  <p id="searchHint" role="status"></p>
+</search>
 <nav id="categories" class="categories" aria-label="Menu categories"></nav>
 
 <main id="menu"></main><div id="stockNotice" class="stock-notice">Inventory availability is updated by Bake & Grill.</div>
@@ -664,6 +653,27 @@
     </nav>
   </div>
 </section>
+
+<details class="poulomi">
+  <summary class="poulomi-header">How can we help?</summary>
+  <div class="poulomi-body">
+    <div id="poulomiConversation" class="poulomi-conversation" role="log" aria-label="Storefront help conversation">
+      <p class="poulomi-reply">Ask about the menu, delivery, your order or the shop.</p>
+    </div>
+    <div class="poulomi-prompts" aria-label="Suggested questions">
+      <button type="button" data-ask="Chicken pizza under ₹300">Chicken pizza under ₹300</button>
+      <button type="button" data-ask="Delivery to my address">Check delivery</button>
+      <button type="button" data-ask="Track my order">Track order</button>
+      <button type="button" data-ask="Shop timings and directions">Shop info</button>
+    </div>
+    <form id="poulomiForm" class="poulomi-form">
+      <input id="poulomiQuery" maxlength="240" aria-label="Type your question" placeholder="Type your question…" autocomplete="off" required>
+      <button type="button" id="poulomiMic" aria-label="Ask by voice" title="Ask by voice" hidden>🎙</button>
+      <button type="submit">Send <span aria-hidden="true">↑</span></button>
+    </form>
+    <div class="poulomi-tools"><span id="poulomiNotice" role="status"></span><button type="button" id="poulomiListen" hidden>Listen to reply</button></div>
+  </div>
+</details>
 
 <footer>
   <strong>Bake & Grill Pizza</strong>
@@ -909,7 +919,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=1"></script>
-<script defer src="app.js?v=20261129-premium-finish"></script>
+<script defer src="app.js?v=20261129-menu-discovery"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
 <script defer src="storefront.js?v=20261128-order-reliability"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
