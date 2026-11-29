@@ -236,8 +236,9 @@ body.customer-storefront .topbar,
 
 .customer-storefront .reference-item-scroll > #customizeImage {
   width: 100%;
-  height: clamp(130px, 25vh, 245px);
-  object-fit: cover;
+  height: auto;
+  max-height: min(34dvh, 300px);
+  object-fit: contain;
   border-radius: .75rem;
   margin-bottom: .75rem;
 }
@@ -1059,5 +1060,25 @@ body.customer-storefront #checkoutModal .checkout-coupon {
   body.customer-storefront #menu .product-card .card-body,
   body.customer-storefront #menu .product-card-action {
     padding: .45rem .55rem 0;
+  }
+}
+
+@media (max-width: 700px) {
+  body.customer-storefront #menu .product-card-action {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  body.customer-storefront #menu .product-inline-qty {
+    display: grid;
+    grid-template-columns: 44px minmax(1.3rem, 1fr) 44px;
+    width: min(100%, 150px);
+    margin-inline-start: auto;
+    text-align: center;
+  }
+
+  body.customer-storefront #menu .product-inline-qty .qty-inline {
+    width: 44px;
+    height: 44px;
   }
 }
