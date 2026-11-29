@@ -1082,3 +1082,89 @@ body.customer-storefront #checkoutModal .checkout-coupon {
     height: 44px;
   }
 }
+
+/* Keep all fields and actions inside narrow phone viewports. */
+@media (max-width: 700px) {
+  body.customer-storefront :is(.checkout-section, .checkout-coupon, .checkout-details,
+    .checkout-order-summary, .checkout-phone, .promo-actions, .cart-line-product,
+    .cart-line-copy, .manual-location-step, .delivery-address-column, .delivery-map-column,
+    .customer-account-panel, .customize-body) {
+    min-width: 0;
+  }
+
+  body.customer-storefront :is(.checkout-phone, .promo-actions, .manual-address-grid,
+    .customer-account-panel) input:not([type="checkbox"]):not([type="radio"]),
+  body.customer-storefront :is(.checkout-field, .manual-address-grid) :is(select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.customer-storefront :is(.checkout-phone, .promo-actions) input {
+    flex: 1 1 8rem;
+  }
+
+  body.customer-storefront #checkoutModal .checkout-coupon .promo-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  body.customer-storefront :is(.cart-name, .cart-meta, .manual-search-results,
+    #checkoutLocation, .checkout-summary-item, .customize-product, .account-order-history),
+  .customer-tracker :is(.tracking-summary, .tracker-state, #trackerReference) {
+    overflow-wrap: anywhere;
+  }
+
+  body.customer-storefront .customize-bottom {
+    gap: .5rem;
+  }
+
+  body.customer-storefront #customizeAdd {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.customer-storefront #cartDrawer .cart-line .qty {
+    flex-shrink: 0;
+  }
+
+  .master-site #masterApp .master-view {
+    min-width: 0;
+  }
+
+  .master-site #masterApp :is(.operations-table-wrap, .analytics-table-wrap) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 374px) {
+  body.customer-storefront #menu .product-card-open {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  body.customer-storefront .manual-address-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.customer-storefront .manual-address-grid > label {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  body.customer-storefront #checkoutModal .checkout-footer {
+    flex-wrap: wrap;
+  }
+
+  body.customer-storefront #checkoutModal .checkout-footer #confirmProceedOrder {
+    flex: 1 1 100%;
+  }
+
+  body.customer-storefront #floatingCart .floating-cart-text {
+    min-width: 0;
+  }
+
+  body.customer-storefront #floatingCart .floating-cart-arrow span {
+    display: none;
+  }
+}
