@@ -2,85 +2,8 @@ importScripts('https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js'
 try { if (self.FIREBASE_CONFIG && !firebase.apps.length) firebase.initializeApp(self.FIREBASE_CONFIG); } catch(e) { console.warn('Firebase SW init failed',e); }
 
 const CACHE = 'bake-grill-pwa-customer-pages-v1';
-const APP_SHELL = [
-  './manifest.webmanifest',
-  './styles.css?v=20261125-delivery-result-v1',
-  './order-fulfilment.css?v=20261126-tracking-eta',
-  './p0-ordering-overrides.css?v=20261122-checkout-v1',
-  './poulomi.css?v=20261126-pwa-ordering',
-  './shop-hours.css?v=20261122-premium-v1',
-  './promotions.css?v=20261124-kitchen-stock-v1',
-  './customer-finish.css?v=8',
-  './firebase-config.js?v=20261119-appcheck-enterprise-diag-v2',
-  './firebase-init.js?v=20261119-appcheck-enterprise-diag-v2',
-  './hero-carousel.js?v=20261128-light-storefront',
-  './customer-reviews.js?v=20261121-google-review-link-v1',
-  './menu-data.js?v=20261121-combo-details-v1',
-  './pizza-image-overrides.js?v=20261124-classic-paneer-v1',
-  './delivery-schedule.js?v=1',
-  './order-reference.js?v=1',
-  './functions/pickup-slots.js?v=5',
-  './order-tracking.js?v=1',
-  './app.js?v=20261129-checkout-recovery',
-  './app-installations.js?v=20261124-app-coupons-v1',
-  './storefront.js?v=20261128-order-reliability',
-  './poulomi.js?v=20261122-poulomi-v1',
-  './customer-account.js?v=20261129-customer-pages',
-  './notifications.js?v=20261127-offer-push',
-  './customer-status-popup.js?v=20261118-v1',
-  './pwa.js?v=20261128-install-cta',
-  './promotions.css?v=20261124-coupon-stats-v1',
-  './master-promotions.js?v=20261127-customer-push',
-  './master.js?v=20261128-order-reliability',
-  './master-ui.js?v=20261128-audit-fixes',
-  './master-workspace.css?v=20261128-readable-text',
-  './master-insights.js?v=20261128',
-  './',
-  './index.html',
-  './master.html',
-  './master-analytics.js?v=20261128-audit-fixes',
-  './track.html',
-  './styles.css',
-  './master-orders.css?v=1',
-  './app.js',
-  './master.js?v=20261128-order-reliability',
-  './master-push.js?v=20261120-unified-push-worker-v1',
-  './master-ui.js?v=20261128-audit-fixes',
-  './master-enhancements.js?v=20261127-order-board',
-  './customer-account.js',
-  './customer-status-popup.js',
-  './notifications.js',
-  './master-pwa.js?v=20261120-unified-pwa-worker-v1',
-  './firebase-config.js',
-  './firebase-init.js',
-  './master-orders.css?v=20261127-order-board',
-  './hero-images/tandoori-chicken.webp',
-  './pwa.js',
-  './assets/logo.webp',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/favicon.png',
-  './assets/apple-touch-icon.png',
-];
-
 self.addEventListener('install', event => {
-  // Pre-cache independently: a single unavailable optional file must not prevent push from activating.
-  event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE);
-    const remaining = [...new Set(APP_SHELL)];
-    await Promise.all(Array.from({length:3}, async () => {
-      while (remaining.length) {
-        const path = remaining.shift();
-        try {
-          const response = await fetch(path, {signal:AbortSignal.timeout(8000)});
-          if (response.ok && response.type !== 'opaque') await cache.put(path,response);
-        } catch (error) {
-          console.warn('Bake & Grill cache skipped:',path,error);
-        }
-      }
-    }));
-    await self.skipWaiting();
-  })());
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
