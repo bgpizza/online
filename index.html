@@ -331,7 +331,7 @@
   html:not([data-customer-page="offers"]) :is(#storefrontOffers,#homeOffersSection) {display:none!important}
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
-<link rel="stylesheet" href="premium-ui.css?v=2">
+<link rel="stylesheet" href="premium-ui.css?v=3">
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -487,8 +487,7 @@
 </div>
 <div id="deliveryBanner" class="delivery-banner on" role="status">🚚 Delivery is ON</div><button type="button" class="secondary delivery-banner" data-order-type="takeaway" data-suggest-takeaway hidden>Choose Takeaway</button>
 </div>
-<section class="hero ordering-hero hero-wide">
-  <h1 class="hero-visually-hidden">Bake &amp; Grill pizza, burgers and more in Sanjua, Bakhrahat</h1>
+<section class="hero ordering-hero hero-wide premium-home-hero" aria-labelledby="premiumHomeHeading">
   <figure id="storefrontHero" class="storefront-hero" hidden></figure>
   <div class="hero-carousel" role="group" aria-roledescription="carousel" aria-label="Featured Bake &amp; Grill pizzas">
     <figure class="hero-slide is-active">
@@ -515,11 +514,15 @@
           <button type="button" data-hero-next aria-label="Next pizza">›</button>
         </div>
   </div>
-  <div class="hero-actions">
-    <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
-        <a class="hero-order-btn" href="#categories">Explore the menu <span aria-hidden="true">→</span></a>
-        <a class="hero-call-btn" href="tel:+918240266267"><span aria-hidden="true">☎</span> Call us</a>
-      </div>
+  <div class="premium-home-copy">
+    <p>Sanjua–Bakhrahat</p>
+    <h1 id="premiumHomeHeading">Pizza, burgers &amp; more</h1>
+    <div class="hero-actions">
+      <a class="hero-order-btn" href="#categories">Order now <span aria-hidden="true">→</span></a>
+      <a class="hero-call-btn" href="tel:+918240266267">Call us</a>
+      <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
+    </div>
+  </div>
 </section>
 
 <details class="poulomi">
@@ -548,9 +551,9 @@
 <section class="reference-browse" aria-labelledby="referenceBrowseTitle">
   <div><h2 id="referenceBrowseTitle">Browse Menu</h2><a href="#categories">View menu →</a></div>
   <div class="reference-browse-grid">
-    <a href="#sec-veg-pizza" data-browse-category="Veg Pizza"><img src="hero-images/corn-capsicum.webp" alt="" loading="lazy"><strong>Veg Pizzas</strong></a>
-    <a href="#sec-chicken-pizza" data-browse-category="Chicken Pizza"><img src="hero-images/tandoori-chicken.webp" alt="" loading="lazy"><strong>Chicken Pizzas</strong></a>
-    <a href="#sec-burgers" data-browse-category="Burgers"><img src="item-images/B4.webp" alt="" loading="lazy" decoding="async"><strong>Burgers</strong></a>
+    <a href="#sec-veg-pizza" data-browse-category="Veg Pizza"><img src="item-images/107.webp" alt="" loading="lazy"><strong>Veg Pizzas</strong></a>
+    <a href="#sec-chicken-pizza" data-browse-category="Chicken Pizza"><img src="item-images/125.webp" alt="" loading="lazy"><strong>Chicken Pizzas</strong></a>
+    <a href="#sec-burgers" data-browse-category="Burgers"><img src="item-images/burger-b4.webp" alt="" loading="lazy" decoding="async"><strong>Burgers</strong></a>
     <a href="#sec-quick-bites" data-browse-category="Quick Bites"><img src="item-images/french-fries-menu.webp" alt="" loading="lazy" decoding="async"><strong>Quick Bites</strong></a>
   </div>
 </section>
@@ -869,6 +872,12 @@
   <a class="app-nav-item" href="/account" data-page-link="account"><span>👤</span><small>Account</small></a>
 </nav>
 <script>
+  const storefrontHeader = document.querySelector('.customer-storefront > .topbar');
+  if (storefrontHeader && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--storefront-header-height', storefrontHeader.offsetHeight + 'px');
+    }).observe(storefrontHeader);
+  }
   document.querySelector('.reference-browse')?.addEventListener('click', event => {
     const tile = event.target.closest('[data-browse-category]');
     if (!tile) return;
