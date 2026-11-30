@@ -209,15 +209,17 @@ async function finishLogin(code,target){
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 function when(value){const d=value?.toDate?value.toDate():null;return d?d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"Date unavailable";}
 async function showDashboard(profile){
+ const snapshot = savedOrdersRef(profile).get();
  $("accountLoginPanel").hidden=true;$("accountDashboard").hidden=false;
  $("accountCustomerName").textContent=profile.name||"Customer";$("accountCustomerPhone").textContent="+91 "+profile.phone+" • Verified";
- await refreshFavoriteSummary(profile);
- await Promise.all([loadOrders(profile), renderSavedOrders(profile)]);
+ await Promise.all([loadOrders(profile), refreshFavoriteSummary(profile, snapshot), renderSavedOrders(profile, snapshot)]);
 }
-async function refreshFavoriteSummary(profile){
+async function refreshFavoriteSummary(profile, snapshot){
  const box=$("accountFavoriteCount");if(!box)return;
  try{
-  const snap=await window.db.collection("customers").doc(profile.uid).get();
+  const snap=await snapshot;
+  if(window.auth?.currentUser?.uid !== profile.uid)return;
+  if (snap.data()?.name) $("accountCustomerName").textContent = String(snap.data().name);
   const ids=snap.exists&&Array.isArray(snap.data()?.favoriteItemIds)?snap.data().favoriteItemIds:[];
   box.textContent=ids.length?ids.length+" saved item"+(ids.length===1?"":"s")+" · synced to your account":"Save items with the heart button to find them here on your next visit.";
  }catch(_){box.textContent="Save menu items with the heart button to find them again.";}
@@ -227,11 +229,11 @@ function savedOrdersFrom(snapshot){
  const saved = snapshot.data()?.favoriteOrders;
  return Array.isArray(saved) ? saved : [];
 }
-async function renderSavedOrders(profile){
+async function renderSavedOrders(profile, snapshot = savedOrdersRef(profile).get()){
  const box = $("accountSavedOrders");
  box.textContent = "Loading saved orders…";
  try {
-  const saved = savedOrdersFrom(await savedOrdersRef(profile).get());
+  const saved = savedOrdersFrom(await snapshot);
   if(window.auth?.currentUser?.uid !== profile.uid)return;
   box.replaceChildren();
   if(!saved.length)box.textContent = "No saved orders yet.";
@@ -286,13 +288,14 @@ async function loadOrders(profile){
  const box=$("accountOrderHistory"),addresses=$("accountSavedAddresses");box.innerHTML="<p>Loading your orders…</p>";addresses.innerHTML="";
  try{
   const snap=await window.db.collection("orders").where("phone","==",profile.phone).get();
+  if(window.auth?.currentUser?.uid !== profile.uid)return;
   const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toDate?.()?.getTime?.()||0)-(a.createdAt?.toDate?.()?.getTime?.()||0));
   if(!orders.length){box.innerHTML="<p>No previous orders found for this mobile number. Your future orders will appear here.</p>";addresses.innerHTML='<p class="muted">Your saved delivery addresses will appear here after your first order.</p>';return;}
-  box.innerHTML=orders.map(o=>{
+  box.innerHTML=orders.map((o,index)=>{
    const items=(o.items||[]).map(x=>String(x.qty||1)+" × "+String(x.name||"Item")+(x.size?" ("+String(x.size)+")":"")).join(", ");
    const status=String(o.status||"NEW"),id=String(o.orderId||o.id).replace(/[^A-Za-z0-9_-]/g,"");
    const itemCount=(o.items||[]).reduce((sum,item)=>sum+Math.max(1,Number(item.qty||1)),0);
-   return '<article class="account-order-card phase3-order-card"><div class="account-order-top"><b>Order #'+window.BGOrderReference(id)+'</b><span class="account-status">'+status.replace(/</g,"&lt;")+'</span></div><small>'+when(o.createdAt)+' · '+itemCount+' item'+(itemCount===1?"":"s")+'</small><p>'+items+'</p><div class="account-order-bottom"><strong>'+money(o.total)+'</strong><div class="account-order-actions"><button type="button" data-reorder-index="'+orders.indexOf(o)+'">↻ Order again</button><button type="button" data-save-order="'+orders.indexOf(o)+'">♡ Save order</button><button type="button" data-track-order="'+id+'">Track</button></div></div></article>';
+   return '<article class="account-order-card phase3-order-card"><div class="account-order-top"><b>Order #'+window.BGOrderReference(id)+'</b><span class="account-status">'+status.replace(/</g,"&lt;")+'</span></div><small>'+when(o.createdAt)+' · '+itemCount+' item'+(itemCount===1?"":"s")+'</small><p>'+items+'</p><div class="account-order-bottom"><strong>'+money(o.total)+'</strong><div class="account-order-actions"><button type="button" data-reorder-index="'+index+'">↻ Order again</button><button type="button" data-save-order="'+index+'">♡ Save order</button><button type="button" data-track-order="'+id+'">Track</button></div></div></article>';
   }).join("");
   box.querySelectorAll("[data-reorder-index]").forEach(btn=>btn.addEventListener("click",()=>{
    const order=orders[Number(btn.dataset.reorderIndex)];
@@ -314,15 +317,18 @@ async function loadOrders(profile){
    changeSavedOrders(profile, {id:order.id, name:name.trim().slice(0,48), items}, false, button);
   }));
   box.querySelectorAll("[data-track-order]").forEach(btn=>btn.addEventListener("click",()=>{
+   if(document.documentElement.dataset.customerPage==="account"){
+    location.assign("/track.html?order="+encodeURIComponent(btn.dataset.trackOrder));
+    return;
+   }
    closeAccountPage();
    if(typeof window.trackOrder==="function")window.trackOrder(btn.dataset.trackOrder);
   }));
   const unique=[...new Set(orders.map(o=>String(o.deliveryAddress||o.address||"").trim()).filter(Boolean))];
   if(unique.length){
    addresses.innerHTML=unique.map((v,i)=>'<div class="account-address-card"><b>📍 Address '+(i+1)+'</b><p>'+v.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p></div>').join("");
-   await window.db.collection("customers").doc(profile.uid).set({savedAddresses:unique.slice(0,10),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(e=>console.warn("Save addresses:",e));
   }else addresses.innerHTML='<p class="muted">No delivery address saved yet.</p>';
- }catch(e){console.error("Customer order history:",e);box.innerHTML="<p>Could not load order history. Please refresh or sign in again.</p>";}
+ }catch(e){console.error("Customer order history:",e);if(window.auth?.currentUser?.uid !== profile.uid)return;box.innerHTML="<p>Could not load order history. Please refresh or sign in again.</p>";}
 }
 function closeAccountPage(){
  if(document.documentElement.dataset.customerPage==="account"){location.assign("/");return;}
@@ -339,16 +345,12 @@ function openPage(){
  document.body.classList.add("account-open");
  document.querySelectorAll(".app-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.nav==="account"));
  authReady().then(async user=>{
-  if(user?.phoneNumber){
-   try{
-    const synced=await syncCustomerAccount(user);
-    await window.restoreCustomerDeliveryPreference?.();
-    await showDashboard(synced.profile);
-   }catch(error){
-    console.error("Customer account restore/sync failed:",error);
-    $("accountLoginPanel").hidden=false;$("accountDashboard").hidden=true;
-    setMessage("accountOtpStatus","Could not sync your account. Check your connection and sign in again.",true);
-   }
+  $("accountContinue").disabled=false;
+  if(user?.phoneNumber && window.db){
+   let previous;
+   try { previous = JSON.parse(localStorage.getItem("bakeGrillCustomerProfile")); } catch {}
+   const profile = {uid:user.uid, phone:normPhone(user.phoneNumber), name:previous?.uid===user.uid?previous.name:"Customer"};
+   await showDashboard(profile);
   }else{
    $("accountLoginPanel").hidden=false;$("accountDashboard").hidden=true;
    setMessage("accountOtpStatus","Use the same verified mobile number on every device to open your account.");
@@ -367,7 +369,17 @@ function setup(){
  });
  $("customerAccountPage")?.addEventListener("click",e=>{if(e.target===$("customerAccountPage"))closeAccountPage();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!otpView&&!$("customerAccountPage").hidden)closeAccountPage();});
- // Account navigation uses the inline entry point so mobile taps do not depend on the nav listener order.
+ // Use the already-loaded Account panel for normal storefront taps. The link
+ // remains a direct entry point when opened in another tab or copied.
+ if(document.documentElement.dataset.customerPage!=="account"){
+  for(const link of document.querySelectorAll('a[href="/account"]')){
+   link.addEventListener("click",event=>{
+    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    openPage();
+   });
+  }
+ }
  $("otpVerificationScreen").addEventListener("cancel",event=>event.preventDefault());
  $("otpEditNumber").addEventListener("click",()=>{
   if(!otpView||otpBusy||$(otpView.target+"VerifyOtp").disabled)return;
@@ -399,6 +411,7 @@ function setup(){
  $("checkoutName")?.addEventListener("change",()=>{const u=window.auth?.currentUser;if(u?.phoneNumber&&normPhone(u.phoneNumber)===normPhone($("checkoutPhone")?.value)){const p={name:$("checkoutName").value.trim(),phone:normPhone(u.phoneNumber),uid:u.uid,phoneVerified:true};localStorage.setItem("bakeGrillCustomerProfile",JSON.stringify(p));}});
  authReady().then(async user=>{
   if(user?.phoneNumber){
+   if(document.documentElement.dataset.customerPage==="account")return;
    try{
     const restored=await syncCustomerAccount(user);
     window.restoreCustomerDeliveryPreference?.();
