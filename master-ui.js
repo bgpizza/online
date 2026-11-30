@@ -1,7 +1,7 @@
 (function(){
   const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-  window.switchMasterView=function(view){
-    const map={orders:'viewOrders',corrections:'viewCorrections',inventory:'viewInventory',menu:'viewMenu',analytics:'viewAnalytics',customers:'viewCustomers',promotions:'viewPromotions',settings:'viewSettings'};
+  window.switchMasterView=function(view, {focus = false} = {}){
+    const map={dashboard:'viewDashboard',orders:'viewOrders',corrections:'viewCorrections',inventory:'viewInventory',menu:'viewMenu',analytics:'viewAnalytics',customers:'viewCustomers',promotions:'viewPromotions',settings:'viewSettings'};
     if (!Object.prototype.hasOwnProperty.call(map, view)) return;
     const target = document.getElementById(map[view]);
     if (!target) return;
@@ -12,11 +12,20 @@
       if(active)b.setAttribute('aria-current','page');
       else b.removeAttribute('aria-current');
     });
+    const more = $('#masterMoreToggle');
+    more.setAttribute('aria-expanded', 'false');
+    more.classList.toggle('active', Boolean($('#masterMoreLinks .nav-item.active')));
+    if (view === 'dashboard') window.renderMasterDashboard?.();
     if(view==='inventory') renderInventoryCards();
     if(view==='menu') renderMenuCards();
     if(view==='analytics') window.dispatchEvent(new Event('bgAnalyticsOpen'));
     if(view==='customers') window.renderCustomerInsights?.();
     window.scrollTo({top:0,behavior:'instant'});
+    const heading = focus && target.querySelector('h1, h2');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
   };
   function mergedItems(){return allMenuAdminItems();}
   function itemState(id){return (typeof stock!=='undefined' && stock[id])||{qty:'',active:true};}
@@ -252,11 +261,12 @@
     });
     $('#orderSearch').addEventListener('input',()=>renderOrderBoard(true));
     ['#allOrderStatus','#orderDay','#orderSort'].forEach(id=>$(id).addEventListener('change',()=>renderOrderBoard(true)));
-    $('#resetOrderFilters').onclick=()=>{
+    function resetOrderFilters(){
       ['#orderSearch','#allOrderStatus','#orderDay'].forEach(id=>$(id).value='');
       $('#orderSort').value='newest';
       renderOrderBoard(true);
-    };
+    }
+    $('#resetOrderFilters').onclick=resetOrderFilters;
     $('#moreOrders').onclick=()=>{
       visibleOrderLimit+=orderPageSize;
       renderOrderBoard();
@@ -272,7 +282,35 @@
     $('#deliveryToggle2')?.addEventListener('click',()=>typeof toggleDelivery==='function'&&toggleDelivery());
     $('#masterOnlineBtn')?.addEventListener('click',()=>typeof toggleDelivery==='function'&&toggleDelivery());
     $('#masterMenuBtn')?.addEventListener('click',()=>switchMasterView('settings'));
-    $$('.nav-item').forEach(b=>b.onclick=()=>switchMasterView(b.dataset.view));
+    $$('.nav-item[data-view]').forEach(b=>b.onclick=()=>switchMasterView(b.dataset.view, {focus:true}));
+    const more = $('#masterMoreToggle');
+    more.onclick=()=>more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') !== 'true'));
+    more.closest('nav').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && more.getAttribute('aria-expanded') === 'true') {
+        more.setAttribute('aria-expanded', 'false');
+        more.focus();
+      }
+    });
+    $('#overviewQueue').addEventListener('click', event => {
+      const button = event.target.closest('[data-overview-view]');
+      if (!button) return;
+      const {overviewView, overviewStatus} = button.dataset;
+      if (overviewStatus) {
+        activeOrderTab = overviewStatus;
+        renderOrderTabs();
+        resetOrderFilters();
+      }
+      if (overviewView === 'inventory') {
+        $('#resetInventory').click();
+        setInventoryStatus('out');
+      }
+      if (overviewView === 'corrections') {
+        const filter = $('#correctionFilter');
+        filter.value = 'pending';
+        filter.dispatchEvent(new Event('change'));
+      }
+      switchMasterView(overviewView, {focus:true});
+    });
 
     // Search fields
     $('#masterInventorySearch')?.addEventListener('input',renderInventoryCards);
@@ -291,5 +329,5 @@
   }
 
   window.BakeGrillMasterUI={refresh(){renderInventoryCards();renderMenuCards();}};
-  document.addEventListener('DOMContentLoaded',()=>{bind(); activeOrderTab='NEW'; setTimeout(()=>{renderInventoryCards();renderMenuCards();},900);});
+  document.addEventListener('DOMContentLoaded',()=>{bind(); setTimeout(()=>{renderInventoryCards();renderMenuCards();},900);});
 })();
