@@ -832,7 +832,7 @@ function renderHeroPicks(){
 function heroCard(x){
   const badge=x.badge||"BEST CHOICE";
   const visual=x.image
-    ? `<img src="${escHtml(x.image)}" alt="${escHtml(x.name)}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="this.remove();this.parentElement.classList.add('no-product-image')">`
+    ? `<img src="${escHtml(x.image)}" alt="${escHtml(x.name)}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="this.parentElement?.classList.add('no-product-image');this.remove()">`
     : `<span class="hero-product-emoji">${emoji[x.category]||"🍽️"}</span>`;
   const badgeHtml=`<span class="hero-pick-badge">⭐ ${escHtml(badge)}</span>`;
   if(x.type==="pizza" || x.prices){
@@ -934,7 +934,7 @@ function card(x,favorites=new Set(getFavoriteItemIds())){
   const minPrice=x.friesOptions?Math.min(...x.friesOptions.map(item=>Number(item.price))):isPizza?(Number(x.prices?.["Ekla Bite"])||Math.min(...priceValues)):(x.price==="Ask"?null:Number(x.price||0));
   const priceText=minPrice===null?"Price on request":(isPizza||x.friesOptions?"From "+money(minPrice):money(minPrice));
   const visual=x.image
-    ?'<img src="'+escHtml(x.image)+'" alt="'+escHtml(x.name)+'" loading="lazy" decoding="async" fetchpriority="low" onload="this.classList.add(\'is-loaded\')" onerror="this.remove();this.parentElement.classList.add(\'image-fallback\')">'
+    ?'<img src="'+escHtml(x.image)+'" alt="'+escHtml(x.name)+'" loading="lazy" decoding="async" fetchpriority="low" onload="this.classList.add(\'is-loaded\')" onerror="this.parentElement?.classList.add(\'image-fallback\');this.remove()">'
     :'<span class="product-image-emoji">'+(emoji[x.category]||"🍽️")+'</span>';
   const sizeTeaser=x.friesOptions
     ?'<div class="product-size-preview" aria-label="French Fries sizes and prices">'+x.friesOptions.map(item=>'<span><b>'+FRIES_SIZES[item.id]+'</b><strong>'+money(item.price)+'</strong></span>').join("")+'</div>'

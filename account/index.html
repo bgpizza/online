@@ -333,7 +333,7 @@
 </style>
 <link rel="stylesheet" href="premium-ui.css?v=cart-product-row-v1">
 </head>
-<body class="customer-storefront">
+<body class="customer-storefront account-open">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
   <div class="location-gate-card">
     <header class="location-gate-header">
@@ -813,7 +813,7 @@
 </div>
 
 
-<section id="customerAccountPage" class="customer-account-page" role="dialog" aria-modal="true" aria-labelledby="accountPageTitle" hidden>
+<section id="customerAccountPage" class="customer-account-page" role="dialog" aria-modal="true" aria-labelledby="accountPageTitle">
   <div class="customer-account-dialog">
   <div class="customer-account-page-head">
     <button type="button" id="accountBackHome" class="customer-account-close" aria-label="Close account">×</button>
@@ -827,7 +827,7 @@
     <input id="accountName" type="text" maxlength="60" autocomplete="name" placeholder="Enter your name">
     <label for="accountPhone">Mobile number</label>
     <div class="account-phone-row"><span>+91</span><input id="accountPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number"></div>
-    <button type="button" id="accountContinue" class="primary">Continue</button>
+    <button type="button" id="accountContinue" class="primary" disabled>Continue</button>
     <p class="recaptcha-disclosure">This site is protected by reCAPTCHA.</p>
     <div id="accountOtpPanel" class="customer-otp-panel" hidden>
       <label for="accountOtpCode">6-digit OTP</label>
@@ -835,7 +835,7 @@
       <button type="button" id="accountVerifyOtp" class="primary">Verify &amp; Sign In</button>
       <button type="button" id="accountResendOtp" class="secondary">Resend OTP</button>
     </div>
-    <p id="accountOtpStatus" role="status" aria-live="polite"></p>
+    <p id="accountOtpStatus" role="status" aria-live="polite">Checking your sign-in…</p>
   </div>
   <div id="accountDashboard" class="customer-account-panel" hidden>
     <div class="account-profile-head"><div class="account-avatar">👤</div><div><h2 id="accountCustomerName">Customer</h2><p id="accountCustomerPhone"></p></div></div><div class="account-favorites-summary"><div><b>♥ Your Favourites</b><small id="accountFavoriteCount">Your saved menu items sync with this account.</small></div><button type="button" id="accountBrowseFavourites">Browse</button></div>
@@ -887,11 +887,11 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=20261130-dispatch-eta"></script>
-<script defer src="app.js?v=20261130-catalogue-frame"></script>
+<script defer src="app.js?v=20261130-account-image-fallback"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
 <script defer src="storefront.js?v=20261128-order-reliability"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
-<script defer src="customer-account.js?v=20261129-tracking-return"></script>
+<script defer src="customer-account.js?v=20261130-fast-account"></script>
 <script defer src="notifications.js?v=20261127-offer-push"></script>
 <script defer src="customer-status-popup.js?v=20261118-v1"></script>
 <dialog id="otpVerificationScreen" aria-labelledby="otpVerificationTitle">
