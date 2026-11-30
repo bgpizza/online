@@ -631,12 +631,119 @@ function syncOrderBoardChildren(container, children) {
     cursor = child.nextElementSibling;
   }
 }
+function orderCardHtml(order) {
+  const tracking = window.BGOrderTracking;
+  const id = esc(order.orderDocId || order.orderId);
+  const orderId = esc(order.orderId);
+  const reference = esc(window.BGOrderReference(order.orderId));
+  const takeaway = order.orderType === "takeaway";
+  const closed = ["DELIVERED", "CANCELLED"].includes(order.status);
+  const action = nextAction(order.status, takeaway);
+  const eta = tracking.estimate(order);
+  const placed = tracking.formatTime(order.createdAt);
+  const pickup = takeaway && order.pickupAt ? window.BGPickup.pickupLabel(order.pickupAt, true) : "";
+  const etaLabel = eta ? tracking.formatTime(eta) : "";
+  const etaOverdue = eta && eta < Date.now();
+  const status = takeaway && order.status === "DELIVERED" ? "Collected" : order.status || "NEW";
+  const amount = value => "₹" + Number(value || 0).toLocaleString("en-IN");
+  const items = Array.isArray(order.items) ? order.items : [];
+  const itemsLabel = items.map(item => `${item.qty || item.quantity || 1} × ${item.name || item.itemName || "Item"}`).join(", ");
+  const phone = String(order.phone || "");
+  const callNumber = phone.replace(/[^\d+]/g, "");
+  const alternate = /^\d{10}$/.test(order.alternatePhone || "") ? order.alternatePhone : "";
+  const location = order.addressDetails || {};
+  const address = order.deliveryAddress || order.address || order.customerLocation?.fullAddress ||
+    [...new Set([location.area || location.village || location.locality || location.suburb,
+      location.street || location.road, location.landmark, location.postOffice,
+      location.pincode || location.pinCode, location.city, location.district, location.state].filter(Boolean))].join(", ");
+  const distance = takeaway ? null : orderDistanceKm(order);
+  const map = takeaway ? "" : orderMapUrl(order);
+  const reviewReason = order.status === "NEW" && phoneReviewReason(order);
+  const payment = order.paymentMethod || order.paymentMode;
+  const meta = [
+    ["Customer ID", order.customerId],
+    ["Last updated", tracking.formatTime(order.updatedAt)],
+    ["Delivery area rule", takeaway ? "" : order.rule],
+    ["Delivery minimum", !takeaway && Number(order.minOrder) > 0 ? amount(order.minOrder) : ""],
+    ["Route estimate", !takeaway && Number(order.routeDurationMin) > 0 ? Math.round(order.routeDurationMin) + " min" : ""]
+  ].filter(([, value]) => value);
+  const deliveryInfo = takeaway ? "" : `<div class="order-contact-location">
+    <h3>Delivery address</h3><p>${esc(address || "Address unavailable")}</p>
+    ${distance === null ? "" : `<small>${distance.toFixed(1)} km by road</small>`}
+    ${map ? `<a class="desk-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>` : ""}
+  </div>`;
+
+  return `<article class="order-card ${order.status === "NEW" ? "new" : ""}" data-order-card="${orderId}">
+    <details class="operations-order">
+      <summary class="operations-order-summary">
+        <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : "Delivery"}</small></span>
+        <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
+        <span class="desk-amount">${amount(order.total)}</span><span>${esc(operationsTime(order.createdAt))}</span>
+        <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b></span>
+        <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || "—")}</span>
+        <span class="operations-expand"><span class="desk-open-label">View</span><span class="desk-close-label">Close</span><i class="master-disclosure-icon" aria-hidden="true"></i></span>
+      </summary>
+      <div class="operations-order-content">
+        <div class="desk-order-toolbar">
+          <div class="desk-order-timing"><span>Placed ${esc(placed || "at an unrecorded time")}</span>
+            ${pickup ? `<strong>Pickup · ${esc(pickup)}</strong>` : ""}
+            ${etaLabel && (!pickup || order.eta?.at) ? `<strong class="${etaOverdue ? "desk-overdue" : ""}">${etaOverdue ? "Overdue" : "ETA"} · ${esc(etaLabel)}</strong>` : ""}
+            ${order.status === "CANCELLED" && order.cancelReason ? `<strong>${esc(order.cancelReason)}</strong>` : ""}
+          </div>
+          <div class="desk-order-buttons">
+            ${reviewReason ? phoneReviewControls(order) : ""}
+            ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${action[1]}</button>` : ""}
+            ${tracking.isActive(order.status) && !(takeaway && order.status === "READY") ? `<button type="button" class="desk-button edit-order-eta" data-id="${id}">Update ETA</button>` : ""}
+            <button type="button" class="desk-button kitchen-ticket" data-id="${id}">Print KOT</button>
+            ${order.status === "NEW" ? `<button type="button" class="desk-button desk-danger cancel-master-order" data-id="${id}" data-order-id="${orderId}">Cancel order</button>` : ""}
+          </div>
+        </div>
+        ${reviewReason ? `<p class="desk-review-notice"><strong>Confirm by phone</strong> · ${esc(reviewReason)}</p>` : ""}
+        <div class="desk-order-columns">
+          <section class="desk-order-panel">
+            <h3>Items in this order</h3>
+            <div class="desk-order-items">${orderItemsHtml(order)}</div>
+            ${order.orderInstructions ? `<div class="order-instructions-note"><b>Customer instructions</b><p>${esc(order.orderInstructions)}</p></div>` : ""}
+            ${correctionControls(order)}
+            ${order.couponCode ? `<div class="desk-order-total"><span>Coupon · ${esc(order.couponCode)}</span><b>−${amount(order.couponDiscount)}</b></div>` : ""}
+            <div class="desk-order-total"><span>Total</span><strong>${amount(order.total)}</strong></div>
+          </section>
+          <section class="desk-order-panel desk-order-contact">
+            <h3>Customer</h3>
+            <strong>${esc(order.name || "Customer")}</strong>
+            ${phone ? `<div><a class="desk-phone" href="tel:${esc(callNumber)}">${esc(phone)}</a></div>` : "<p>Phone unavailable</p>"}
+            ${alternate ? `<p>Backup · <a class="desk-phone" href="tel:+91${alternate}">${alternate}</a></p>` : ""}
+            ${deliveryInfo}
+            ${payment ? `<div class="desk-order-total"><span>Payment</span><b>${esc(payment)}</b></div>` : ""}
+          </section>
+        </div>
+        ${renderOrderActivity(order)}
+        <details class="desk-order-extras" data-desk-disclosure="tools">
+          <summary>More actions &amp; order information</summary>
+          ${meta.length ? `<dl class="desk-order-meta">${meta.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : ""}
+          ${posReceiptSummary(order)}
+          <div class="desk-order-buttons">
+            <button type="button" class="desk-button status-wa" data-id="${id}" data-phone="${esc(phone)}">WhatsApp status</button>
+            <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
+            ${order.status === "DELIVERED" && reviewSettings.googleEnabled ? `<button type="button" class="desk-button review-wa" data-id="${id}">Request Google review</button>` : ""}
+            ${fraudPhone(order) ? `<button type="button" class="desk-button desk-danger fraud-flag-toggle" data-id="${id}">${fraudFlags.has(fraudPhone(order)) ? "Remove fake-order flag" : "Mark confirmed fake"}</button>` : ""}
+            ${closed ? "" : `<label class="desk-status-control">Change status<select class="order-status" data-id="${id}">
+              ${STATUS_LIST.filter(value => !takeaway || value !== "OUT FOR DELIVERY").map(value =>
+                `<option value="${value}" ${order.status === value ? "selected" : ""}>${takeaway && value === "DELIVERED" ? "COLLECTED" : value}</option>`).join("")}
+            </select></label>`}
+          </div>
+        </details>
+      </div>
+    </details>
+  </article>`;
+}
+
 function renderOrderBoard(reset=false){
   if(reset)visibleOrderLimit=orderPageSize;
   const showAll=activeOrderTab==="ALL";
   $("#allStatusControl").hidden=!showAll;
   const rows=filterOrderBoard(currentOrders,activeOrderTab,$("#allOrderStatus").value,$("#orderDay").value,$("#orderSearch").value,$("#orderSort").value);
-  const labels={ALL:"All Orders",NEW:"New Orders",ACCEPTED:"Accepted Orders",PREPARING:"Preparing",READY:"Ready for Pickup","OUT FOR DELIVERY":"Out for Delivery",DELIVERED:"Completed"};
+  const labels={ALL:"All Orders",NEW:"New Orders",ACCEPTED:"Accepted Orders",PREPARING:"Preparing",READY:"Ready Orders","OUT FOR DELIVERY":"Out for Delivery",DELIVERED:"Completed"};
   $("#boardTitle").textContent=labels[activeOrderTab]||"Orders";
   $("#lastUpdated").textContent=lastOrdersSnapshot?`${Math.min(rows.length,visibleOrderLimit)} of ${rows.length} shown`:"Loading orders…";
   $("#moreOrders").hidden=rows.length<=visibleOrderLimit;
@@ -645,22 +752,8 @@ function renderOrderBoard(reset=false){
   const cards=[...grid.querySelectorAll("[data-order-card]")];
   const existing=new Map(cards.map(card=>[card.dataset.orderCard,card]));
   const template=document.createElement("template");
-  const nextCards=rows.slice(0,visibleOrderLimit).map(o=>{const closed=o.status==="DELIVERED"||o.status==="CANCELLED";const takeaway=o.orderType==="takeaway";const act=nextAction(o.status,takeaway);const dt=formatDate(o.createdAt);const eta=window.BGOrderTracking.estimate(o);const address=o.deliveryAddress||o.address||o.customerLocation?.fullAddress;
-    const distance=takeaway?null:orderDistanceKm(o);
-    const map=takeaway?"":orderMapUrl(o);
-    const route=takeaway?"":`<div class="order-route"><span>${distance===null?"Road distance unavailable":distance.toFixed(1)+" km by road"}</span>${map?`<a class="order-map-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Google Maps</a>`:""}</div>`;
-    const items = Array.isArray(o.items) ? o.items : [];
-    const itemsLabel = items.map(item => `${item.qty || item.quantity || 1} × ${item.name || item.itemName || "Item"}`).join(", ");
-    const orderLabel = window.BGOrderReference(o.orderId);
-    const amount = Number(o.total || 0).toLocaleString("en-IN");
-    const summary = `<summary class="operations-order-summary">
-      <span><b>#${esc(orderLabel)}</b><small>${takeaway ? "Takeaway" : "Delivery"}</small></span>
-      <span class="operations-items">${esc(itemsLabel || "—")}</span>
-      <span>₹${esc(amount)}</span><span>${esc(operationsTime(o.createdAt))}</span>
-      <span><b class="status-badge ${statusKey(o.status)}">${esc(takeaway && o.status === "DELIVERED" ? "COLLECTED" : o.status || "NEW")}</b></span>
-      <span>${eta ? esc(window.BGOrderTracking.formatTime(eta)) : "—"}</span><span class="operations-expand">View</span>
-    </summary>`;
-    const markup=`<article class="order-card ${o.status==="NEW"?"new":""}" data-order-card="${esc(o.orderId)}"><details class="operations-order">${summary}<div class="operations-order-content"><div class="order-card-head"><div><div class="order-id">#${esc(window.BGOrderReference(o.orderId))}</div><div class="order-time">${esc(dt)}</div><small class="order-fulfilment">${takeaway?"Takeaway":"Delivery"}</small>${takeaway&&o.pickupAt?`<div class="order-time"><strong>Pickup · ${esc(window.BGPickup.pickupLabel(o.pickupAt,true))}</strong></div>`:""}${eta?`<div class="order-time"><strong>${eta<Date.now()?"Overdue":"Estimated"} · ${esc(window.BGOrderTracking.formatTime(eta))}</strong></div>`:""}</div><span class="status-badge ${statusKey(o.status)}">${esc(takeaway&&o.status==="DELIVERED"?"COLLECTED":o.status||"NEW")}</span></div><div class="order-customer"><b>${esc(o.name||"Customer")}</b><small>📞 ${esc(o.phone||"—")}</small>${/^\d{10}$/.test(o.alternatePhone || "")?`<small>Backup contact · <a href="tel:+91${o.alternatePhone}">+91 ${o.alternatePhone}</a></small>`:""}${address?`<small class="order-address-text">${esc(address)}</small>`:""}${route}</div><div class="order-items">${orderItemsHtml(o)}</div>${posReceiptSummary(o)}${correctionControls(o)}${o.orderInstructions?`<div class="order-instructions-note"><b>📝 Customer Instructions</b><p>${esc(o.orderInstructions)}</p></div>`:""}<div class="order-meta"><span>Total</span><span class="order-total">₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>${o.couponCode?'<div class="order-meta"><span>Coupon '+esc(o.couponCode)+'</span><span>−₹'+Number(o.couponDiscount).toLocaleString("en-IN")+'</span></div>':""}${Number(o.minOrder)>0?`<div class="order-meta"><span>${o.status==="NEW"?"Submitted minimum · checked on acceptance":"Delivery minimum"}</span><span>₹${Number(o.minOrder).toLocaleString("en-IN")}</span></div>`:""}<div class="order-actions">${phoneReviewControls(o)}${o.status==="NEW"&&phoneReviewReason(o)?`<strong>Confirm by phone · ${esc(phoneReviewReason(o))}</strong><a class="order-main-btn" href="tel:+91${fraudPhone(o)}">Call customer</a>`:""}${act?`<button class="order-main-btn ${act[2]} advance-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" data-next="${esc(act[0])}">${act[1]}</button>`:""}${window.BGOrderTracking.isActive(o.status)&&!(takeaway&&o.status==="READY")?`<button type="button" class="order-more edit-order-eta" data-id="${esc(o.orderDocId||o.orderId)}">Update ETA</button>`:""}${o.status==="NEW"?`<button class="order-cancel-btn cancel-master-order" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}">✖ Cancel Order</button>`:""}<button type="button" class="order-more details-toggle master-disclosure" data-id="${esc(o.orderId)}" aria-controls="details-${esc(o.orderId)}" aria-expanded="false"><span>Details</span><span class="master-disclosure-icon" aria-hidden="true"></span></button></div><div class="order-details" id="details-${esc(o.orderId)}"><p><b>Order details</b></p>${renderOrderActivity(o)}<button type="button" class="wa-mini kitchen-ticket" data-id="${esc(o.orderDocId||o.orderId)}">Print KOT</button>${fraudPhone(o)?`<button type="button" class="wa-mini fraud-flag-toggle" data-id="${esc(o.orderDocId||o.orderId)}">${fraudFlags.has(fraudPhone(o))?"Remove fake-order flag":"Mark confirmed fake"}</button>`:""}<select class="order-status-select order-status" data-id="${esc(o.orderDocId||o.orderId)}" data-order-id="${esc(o.orderId)}" ${closed?"disabled":""}>${STATUS_LIST.filter(s=>!takeaway||s!=="OUT FOR DELIVERY").map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${takeaway&&s==="DELIVERED"?"COLLECTED":s}</option>`).join("")}</select><button class="wa-mini status-wa" data-id="${esc(o.orderDocId||o.orderId)}" data-phone="${esc(o.phone||"")}">💬 Send WhatsApp Status</button><button class="wa-mini order-share-wa" data-id="${esc(o.orderDocId||o.orderId)}">📲 Share Order on WhatsApp</button>${o.status==="DELIVERED"&&reviewSettings.googleEnabled?`<button class="wa-mini review-wa" data-id="${esc(o.orderDocId||o.orderId)}">⭐ Request Google Review on WhatsApp</button>`:""}</div></div></details></article>`;
+  const nextCards=rows.slice(0,visibleOrderLimit).map(o=>{
+    const markup = orderCardHtml(o);
     const card=existing.get(String(o.orderId));
     if(card&&orderCardMarkup.get(card)===markup)return card;
     template.innerHTML=markup;
@@ -668,16 +761,14 @@ function renderOrderBoard(reset=false){
     orderCardMarkup.set(next,markup);
     if(card){
       next.querySelector(".operations-order").open=card.querySelector(".operations-order").open;
-      if(card.querySelector(".details-toggle").getAttribute("aria-expanded")==="true"){
-        next.querySelector(".details-toggle").setAttribute("aria-expanded","true");
-        next.querySelector(".order-details").classList.add("open");
+      for (const disclosure of next.querySelectorAll("[data-desk-disclosure]")) {
+        disclosure.open = Boolean(card.querySelector(`[data-desk-disclosure="${disclosure.dataset.deskDisclosure}"]`)?.open);
       }
       card.replaceWith(next);
     }
     return next;
   });
   syncOrderBoardChildren(grid, nextCards);
-  window.renderOrderDetails?.();
   document.querySelectorAll("#ordersGrid .order-phone-review").forEach(button => button.onclick = () => startPhoneReview(button.dataset.order, button));
   grid.querySelectorAll("[data-correction-order]").forEach(button=>button.onclick=()=>resolveOrderCorrection(button));
   document.querySelectorAll(".fraud-flag-toggle").forEach(button => button.onclick = () => toggleFraudFlag(button.dataset.id));
@@ -685,12 +776,6 @@ function renderOrderBoard(reset=false){
   grid.querySelectorAll(".edit-order-eta").forEach(button=>button.onclick=()=>editOrderEta(button.dataset.id));
   document.querySelectorAll(".advance-order").forEach(b=>b.onclick=()=>updateStatus(b.dataset.id,b.dataset.next));
   document.querySelectorAll(".cancel-master-order").forEach(b=>b.onclick=()=>cancelMasterOrder(b.dataset.id,b.dataset.orderId));
-  grid.querySelectorAll(".details-toggle").forEach(button=>button.onclick=()=>{
-    const details=document.getElementById(button.getAttribute("aria-controls"));
-    const open=details.classList.toggle("open");
-    button.setAttribute("aria-expanded",String(open));
-    if(open)window.renderOrderDetails?.();
-  });
   document.querySelectorAll(".order-status").forEach(el=>el.onchange=()=>updateStatus(el.dataset.id,el.value));
   document.querySelectorAll(".status-wa").forEach(el=>el.onclick=()=>sendStatusWhatsApp(el.dataset.id,el.dataset.phone));document.querySelectorAll(".order-share-wa").forEach(el=>el.onclick=()=>shareOrderWhatsApp(el.dataset.id));document.querySelectorAll(".review-wa").forEach(el=>el.onclick=()=>sendOrderReviewWhatsApp(el.dataset.id));
 }
@@ -931,16 +1016,26 @@ function chooseEstimatedDeliveryMinutes(order={}){
   });
 }
 function renderOrderActivity(order){
-  const entries=[
-    ...(Array.isArray(order.statusHistory)?order.statusHistory:[]),
-    ...(Array.isArray(order.etaHistory)?order.etaHistory:[])
-  ].sort((a,b)=>b.at-a.at);
+  const tracking = window.BGOrderTracking;
+  const statusHistory = Array.isArray(order.statusHistory) ? order.statusHistory.filter(Boolean) : [];
+  const recorded = new Set(statusHistory.map(event => event.status));
+  const milestones = [
+    ["NEW", order.createdAt], ["ACCEPTED", order.acceptedAt],
+    ["OUT FOR DELIVERY", order.outForDeliveryAt], [order.status, order.cancelledAt || order.updatedAt]
+  ];
+  for (const [status, at] of milestones) {
+    if (!status || recorded.has(status) || !tracking.toMillis(at)) continue;
+    statusHistory.push({status, at});
+    recorded.add(status);
+  }
+  const entries = [...statusHistory, ...(Array.isArray(order.etaHistory) ? order.etaHistory.filter(Boolean) : [])]
+    .sort((a, b) => tracking.toMillis(b.at) - tracking.toMillis(a.at));
   if(!entries.length)return "";
   const format=window.BGOrderTracking.formatTime;
-  return `<details><summary>Order activity</summary><ul>${entries.map(event=>{
+  return `<details class="desk-order-extras" data-desk-disclosure="activity"><summary>Order activity</summary><ul>${entries.map(event=>{
     const label=event.reason?"ETA changed to "+format(event.etaAt)+" · "+event.reason
       :order.orderType==="takeaway"&&event.status==="DELIVERED"?"COLLECTED":event.status;
-    return `<li><strong>${esc(label)}</strong> · ${esc(format(event.at))}${event.by?` · ${esc(event.by===auth.currentUser?.uid?"You":event.by)}`:""}</li>`;
+    return `<li><strong>${esc(label)}</strong> · ${esc(format(event.at))}${event.by?` · ${esc(event.by===auth?.currentUser?.uid?"You":event.by)}`:""}</li>`;
   }).join("")}</ul></details>`;
 }
 function requestOrderEta(order){
@@ -1084,7 +1179,7 @@ Thank you — Bake & Grill.`;
   window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`,"_blank");
 }
 
-function sendStatusWhatsApp(id,phone){const status=document.querySelector(`.order-status[data-id="${CSS.escape(id)}"]`)?.value||"UPDATED";const msg=`📦 *BAKE & GRILL ORDER UPDATE*\n\n🆔 Order ID: ${id}\n📌 Status: *${status}*\n\nThank you for ordering from Bake & Grill.`;window.open(`https://wa.me/${String(phone).replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`,"_blank")}
+function sendStatusWhatsApp(id,phone){const status=document.querySelector(`.order-status[data-id="${CSS.escape(id)}"]`)?.value||currentOrders.find(order => (order.orderDocId || order.orderId) === id)?.status||"UPDATED";const msg=`📦 *BAKE & GRILL ORDER UPDATE*\n\n🆔 Order ID: ${id}\n📌 Status: *${status}*\n\nThank you for ordering from Bake & Grill.`;window.open(`https://wa.me/${String(phone).replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`,"_blank")}
 function openReviewSettings(){
   if(!firebaseReady){alert("Firebase is not configured.");return;}
   document.getElementById("reviewGoogleEnabled").checked=reviewSettings.googleEnabled!==false;
