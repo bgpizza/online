@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="master-dashboard.css?v=1">
 <link rel="stylesheet" href="master-order-desk.css?v=1">
 <link rel="stylesheet" href="master-customers.css?v=1">
+<link rel="stylesheet" href="master-promotion-workspace.css?v=1">
 </head>
 <body class="master-site">
 <div id="loginGate" class="login-gate">
@@ -161,54 +162,20 @@
       </div>
     </details>
   </section>
-  <section id="viewPromotions" class="master-view">
-    <header class="workspace-heading"><div><h1>Promotions</h1><p>Coupons, offer alerts and homepage banners.</p></div></header>
-    <details id="masterPromotions" class="master-note master-settings-card bg-promotions" hidden>
-      <summary class="master-disclosure">
-        <span class="shop-hours-heading"><strong>Storefront promotions</strong><small>Coupons, offer images and homepage slider</small></span>
-        <span class="master-disclosure-icon" aria-hidden="true"></span>
-      </summary>
-      <div class="master-settings-body">
-        <section class="promotion-install-summary" aria-labelledby="appInstallTitle">
-          <h3 id="appInstallTitle">Customer web app installs</h3>
-          <div class="promo-actions"><output id="appInstallCount" aria-live="polite">Open to load install count</output><button type="button" id="refreshAppInstalls">Refresh</button></div>
-          <small>Recorded browser installations and standalone launches since tracking started.</small>
-        </section>
-        <details id="masterCustomerPush">
-          <summary>Customer push notifications</summary>
-          <p>Shows mobile numbers with at least one device last reported as enabled. Browser settings changed while the site is closed may not be reflected yet.</p>
-          <output id="masterCustomerPushStatus" role="status" aria-live="polite"></output>
-          <ul id="masterCustomerPushList"></ul>
-        </details>
-        <details id="masterOfferPush">
-          <summary>Schedule offer push</summary>
-          <form>
-            <label>Title<input name="pushTitle" maxlength="60" required></label>
-            <label>Message<input name="pushBody" maxlength="150" required></label>
-            <label>Send at (IST)<input name="sendAt" type="datetime-local" required></label>
-            <button type="submit">Schedule offer</button>
-            <output role="status" aria-live="polite"></output>
-          </form>
-          <ul aria-label="Recent scheduled offers"></ul>
-        </details>
-        <form id="masterHeroForm">
-          <h3>Homepage slider</h3>
-          <p>Replace, add, or reorder banners. For the best fit, use a wide 1440 × 540 image.</p>
-          <label>Slide<select name="heroSlot" required disabled></select></label>
-          <div class="promo-actions" role="group" aria-label="Slide position">
-            <button type="button" id="masterHeroEarlier" disabled>Move earlier ↑</button>
-            <button type="button" id="masterHeroLater" disabled>Move later ↓</button>
-          </div>
-          <label>Image description<input name="heroTitle" maxlength="120" required></label>
-          <label>Banner image<input name="heroImage" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-          <div class="promo-actions">
-            <button type="submit" disabled>Publish slide</button>
-            <output role="status" aria-live="polite">Loading slides…</output>
-          </div>
-        </form>
-        <div class="promo-grid">
-          <form id="masterCouponForm">
-            <h3>Coupons</h3>
+  <section id="viewPromotions" class="master-view" aria-labelledby="promotionTitle">
+    <header class="overview-header"><div><h1 id="promotionTitle">Promotions</h1><p>Manage coupons, storefront images and offer notifications.</p></div></header>
+    <p id="masterPromotionStatus" role="status"></p>
+    <div id="masterPromotions" class="bg-promotions" hidden>
+      <nav class="promotion-nav" aria-label="Promotion tools">
+        <button type="button" data-promotion="coupons" aria-controls="promotionCoupons" aria-pressed="true">Coupons</button>
+        <button type="button" data-promotion="images" aria-controls="promotionImages" aria-pressed="false">Storefront images</button>
+        <button type="button" data-promotion="notifications" aria-controls="promotionNotifications" aria-pressed="false">Offer notifications</button>
+        <button type="button" data-promotion="audience" aria-controls="promotionAudience" aria-pressed="false">App &amp; audience</button>
+      </nav>
+      <div id="promotionCoupons" class="promotion-layout promotion-coupon-layout" data-promotion-panel="coupons">
+        <section class="promotion-card"><h2>Saved coupons</h2><ul id="masterCouponList" aria-label="Saved coupons"></ul><p id="masterCouponEmpty" hidden>No saved coupons yet.</p></section>
+        <form id="masterCouponForm">
+            <h2>Coupon editor</h2>
             <label>Coupon code<input name="code" required maxlength="32" autocomplete="off" autocapitalize="characters"></label>
             <div class="promo-actions">
               <button id="masterCouponGenerate" type="button">Generate code</button>
@@ -245,9 +212,26 @@
             <label class="coupon-enabled"><input name="enabled" type="checkbox" checked> Active</label>
             <button id="masterCouponSave" type="submit">Create coupon</button>
             <p class="promotion-coupon-note">Assigned counts use the selected mobile numbers. Public sharing is untracked. Usage counts unique customers with non-cancelled orders.</p>
-            <ul id="masterCouponList" aria-label="Saved coupons"></ul>
           </form>
-          <form id="masterMediaForm">
+      </div>
+      <div id="promotionImages" class="promotion-layout" data-promotion-panel="images" hidden>
+        <form id="masterHeroForm">
+          <h3>Homepage slider</h3>
+          <p>Replace, add, or reorder banners. For the best fit, use a wide 1440 × 540 image.</p>
+          <label>Slide<select name="heroSlot" required disabled></select></label>
+          <div class="promo-actions" role="group" aria-label="Slide position">
+            <button type="button" id="masterHeroEarlier" disabled>Move earlier ↑</button>
+            <button type="button" id="masterHeroLater" disabled>Move later ↓</button>
+          </div>
+          <img id="masterHeroPreview" alt="Selected homepage slide" hidden>
+          <label>Image description<input name="heroTitle" maxlength="120" required></label>
+          <label>Banner image<input name="heroImage" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+          <div class="promo-actions">
+            <button type="submit" disabled>Publish slide</button>
+            <output role="status" aria-live="polite">Loading slides…</output>
+          </div>
+        </form>
+        <form id="masterMediaForm">
             <h3>Storefront images</h3>
             <label>Placement<select name="slot"><option value="header">Homepage header</option><option value="offer">Offer card</option><option value="coupon">Coupon card</option></select></label>
             <label>Image title<input name="title" maxlength="80"></label>
@@ -259,10 +243,35 @@
               <button id="masterDeleteMedia" class="promotion-delete" type="button" hidden>Delete image</button>
             </div>
           </form>
-        </div>
-        <p id="masterPromotionStatus" role="status"></p>
+
       </div>
-    </details>
+      <div id="promotionNotifications" data-promotion-panel="notifications" hidden>
+        <section id="masterOfferPush">
+          <h2>Schedule an offer notification</h2>
+          <form>
+            <label>Title<input name="pushTitle" maxlength="60" required></label>
+            <label>Message<input name="pushBody" maxlength="150" required></label>
+            <label>Send at (IST)<input name="sendAt" type="datetime-local" required></label>
+            <button type="submit">Schedule offer</button>
+            <output role="status" aria-live="polite"></output>
+          </form>
+          <ul aria-label="Recent scheduled offers"></ul>
+        </section>
+      </div>
+      <div id="promotionAudience" class="promotion-layout" data-promotion-panel="audience" hidden>
+        <section class="promotion-install-summary" aria-labelledby="appInstallTitle">
+          <h3 id="appInstallTitle">Customer web app installs</h3>
+          <div class="promo-actions"><output id="appInstallCount" aria-live="polite">Open to load install count</output><button type="button" id="refreshAppInstalls">Refresh</button></div>
+          <small>Recorded browser installations and standalone launches since tracking started.</small>
+        </section>
+        <details id="masterCustomerPush">
+          <summary>Customer push notifications</summary>
+          <p>Shows mobile numbers with at least one device last reported as enabled. Browser settings changed while the site is closed may not be reflected yet.</p>
+          <output id="masterCustomerPushStatus" role="status" aria-live="polite"></output>
+          <ul id="masterCustomerPushList"></ul>
+        </details>
+      </div>
+    </div>
   </section>
   <section id="viewSettings" class="master-view">
     <header class="workspace-heading"><div><h1>Settings</h1><p>Kitchen capacity, delivery limits, opening hours and printer.</p></div></header>
@@ -551,7 +560,7 @@
 <script src="master-push.js?v=20261120-unified-push-worker-v1"></script>
 <script src="master-ui.js?v=20261130-overview"></script>
 <script src="master-enhancements.js?v=20261130-order-desk"></script>
-<script src="master-promotions.js?v=20261127-offer-push"></script>
+<script src="master-promotions.js?v=20261130-workspace"></script>
 <script src="master-pwa.js?v=20261120-unified-pwa-worker-v1"></script>
 <script src="master-analytics.js?v=20261128-audit-fixes"></script>
 <script src="master-insights.js?v=20261130-directory"></script>

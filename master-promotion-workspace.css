@@ -1,0 +1,95 @@
+#viewPromotions {
+  --promotion-ink: #173f2b;
+  --promotion-line: #d9e5dc;
+  --promotion-tint: #eef5ef;
+}
+#viewPromotions #masterPromotionStatus:not(:empty) {
+  padding: .65rem .85rem;
+  border: 1px solid var(--promotion-line);
+  border-radius: .65rem;
+  background: var(--promotion-tint);
+  color: var(--promotion-ink);
+}
+.promotion-nav {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: .55rem;
+  margin: 1rem 0;
+  padding: .4rem;
+  border: 1px solid var(--promotion-line);
+  border-radius: .85rem;
+  background: #fff;
+}
+#viewPromotions .promotion-nav button {
+  background: var(--promotion-tint);
+  border-color: transparent;
+}
+#viewPromotions .promotion-nav button[aria-pressed="true"] {
+  background: var(--promotion-ink);
+  color: #fff;
+}
+.promotion-layout {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.promotion-coupon-layout { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+#viewPromotions :is(.promotion-card, .bg-promotions form, #masterCustomerPush, #masterOfferPush, .promotion-install-summary) {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(.8rem,2vw,1.25rem);
+  background: #fff;
+  color: var(--promotion-ink);
+  border: 1px solid var(--promotion-line);
+  border-radius: .85rem;
+}
+#viewPromotions #masterOfferPush form { padding: 0; border: 0; }
+#viewPromotions :is(h2,h3) { margin: 0 0 .65rem; color: var(--promotion-ink); }
+#viewPromotions :is(form p,#masterCustomerPush p) { margin: 0 0 .35rem; color: #4d6055; }
+#viewPromotions .bg-promotions :is(input:not([type=checkbox]),select,textarea,button,fieldset) { border-color: #b9cbbd; }
+#viewPromotions .bg-promotions button { min-height: 44px; color: var(--promotion-ink); }
+#viewPromotions .bg-promotions button[type=submit] {
+  justify-self: start;
+  background: var(--promotion-ink);
+  border-color: var(--promotion-ink);
+  color: #fff;
+}
+#viewPromotions .bg-promotions button.promotion-delete { color: #972c20; border-color: #dba8a2; }
+#viewPromotions :is(button,input,select,textarea,summary):focus-visible {
+  outline: 2px solid #a77817;
+  outline-offset: 2px;
+}
+#viewPromotions #masterCouponList { gap: .65rem; }
+#viewPromotions #masterCouponList li { padding: .8rem; border-color: var(--promotion-line); overflow-wrap: anywhere; }
+#viewPromotions .promotion-coupon-metrics div { background: var(--promotion-tint); border-color: var(--promotion-line); }
+#viewPromotions .promotion-coupon-metrics :is(dd,dt) { color: var(--promotion-ink); }
+#viewPromotions #masterHeroPreview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 3;
+  object-fit: contain;
+  background: var(--promotion-tint);
+  border: 1px solid var(--promotion-line);
+  border-radius: .6rem;
+}
+#viewPromotions #masterCustomerPush summary { cursor: pointer; font-weight: 750; }
+#viewPromotions #masterCustomerPush p { margin-top: .7rem; }
+#viewPromotions :is(#masterCustomerPushList,#masterOfferPush ul) {
+  list-style: none;
+  padding: 0;
+  margin: .65rem 0 0;
+  display: grid;
+  gap: .45rem;
+}
+#viewPromotions :is(#masterCustomerPushList,#masterOfferPush ul) li {
+  padding: .65rem;
+  border: 1px solid var(--promotion-line);
+  border-radius: .55rem;
+  background: var(--promotion-tint);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .promotion-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .promotion-layout,.promotion-coupon-layout { grid-template-columns: minmax(0,1fr); }
+}
