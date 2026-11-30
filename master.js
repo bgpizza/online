@@ -18,6 +18,15 @@ function allMenuAdminItems(){
   Object.entries(live).forEach(([id,item])=>{if(!ids.has(String(id))&&item&&item.name&&item.category)rows.push({...item,id:String(id)});});
   return rows.map(item=>window.applyPizzaImageOverride?.(item,live[item.id]) ?? item);
 }
+function masterPosOrderLimit(id){
+  const entry = stock[id];
+  if (Number.isSafeInteger(entry?.posOrderLimit)) return entry.posOrderLimit;
+  if (entry?.posOnlyOne === true) return 1;
+  return ["Q6", "Q7"].includes(String(id)) ? 0 : Infinity;
+}
+function masterItemAvailable(id){
+  return stock[id]?.active !== false && masterPosOrderLimit(id) > 0;
+}
 function renderStock(){
   if(!window.MENU_ITEMS || !Array.isArray(MENU_ITEMS)) return;
   const q=$("#search").value.toLowerCase().trim(), f=$("#filter").value;

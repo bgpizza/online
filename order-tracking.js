@@ -12,9 +12,18 @@
     const time = toMillis(value);
     return time ? timeFormat.format(time) + ' IST' : '';
   };
+  function activeRevision(order) {
+    const revision = order.eta;
+    if (!toMillis(revision?.at)) return null;
+    if (order.status === 'OUT FOR DELIVERY') {
+      const dispatchedAt = toMillis(order.outForDeliveryAt);
+      if (dispatchedAt && toMillis(revision.updatedAt) <= dispatchedAt) return null;
+    }
+    return revision;
+  }
   function estimate(order) {
     if (!isActive(order.status) || (order.orderType === 'takeaway' && order.status === 'READY')) return 0;
-    const revised = toMillis(order.eta?.at);
+    const revised = toMillis(activeRevision(order)?.at);
     if (revised) return revised;
     if (order.orderType === 'takeaway' && toMillis(order.pickupAt)) return toMillis(order.pickupAt);
     const dispatch = order.status === 'OUT FOR DELIVERY';
@@ -39,9 +48,10 @@
     const time = root.document.createElement('span');
     time.textContent = formatTime(at);
     card.append(title, time);
-    if (order.eta?.reason) {
+    const revision = activeRevision(order);
+    if (revision?.reason) {
       const reason = root.document.createElement('small');
-      reason.textContent = 'Time updated · ' + order.eta.reason;
+      reason.textContent = 'Time updated · ' + revision.reason;
       card.append(reason);
     }
     container.append(card);

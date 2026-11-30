@@ -142,7 +142,7 @@
     for (const button of queue) {
       const {overviewStatus, overviewView} = button.dataset;
       const count = overviewView === 'inventory'
-        ? (masterStockLoaded ? allMenuAdminItems().filter(item => stock[item.id]?.active === false).length : null)
+        ? (masterStockLoaded ? allMenuAdminItems().filter(item => !masterItemAvailable(item.id)).length : null)
         : (ordersAvailable ? overviewStatus ? counts.get(overviewStatus) || 0 : corrections : null);
       button.querySelector('strong').textContent = count === null ? '—' : number.format(count);
       button.classList.toggle('has-work', count > 0);

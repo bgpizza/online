@@ -40,9 +40,10 @@
   let inventoryStatusFilter='all';
   let menuStatusFilter='all';
   function inventoryState(item){
-    const {active,qty}=itemState(item.id);
-    if(active===false)return 'out';
-    return qty!==''&&qty!=null&&Number(qty)<=5?'low':'in';
+    if(!masterItemAvailable(item.id))return 'out';
+    const posLimit = masterPosOrderLimit(item.id);
+    const {qty} = itemState(item.id);
+    return posLimit <= 5 || (qty !== '' && qty != null && Number(qty) <= 5) ? 'low' : 'in';
   }
   function renderInventoryCards(){
     const root=$('#inventoryCards'), category=$('#inventoryCategory');
@@ -80,8 +81,8 @@
     }).join('')||'<p class="inventory-empty">No items match these filters.</p>';
   }
   function inventoryRow(item){
-    const status=inventoryState(item), {qty}=itemState(item.id), label={in:'In stock',out:'Out of stock',low:'Low stock'}[status];
-    return `<article class="inv-item"><img class="inv-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/logo.png'"><div class="inv-info"><b>${esc(item.name)}</b><small>#${esc(item.id)} <span class="inv-status inv-${status}">${label}</span>${qty!==''&&qty!=null?` · Qty ${esc(qty)}`:''}</small></div><button class="inv-edit" type="button" data-inv-edit="${esc(item.id)}" aria-label="Edit stock for ${esc(item.name)}">Edit</button><label class="switch"><input type="checkbox" aria-label="Available to order: ${esc(item.name)}" ${status!=='out'?'checked':''} ${pendingInventory.has(item.id)?'disabled':''} data-stock-id="${esc(item.id)}"><i></i></label></article>`;
+    const status=inventoryState(item), {qty,active}=itemState(item.id), label={in:'In stock',out:'Out of stock',low:'Low stock'}[status];
+    return `<article class="inv-item"><img class="inv-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/logo.png'"><div class="inv-info"><b>${esc(item.name)}</b><small>#${esc(item.id)} <span class="inv-status inv-${status}">${label}</span>${qty!==''&&qty!=null?` · Qty ${esc(qty)}`:''}</small></div><button class="inv-edit" type="button" data-inv-edit="${esc(item.id)}" aria-label="Edit stock for ${esc(item.name)}">Edit</button><label class="switch"><input type="checkbox" aria-label="Enable for ordering: ${esc(item.name)}" ${active!==false?'checked':''} ${pendingInventory.has(item.id)?'disabled':''} data-stock-id="${esc(item.id)}"><i></i></label></article>`;
   }
   function setInventoryStatus(status){
     inventoryStatusFilter=status;
@@ -127,7 +128,7 @@
         if(typeof db==='undefined'||!db)throw new Error('Firebase unavailable');
         await db.collection('stock').doc(id).set({active},{merge:true});
         stock[id]={...itemState(id),active};
-        feedback.textContent=active?'Item is now available to order.':'Item marked out of stock.';
+        feedback.textContent=!active?'Item marked out of stock.':masterItemAvailable(id)?'Item is now available to order.':'Item enabled. POS stock is still unavailable.';
         renderStock();
         renderMenuCards();
       }catch(error){
@@ -151,7 +152,7 @@
     return Object.entries(bySize||{}).filter(([,amount])=>amount==='Ask'||(Number.isFinite(Number(amount))&&Number(amount)>0));
   }
   function menuCard(item){
-    const state=itemState(item.id), available=state.active!==false, variants=menuVariants(item);
+    const state=itemState(item.id), available=masterItemAvailable(item.id), variants=menuVariants(item);
     const prices=variants.map(([,amount])=>Number(amount)).filter(amount=>Number.isFinite(amount)&&amount>0);
     const base=Number(item.price);
     const price=prices.length?(variants.length>1?'From ':'')+menuMoney(Math.min(...prices))
@@ -176,13 +177,13 @@
     categoryField.innerHTML='<option value="">All categories</option>'+categories.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
     if(categories.includes(previous))categoryField.value=previous;
     const selected=categoryField.value, q=($('#masterMenuSearch')?.value||'').trim().toLowerCase();
-    const inStock=all.filter(item=>itemState(item.id).active!==false).length;
+    const inStock=all.filter(item=>masterItemAvailable(item.id)).length;
     $('#menuAllCount').textContent=all.length;
     $('#menuInCount').textContent=inStock;
     $('#menuOutCount').textContent=all.length-inStock;
     $('#menuPhotoCount').textContent=all.filter(item=>!hasMenuImage(item)).length;
     const filtered=all.filter(item=>{
-      const available=itemState(item.id).active!==false;
+      const available=masterItemAvailable(item.id);
       const statusOk=menuStatusFilter==='all'||(menuStatusFilter==='in'&&available)||(menuStatusFilter==='out'&&!available)||(menuStatusFilter==='needs'&&!hasMenuImage(item));
       return (!selected||categoryOf(item)===selected)&&statusOk&&
         (!q||[item.name,item.id,item.description].some(value=>String(value??'').toLowerCase().includes(q)));
@@ -191,7 +192,8 @@
     root.innerHTML=categories.map(category=>{
       const visible=filtered.filter(item=>categoryOf(item)===category); if(!visible.length)return '';
       const group=all.filter(item=>categoryOf(item)===category);
-      const count=group.filter(item=>itemState(item.id).active!==false).length;
+      const count=group.filter(item=>masterItemAvailable(item.id)).length;
+      const enabled=group.filter(item=>itemState(item.id).active!==false).length;
       const collapsed=closedMenuGroups.has(category);
       return `<section class="catalogue-group">
         <header class="catalogue-group-head">
@@ -199,7 +201,7 @@
             <span><strong>${esc(category)}</strong><small>${count} of ${group.length} in stock</small></span>
             <span class="master-disclosure-icon" aria-hidden="true"></span>
           </button>
-          <label class="catalogue-bulk-label"><input type="checkbox" data-catalogue-stock="${esc(category)}" ${count===group.length?'checked':''} ${count>0&&count<group.length?'data-mixed':''} ${savingMenuGroups.has(category)?'disabled':''}> All available</label>
+          <label class="catalogue-bulk-label"><input type="checkbox" data-catalogue-stock="${esc(category)}" ${enabled===group.length?'checked':''} ${enabled>0&&enabled<group.length?'data-mixed':''} ${savingMenuGroups.has(category)?'disabled':''}> Enable category</label>
         </header>
         <div class="catalogue-items" ${collapsed?'hidden':''}>${visible.map(menuCard).join('')}</div>
       </section>`;
