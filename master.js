@@ -587,8 +587,8 @@ function renderOrders(snapshot){
   }
   renderKitchenLoad();
   renderOrderTabs();
-  renderCorrectionQueue();
-  renderOrderBoard();
+  if ($("#viewCorrections").classList.contains("active-view")) renderCorrectionQueue();
+  refreshVisibleOrderBoard();
   scheduleOrderDashboard();
 }
 let orderDashboardTimer;
@@ -738,6 +738,10 @@ function orderCardHtml(order) {
   </article>`;
 }
 
+function refreshVisibleOrderBoard(){
+  if ($("#viewOrders").classList.contains("active-view")) renderOrderBoard();
+}
+
 function renderOrderBoard(reset=false){
   if(reset)visibleOrderLimit=orderPageSize;
   const showAll=activeOrderTab==="ALL";
@@ -745,9 +749,13 @@ function renderOrderBoard(reset=false){
   const rows=filterOrderBoard(currentOrders,activeOrderTab,$("#allOrderStatus").value,$("#orderDay").value,$("#orderSearch").value,$("#orderSort").value);
   const labels={ALL:"All Orders",NEW:"New Orders",ACCEPTED:"Accepted Orders",PREPARING:"Preparing",READY:"Ready Orders","OUT FOR DELIVERY":"Out for Delivery",DELIVERED:"Completed"};
   $("#boardTitle").textContent=labels[activeOrderTab]||"Orders";
-  $("#lastUpdated").textContent=lastOrdersSnapshot?`${Math.min(rows.length,visibleOrderLimit)} of ${rows.length} shown`:"Loading orders…";
+  $("#lastUpdated").textContent=masterOrderLoadFailed?"Order data could not load":lastOrdersSnapshot?`${Math.min(rows.length,visibleOrderLimit)} of ${rows.length} shown`:"Loading orders…";
   $("#moreOrders").hidden=rows.length<=visibleOrderLimit;
   const grid=$("#ordersGrid");
+  if(masterOrderLoadFailed && !lastOrdersSnapshot){
+    grid.innerHTML='<div class="empty-orders"><b>Could not load orders</b><span>Check Firebase connection and rules.</span></div>';
+    return;
+  }
   if(!rows.length){grid.innerHTML='<div class="empty-orders"><b>No matching orders</b><span>Try a different date, status or search.</span></div>';return;}
   const cards=[...grid.querySelectorAll("[data-order-card]")];
   const existing=new Map(cards.map(card=>[card.dataset.orderCard,card]));
@@ -1303,18 +1311,18 @@ function startRealtime(){
     $("#maxRoadKm").value=[1,3,5,8].includes(settings.maxRoadKm)?settings.maxRoadKm:8;
     renderKitchenLoad();
   },e=>console.error(e));
-  unsubscribeReviews=db.collection("settings").doc("reviews").onSnapshot(d=>{const v=d.exists?d.data():{};const configuredUrl=String(v.googleReviewUrl||"").trim();reviewSettings={googleEnabled:v.googleEnabled!==false,feedbackEnabled:v.feedbackEnabled!==false,googleReviewUrl:configuredUrl&&configuredUrl!==LEGACY_GOOGLE_REVIEW_URL?configuredUrl:GOOGLE_REVIEW_URL,whatsappMessage:String(v.whatsappMessage||DEFAULT_REVIEW_WHATSAPP_MESSAGE)};db.collection("orders").get().then(renderOrders).catch(()=>{});},e=>console.error("Review settings listener:",e));
+  unsubscribeReviews=db.collection("settings").doc("reviews").onSnapshot(d=>{const v=d.exists?d.data():{};const configuredUrl=String(v.googleReviewUrl||"").trim();reviewSettings={googleEnabled:v.googleEnabled!==false,feedbackEnabled:v.feedbackEnabled!==false,googleReviewUrl:configuredUrl&&configuredUrl!==LEGACY_GOOGLE_REVIEW_URL?configuredUrl:GOOGLE_REVIEW_URL,whatsappMessage:String(v.whatsappMessage||DEFAULT_REVIEW_WHATSAPP_MESSAGE)};refreshVisibleOrderBoard();},e=>console.error("Review settings listener:",e));
   unsubscribeFraudFlags?.();
   unsubscribeFraudFlags = db.collection("orderFraudFlags").onSnapshot(snapshot => {
     fraudFlags = new Map();
     snapshot.forEach(doc => fraudFlags.set(doc.id, doc.data()));
-    if (lastOrdersSnapshot) renderOrders(lastOrdersSnapshot);
+    if (lastOrdersSnapshot) refreshVisibleOrderBoard();
   }, error => console.error("Fraud flags listener:", error));
   const checkCorrections=watchOrderCorrections(playCorrectionChime);
   unsubscribeOrders=db.collection("orders").onSnapshot(snapshot=>{
     checkCorrections(snapshot);
     renderOrders(snapshot);
-  },e=>{console.error(e);masterOrderLoadFailed=true;window.renderMasterDashboard?.();$("#ordersGrid").innerHTML='<div class="empty-orders"><b>Could not load orders</b><span>Check Firebase connection and rules.</span></div>'});
+  },e=>{console.error(e);masterOrderLoadFailed=true;window.renderMasterDashboard?.();window.renderCustomerInsights?.();refreshVisibleOrderBoard()});
   renderMenuEditor();
 }
 async function init(){
