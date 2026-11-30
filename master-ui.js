@@ -16,6 +16,8 @@
     more.setAttribute('aria-expanded', 'false');
     more.classList.toggle('active', Boolean($('#masterMoreLinks .nav-item.active')));
     if (view === 'dashboard') window.renderMasterDashboard?.();
+    if(view==='orders') renderOrderBoard();
+    if(view==='corrections') renderCorrectionQueue();
     if(view==='inventory') renderInventoryCards();
     if(view==='menu') renderMenuCards();
     if(view==='analytics') window.dispatchEvent(new Event('bgAnalyticsOpen'));
@@ -328,6 +330,9 @@
     });
   }
 
-  window.BakeGrillMasterUI={refresh(){renderInventoryCards();renderMenuCards();}};
-  document.addEventListener('DOMContentLoaded',()=>{bind(); setTimeout(()=>{renderInventoryCards();renderMenuCards();},900);});
+  window.BakeGrillMasterUI={refresh(){
+    if ($('#viewInventory').classList.contains('active-view')) renderInventoryCards();
+    if ($('#viewMenu').classList.contains('active-view')) renderMenuCards();
+  }};
+  document.addEventListener('DOMContentLoaded',bind);
 })();

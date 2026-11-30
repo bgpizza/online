@@ -489,22 +489,32 @@ function init(){
     if(restored){updateHeaderLocation();renderDeliveryEligibilityBar();renderCart();}
   }).catch(error=>console.warn("Saved customer location restore:",error));
   if(firebaseReady){
+    let catalogueFrame = null;
+    let categoriesChanged = false;
+    function scheduleCatalogueRefresh(){
+      if (catalogueFrame !== null) return;
+      catalogueFrame = requestAnimationFrame(() => {
+        catalogueFrame = null;
+        if (categoriesChanged) {
+          categoriesChanged = false;
+          renderMenuCategories();
+        }
+        renderHomeFavorites();
+        renderHomeOffers();
+        renderHeroPicks();
+        renderMenu(document.querySelector(".cat.active")?.dataset.cat || "all");
+        renderCart();
+      });
+    }
     db.collection("stock").onSnapshot(snap=>{
       stock={}; snap.forEach(doc=>stock[doc.id]=doc.data());
       checkoutStockConflicts.clear();
-      renderHomeFavorites();
-      renderHomeOffers();
-      renderHeroPicks();
-      renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");
-      renderCart();
+      scheduleCatalogueRefresh();
     },err=>console.error("Stock listener:",err));
     db.collection("menu").onSnapshot(snap=>{
       liveMenu={}; snap.forEach(doc=>liveMenu[doc.id]=doc.data());
-      renderMenuCategories();
-      renderHomeFavorites();
-      renderHomeOffers();
-      renderHeroPicks();
-      renderMenu(document.querySelector(".cat.active")?.dataset.cat||"all");
+      categoriesChanged = true;
+      scheduleCatalogueRefresh();
     },err=>console.error("Menu listener:",err));
     db.collection("settings").doc("delivery").onSnapshot(doc=>{
       const settings = doc.data() || {};
