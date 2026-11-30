@@ -1,5 +1,19 @@
 (() => {
   const panel = document.getElementById('masterPromotions');
+  const workspace = document.getElementById('viewPromotions');
+  let activeSection = 'coupons';
+  let installLoaded = false;
+  const visible = section => !panel.hidden && workspace.classList.contains('active-view') && activeSection === section;
+  const navButtons = [...panel.querySelectorAll('[data-promotion]')];
+  const sections = [...panel.querySelectorAll('[data-promotion-panel]')];
+  for (const button of navButtons) {
+    button.addEventListener('click', () => {
+      activeSection = button.dataset.promotion;
+      for (const tab of navButtons) tab.setAttribute('aria-pressed', String(tab === button));
+      for (const section of sections) section.hidden = section.dataset.promotionPanel !== activeSection;
+      refreshVisibleSection();
+    });
+  }
   const couponForm = document.getElementById('masterCouponForm');
   const couponScope = data => data.orderScope ?? (data.maxRoadKm != null ? 'delivery' : 'both');
   const scopeLabel = {both:'Delivery & Takeaway', delivery:'Delivery only', takeaway:'Takeaway only'};
@@ -20,6 +34,19 @@
   const heroSlot = heroForm.elements.heroSlot;
   const heroTitle = heroForm.elements.heroTitle;
   const heroImage = heroForm.elements.heroImage;
+  const heroPreview = document.getElementById('masterHeroPreview');
+  let heroPreviewUrl;
+  function updateHeroPreview() {
+    if (heroPreviewUrl) URL.revokeObjectURL(heroPreviewUrl);
+    const file = heroImage.files[0];
+    heroPreviewUrl = file && allowedImages.includes(file.type) ? URL.createObjectURL(file) : undefined;
+    const selected = savedSlides.find(slide => slide.id === heroSlot.value);
+    const src = heroPreviewUrl || selected?.url;
+    heroPreview.hidden = !src;
+    if (src) heroPreview.src = src;
+    else heroPreview.removeAttribute('src');
+  }
+  heroImage.addEventListener('change', updateHeroPreview);
   const heroSave = heroForm.querySelector('button[type=submit]');
   const heroStatus = heroForm.querySelector('output');
   const heroEarlier = document.getElementById('masterHeroEarlier');
@@ -78,6 +105,7 @@
     const selected = savedSlides.find(slide => slide.id === heroSlot.value);
     heroTitle.value = selected?.title || '';
     heroImage.value = '';
+    updateHeroPreview();
   }
 
   function renderHeroSlides() {
@@ -180,7 +208,7 @@
   function watchCustomerPush() {
     stopPushList?.();
     stopPushList = undefined;
-    if (!pushPanel.open || !panel.open || panel.hidden) return;
+    if (!pushPanel.open || !visible('audience')) return;
     pushStatus.textContent = 'Loading notification status…';
     stopPushList = window.db.collection('customerPushDevices').where('enabled', '==', true)
       .onSnapshot(snapshot => {
@@ -208,7 +236,6 @@
       });
   }
   pushPanel.addEventListener('toggle', watchCustomerPush);
-  panel.addEventListener('toggle', watchCustomerPush);
 
   const offerPanel = document.getElementById('masterOfferPush');
   const offerForm = offerPanel.querySelector('form');
@@ -219,7 +246,7 @@
   function watchOfferHistory() {
     stopOfferHistory?.();
     stopOfferHistory = undefined;
-    if (!panel.open || panel.hidden || !offerPanel.open || !offers) return;
+    if (!visible('notifications') || !offers) return;
     stopOfferHistory = offers.orderBy('sendAt', 'desc').limit(10).onSnapshot(snapshot => {
       offerHistory.replaceChildren(...snapshot.docs.map(doc => {
         const item = document.createElement('li');
@@ -232,8 +259,6 @@
     }, () => { offerOutput.textContent = 'Could not load scheduled offers.'; });
   }
 
-  offerPanel.addEventListener('toggle', watchOfferHistory);
-  panel.addEventListener('toggle', watchOfferHistory);
   offerForm.addEventListener('submit', async event => {
     event.preventDefault();
     const title = offerForm.elements.pushTitle.value.trim();
@@ -269,7 +294,8 @@
   });
   const installCount = document.getElementById('appInstallCount');
   async function loadInstallCount() {
-    if (panel.hidden) return;
+    if (!visible('audience')) return;
+    installLoaded = true;
     installCount.textContent = 'Loading…';
     try {
       const snapshot = await window.db.collection('appInstallations').get({source:'server'});
@@ -286,7 +312,7 @@
   }
 
   function watchCouponUsage() {
-    if (!panel.open || panel.hidden || stopCouponUsage) return;
+    if (!visible('coupons') || stopCouponUsage) return;
     stopCouponUsage = window.db.collection('orders').where('couponCode', '>=', '')
       .onSnapshot({includeMetadataChanges:true}, snapshot => {
         if (snapshot.metadata.fromCache) return;
@@ -307,15 +333,18 @@
       });
   }
 
-  panel.addEventListener('toggle', () => {
-    if (panel.open) {
-      loadInstallCount();
-      watchCouponUsage();
-    } else {
+  function refreshVisibleSection() {
+    if (visible('audience') && !installLoaded) loadInstallCount();
+    watchCustomerPush();
+    watchOfferHistory();
+    if (visible('coupons')) watchCouponUsage();
+    else {
       stopCouponUsage?.();
       stopCouponUsage = undefined;
     }
-  });
+  }
+
+  new MutationObserver(refreshVisibleSection).observe(workspace, {attributes:true, attributeFilter:['class']});
 
   function couponMetric(label, value) {
     const entry = document.createElement('div');
@@ -367,6 +396,8 @@
     couponUsage.clear();
     couponUsageStatus = 'Loading…';
     panel.hidden = true;
+    installLoaded = false;
+    installCount.textContent = 'Loading…';
     stopOfferHistory?.();
     stopOfferHistory = undefined;
     offerHistory.replaceChildren();
@@ -382,13 +413,18 @@
     updateHeroButtons();
     heroImage.value = '';
     heroTitle.value = '';
+    updateHeroPreview();
     list.replaceChildren();
     resetCoupon();
     if (!user || !setting || !coupons || !user.providerData.some(provider => provider.providerId === 'password')) return;
+    output.textContent = 'Loading promotions…';
     unsubscribe.push(coupons.onSnapshot(snap => {
-      panel.hidden = false;
-      if (!stopPushList) watchCustomerPush();
-      if (!stopOfferHistory) watchOfferHistory();
+      if (panel.hidden) {
+        panel.hidden = false;
+        if (output.textContent === 'Loading promotions…') output.textContent = '';
+        refreshVisibleSection();
+      }
+      document.getElementById('masterCouponEmpty').hidden = snap.docs.length > 0;
       list.replaceChildren();
       for (const doc of snap.docs) {
         const data = doc.data();
@@ -506,12 +542,13 @@
         refreshHeroSelection();
         heroStatus.textContent = '';
       }
+      updateHeroPreview();
       selectSlot();
     }, error => { output.textContent = error.message; }));
   });
 
   window.setInterval(() => {
-    if (panel.open && !panel.hidden) list.querySelectorAll('.promotion-coupon-state').forEach(badge => badge.refreshCouponState());
+    if (visible('coupons')) list.querySelectorAll('.promotion-coupon-state').forEach(badge => badge.refreshCouponState());
   }, 15000);
 
   document.getElementById('masterCouponGenerate').addEventListener('click', () => {
