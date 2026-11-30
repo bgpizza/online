@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="master-workspace.css?v=forest-gold-v1">
 <link rel="stylesheet" href="premium-ui.css?v=forest-gold-v1">
 <link rel="stylesheet" href="master-operations.css?v=forest-gold-v1">
+<link rel="stylesheet" href="master-dashboard.css?v=1">
 </head>
 <body class="master-site">
 <div id="loginGate" class="login-gate">
@@ -46,40 +47,53 @@
 
   <nav class="master-bottom-nav" aria-label="Master navigation">
     <div class="reference-staff-brand" aria-hidden="true"><img src="assets/logo.webp" alt=""><b>Bake &amp; Grill</b><small>Sanjua–Bakhrahat</small></div>
-    <button type="button" class="nav-item active" data-view="orders" aria-current="page"><span aria-hidden="true">▣</span><small>Live Orders</small></button>
-    <button type="button" class="nav-item" data-view="corrections"><span aria-hidden="true">◇</span><small>Correction Requests</small></button>
-    <button type="button" class="nav-item" data-view="customers"><span aria-hidden="true">◎</span><small>Customers</small></button>
-    <button type="button" class="nav-item" data-view="analytics"><span aria-hidden="true">▥</span><small>Analytics</small></button>
-    <button type="button" class="nav-item" data-view="inventory"><span aria-hidden="true">▤</span><small>Stock</small></button>
-    <button type="button" class="nav-item" data-view="menu"><span aria-hidden="true">☷</span><small>Menu Management</small></button>
-    <button type="button" class="nav-item" data-view="promotions"><span aria-hidden="true">◇</span><small>Coupons &amp; Promotions</small></button>
-    <button type="button" class="nav-item" data-view="settings"><span aria-hidden="true">⚙</span><small>Settings</small></button>
+    <button type="button" class="nav-item active" data-view="dashboard" aria-current="page"><small>Overview</small></button>
+    <button type="button" class="nav-item" data-view="orders"><small>Orders</small><b id="masterNewCount" class="master-nav-count" hidden></b></button>
+    <button type="button" class="nav-item" data-view="inventory"><small>Stock</small></button>
+    <button type="button" class="nav-item master-more-toggle" id="masterMoreToggle" aria-expanded="false" aria-controls="masterMoreLinks"><small>More</small></button>
+    <div id="masterMoreLinks">
+      <button type="button" class="nav-item" data-view="corrections"><small>Corrections</small></button>
+      <button type="button" class="nav-item" data-view="menu"><small>Menu</small></button>
+      <button type="button" class="nav-item" data-view="promotions"><small>Promotions</small></button>
+      <button type="button" class="nav-item" data-view="customers"><small>Customers</small></button>
+      <button type="button" class="nav-item" data-view="analytics"><small>Analytics</small></button>
+      <button type="button" class="nav-item" data-view="settings"><small>Settings</small></button>
+    </div>
   </nav>
 
-  <section id="viewOrders" class="master-view active-view">
-    <div class="orders-topline workspace-heading">
-      <div><h1>Live Orders</h1><p>Incoming orders and kitchen operations</p></div>
+  <section id="viewDashboard" class="master-view active-view" aria-labelledby="masterOverviewTitle">
+    <header class="overview-header">
+      <div><h1 id="masterOverviewTitle">Store overview</h1><p id="masterOverviewDate"></p></div>
       <div class="workspace-actions">
-        <button type="button" id="shopToggle" class="delivery-btn on" aria-pressed="true" disabled>Shop OPEN</button>
-        <button type="button" id="deliveryToggle" class="delivery-btn on" aria-label="Toggle delivery availability" aria-pressed="true">Delivery ON</button>
-        <button type="button" class="secondary" onclick="switchMasterView('analytics')">Website Analytics</button>
+        <button type="button" id="shopToggle" class="delivery-btn" disabled>Loading shop…</button>
+        <button type="button" id="deliveryToggle" class="delivery-btn" disabled>Loading delivery…</button>
       </div>
-    </div>
-    <nav class="master-workspace-tiles" aria-label="Dashboard shortcuts">
-      <button type="button" onclick="switchMasterView('orders')"><strong>Live orders</strong><span>Review and update orders</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('corrections')"><strong>Correction requests</strong><span>Review customer requests</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('inventory')"><strong>Stock inventory</strong><span>Check quantities and availability</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('menu')"><strong>Menu management</strong><span>Edit dishes, sizes and prices</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('promotions')"><strong>Coupons &amp; promotions</strong><span>Manage offers and coupons</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('analytics')"><strong>Analytics</strong><span>Review order and traffic reports</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('customers')"><strong>Customers</strong><span>View customer insights</span><span aria-hidden="true">→</span></button>
-      <button type="button" onclick="switchMasterView('settings')"><strong>Settings</strong><span>Manage hours and delivery</span><span aria-hidden="true">→</span></button>
-    </nav>
-    <section id="masterDashboard" class="master-dashboard" aria-label="Business overview"></section>
+    </header>
+    <section class="overview-operations" aria-labelledby="overviewQueueTitle">
+      <h2 id="overviewQueueTitle">Needs attention</h2>
+      <div class="overview-queue" id="overviewQueue">
+        <button type="button" data-overview-view="orders" data-overview-status="NEW"><span>New orders</span><strong>—</strong></button>
+        <button type="button" data-overview-view="orders" data-overview-status="ACCEPTED"><span>Accepted</span><strong>—</strong></button>
+        <button type="button" data-overview-view="orders" data-overview-status="PREPARING"><span>Preparing</span><strong>—</strong></button>
+        <button type="button" data-overview-view="orders" data-overview-status="READY"><span>Ready</span><strong>—</strong></button>
+        <button type="button" data-overview-view="corrections"><span>Pending corrections</span><strong>—</strong></button>
+        <button type="button" data-overview-view="inventory"><span>Out of stock</span><strong>—</strong></button>
+      </div>
+    </section>
+    <section class="overview-reports" aria-labelledby="overviewReportTitle">
+      <header class="overview-section-head">
+        <div><h2 id="overviewReportTitle">Website order performance</h2><p id="overviewReportStatus" role="status">Loading order records…</p></div>
+        <label for="overviewPeriod">Date range<select id="overviewPeriod"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></label>
+      </header>
+      <div id="masterDashboard"></div>
+    </section>
     <div class="bg-review-admin-toolbar">
       <div><b>⭐ Customer Reviews</b><small>Google Review requests & private customer feedback</small></div>
       <div><button type="button" onclick="openReviewInbox()">Feedback Inbox</button><button type="button" onclick="openReviewSettings()">Review Settings</button></div>
     </div>
+  </section>
+
+  <section id="viewOrders" class="master-view" aria-labelledby="boardTitle">
     <section class="order-tabs" id="orderTabs">
       <button data-status="NEW" class="order-tab active">New <b id="countNEW">0</b></button>
       <button data-status="ACCEPTED" class="order-tab">Accepted <b id="countACCEPTED">0</b></button>
@@ -524,13 +538,14 @@
 <script src="order-reference.js?v=1"></script>
 <script src="functions/pickup-slots.js?v=5"></script>
 <script src="order-tracking.js?v=1"></script>
-<script src="master.js?v=20261129-operations"></script>
+<script src="master.js?v=20261130-overview"></script>
 <script src="master-push.js?v=20261120-unified-push-worker-v1"></script>
-<script src="master-ui.js?v=20261129-operations"></script>
-<script src="master-enhancements.js?v=20261127-order-board"></script>
+<script src="master-ui.js?v=20261130-overview"></script>
+<script src="master-enhancements.js?v=20261130-overview"></script>
 <script src="master-promotions.js?v=20261127-offer-push"></script>
 <script src="master-pwa.js?v=20261120-unified-pwa-worker-v1"></script>
 <script src="master-analytics.js?v=20261128-audit-fixes"></script>
 <script src="master-insights.js?v=20261128"></script>
+<script src="master-dashboard.js?v=1"></script>
 </body>
 </html>
