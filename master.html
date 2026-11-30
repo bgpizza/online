@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="master-operations.css?v=forest-gold-v1">
 <link rel="stylesheet" href="master-dashboard.css?v=1">
 <link rel="stylesheet" href="master-order-desk.css?v=1">
+<link rel="stylesheet" href="master-customers.css?v=1">
 </head>
 <body class="master-site">
 <div id="loginGate" class="login-gate">
@@ -129,29 +130,36 @@
     <div class="operations-table-wrap"><table class="operations-table"><thead><tr><th scope="col">Order</th><th scope="col">Request</th><th scope="col">Updated (IST)</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="correctionRows"></tbody></table></div>
   </section>
 
-  <section id="viewCustomers" class="master-view">
-    <header class="analytics-hero"><div><h1>Customer insights</h1><p>Repeat orders, favourite items and expected demand from website orders.</p></div></header>
-    <div id="masterCustomerMetrics" class="insight-metrics"></div>
-    <section class="analytics-report">
-      <h2>Next 7 days · order forecast</h2>
-      <p>Based on completed orders on the same weekday in the last 8 weeks. The range shows past variation.</p>
+  <section id="viewCustomers" class="master-view" aria-labelledby="customerPageTitle">
+    <header class="overview-header">
+      <div><h1 id="customerPageTitle">Customers</h1><p>Insights from completed website orders</p></div>
+    </header>
+    <dl id="masterCustomerMetrics" class="overview-kpis customer-metrics"></dl>
+    <section class="customer-directory" aria-labelledby="customerDirectoryTitle">
+      <header class="customer-directory-head">
+        <h2 id="customerDirectoryTitle">Customer directory</h2>
+        <div class="customer-filters">
+          <label>Search<input id="masterInsightSearch" type="search" placeholder="Name or mobile number"></label>
+          <label>Customer type<select id="masterInsightFilter"><option value="all">All customers</option><option value="repeat">Repeat customers</option><option value="due">Estimated due to reorder</option><option value="new">One order so far</option></select></label>
+          <label>Sort by<select id="masterInsightSort"><option value="recent">Most recent order</option><option value="spend">Highest total spend</option><option value="orders">Most orders</option><option value="name">Customer name</option><option value="due">Earliest estimated reorder</option></select></label>
+          <button type="button" class="secondary" id="masterInsightReset">Reset</button>
+        </div>
+        <p id="masterInsightStatus" role="status"></p>
+      </header>
+      <div class="customer-grid customer-grid-head" aria-hidden="true"><span>Customer</span><span>Orders</span><span>Total spent</span><span>Favourite item</span><span>Last order</span><span>Estimated reorder</span></div>
+      <ul id="masterCustomerRows" class="customer-results" aria-label="Customers"></ul>
+      <footer class="customer-directory-footer">
+        <small>Reorder estimates use the typical gap between orders and need at least three distinct order dates.</small>
+        <button type="button" class="secondary" id="masterInsightMore" hidden>Show more customers</button>
+      </footer>
+    </section>
+    <details class="customer-forecast">
+      <summary>Next 7 days · order forecast</summary>
+      <p>Estimated from completed orders on the same weekday over the last 8 weeks.</p>
       <div class="analytics-table-wrap" tabindex="0" role="region" aria-label="Seven-day order forecast">
         <table><thead><tr><th scope="col">Date (IST)</th><th scope="col">Estimated orders</th><th scope="col">Past range</th><th scope="col">Weeks used</th></tr></thead><tbody id="masterDemandRows"></tbody></table>
       </div>
-    </section>
-    <section class="analytics-report">
-      <h2>Customer ordering patterns</h2>
-      <div class="analytics-controls">
-        <label>Customer search<input id="masterInsightSearch" type="search" placeholder="Name or mobile number"></label>
-        <label>Customer type<select id="masterInsightFilter"><option value="all">All customers</option><option value="repeat">Repeat customers</option><option value="due">Usually due to reorder</option><option value="new">One order so far</option></select></label>
-      </div>
-      <p id="masterInsightStatus" role="status"></p>
-      <div class="analytics-table-wrap" tabindex="0" role="region" aria-label="Customer ordering patterns">
-        <table><thead><tr><th scope="col">Customer</th><th scope="col">Orders</th><th scope="col">Total spent</th><th scope="col">Favourite item</th><th scope="col">Last order</th><th scope="col">Typical reorder</th></tr></thead><tbody id="masterCustomerRows"></tbody></table>
-      </div>
-      <p><small>Reorder dates are estimates based on the median gap between distinct order dates. Shown only after three completed order dates.</small></p>
-      <button type="button" class="secondary" id="masterInsightMore" hidden>Show more customers</button>
-    </section>
+    </details>
   </section>
   <section id="viewPromotions" class="master-view">
     <header class="workspace-heading"><div><h1>Promotions</h1><p>Coupons, offer alerts and homepage banners.</p></div></header>
@@ -546,7 +554,7 @@
 <script src="master-promotions.js?v=20261127-offer-push"></script>
 <script src="master-pwa.js?v=20261120-unified-pwa-worker-v1"></script>
 <script src="master-analytics.js?v=20261128-audit-fixes"></script>
-<script src="master-insights.js?v=20261128"></script>
+<script src="master-insights.js?v=20261130-directory"></script>
 <script src="master-dashboard.js?v=1"></script>
 </body>
 </html>
