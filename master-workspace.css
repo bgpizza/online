@@ -275,3 +275,34 @@
 @media (max-width: 600px) {
   .master-site #masterApp .master-bottom-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+#bgAnalytics .analytics-section {
+  margin-block: 1rem;
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  border: 1px solid var(--workspace-border);
+  background: var(--workspace-paper);
+  border-radius: .9rem;
+}
+#bgAnalytics .analytics-section h2 { margin: 0; color: var(--premium-forest); }
+#bgAnalytics .analytics-section p { margin: .4rem 0 .8rem; color: var(--workspace-muted); }
+#bgAnalytics .analytics-section summary { cursor: pointer; font-weight: 750; }
+#bgAnalytics .analytics-trend {
+  display: grid;
+  gap: .55rem;
+  max-height: 22rem;
+  overflow: auto;
+}
+#bgAnalytics .analytics-trend > div {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) 11rem;
+  align-items: center;
+  gap: .6rem;
+  font-size: .875rem;
+}
+#bgAnalytics .analytics-trend progress { width: 100%; accent-color: var(--premium-forest); }
+#bgAnalytics .analytics-table-wrap tbody th { text-align: start; background: var(--workspace-paper); color: var(--premium-ink); }
+#bgAnalyticsSort { margin: .4rem 0 .75rem; min-height: 2.5rem; }
+@media (max-width: 480px) {
+  #bgAnalytics .analytics-trend > div { grid-template-columns: 4rem minmax(0, 1fr); }
+  #bgAnalytics .analytics-trend > div > span:last-child { grid-column: 2; }
+}
