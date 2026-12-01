@@ -1,0 +1,114 @@
+/* Shared visual hierarchy for the Master workspace. */
+.master-site {
+  background: #f2f5f2;
+  color: #172c22;
+}
+.master-site #masterApp {
+  --master-line: #dbe4dc;
+  --master-muted: #4b6255;
+  --master-surface: #fff;
+  --master-radius: 16px;
+  --master-shadow: 0 3px 12px #183b2610;
+}
+.master-site #masterApp .master-view {
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: clamp(12px, 2vw, 32px);
+}
+.master-site #masterApp :is(.overview-header,.workspace-heading,.inventory-heading,.analytics-hero) {
+  box-sizing: border-box;
+  align-items: center;
+  padding: clamp(16px, 2.4vw, 28px);
+  gap: 14px;
+  border: 1px solid var(--master-line);
+  border-radius: var(--master-radius);
+  background: linear-gradient(115deg,#fff 45%,#f0f6ef);
+  color: #173f2b;
+  box-shadow: var(--master-shadow);
+}
+.master-site #masterApp :is(.overview-header,.workspace-heading,.inventory-heading,.analytics-hero) h1 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.master-site #masterApp :is(.overview-header,.workspace-heading,.analytics-hero) p {
+  color: var(--master-muted);
+  line-height: 1.5;
+}
+.master-site #masterApp :is(.overview-operations,.overview-reports,.customer-directory,.analytics-report,.catalogue-group,.inv-category,.master-settings-card,.order-desk,.operations-table-wrap) {
+  min-width: 0;
+  border: 1px solid var(--master-line);
+  border-radius: var(--master-radius);
+  background: var(--master-surface);
+  box-shadow: var(--master-shadow);
+}
+.master-site #masterApp :is(.analytics-table-wrap,.operations-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.master-site #masterApp :is(.analytics-table-wrap,.operations-table-wrap) tr:nth-child(even) td { background: #f5f8f5; }
+.master-site #masterApp :is(.customer-filters,.analytics-controls,.order-desk-filters) > * { min-width: 0; }
+.master-site #masterApp :is(.customer-filters,.analytics-controls,.order-desk-filters) :is(input,select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  border-color: #cddbd0;
+}
+.master-site #masterApp :is(button,summary,input,select,textarea):focus-visible {
+  outline: 3px solid #aa6818;
+  outline-offset: 2px;
+}
+.master-site #masterApp .master-bottom-nav .nav-item:not(.active):hover { background: #ffffff22; }
+.master-site #masterApp .analytics-realtime {
+  background: #173f2b;
+  border-color: #173f2b;
+  color: #fff;
+}
+.master-site #masterApp .analytics-actions { gap: 8px; }
+.master-site #masterApp .order-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.master-site #masterApp .order-tab { min-height: 44px; white-space: nowrap; }
+.master-site #masterApp .operations-order-labels { background: #e7efe8; color: #173f2b; }
+.master-site #masterApp .operations-order-summary .status-badge + small {
+  margin-top: 4px;
+  color: #4b6255;
+  line-height: 1.3;
+}
+@media (max-width: 1200px) {
+  .master-site #masterApp .operations-order-labels { display: none; }
+  .master-site #masterApp .operations-order-summary {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 8px 12px;
+    padding: 12px 14px;
+  }
+  .master-site #masterApp .operations-order-summary .operations-items {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .master-site #masterApp .operations-order-summary .desk-amount {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+}
+@media (max-width: 600px) {
+  .master-site #masterApp .master-view { padding-inline: 10px; }
+  .master-site #masterApp :is(.overview-header,.workspace-heading,.inventory-heading,.analytics-hero) { padding: 15px; }
+  .master-site #masterApp .order-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 4px 8px;
+  }
+  .master-site #masterApp .order-tab { flex: 0 0 auto; }
+  .master-site #masterApp .analytics-controls label { flex: 1 1 125px; }
+  .master-site #masterApp .analytics-actions { margin-inline-start: 0; }
+  .master-site #masterApp :is(.workspace-actions,.analytics-actions) > button { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .master-site #masterApp .master-bottom-nav { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .master-site #masterApp .master-bottom-nav .nav-item small { font-size: 12px; }
+}
