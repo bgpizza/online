@@ -28,7 +28,7 @@ async function checkNewOrderBurst(db, id, uid) {
     if (recent.length >= 3) {
       const updatedAt = FieldValue.serverTimestamp();
       const cancelReason = 'Too many orders were submitted in a short time. Please wait and try again.';
-      transaction.update(orderRef, {status:'CANCELLED', cancelReason, updatedAt});
+      transaction.update(orderRef, {status:'CANCELLED', cancelledBy:'system', cancelReason, updatedAt});
       transaction.set(db.collection('publicStatuses').doc(id), {status:'CANCELLED', cancelReason, updatedAt}, {merge:true});
       return false;
     }
@@ -141,7 +141,7 @@ exports.autoCancelUnacceptedOrdersV2 = onSchedule({schedule:'every 1 minutes',ti
       : current.data().pickupAcceptBy
         ? 'The restaurant did not confirm the pickup in time.'
         : 'Restaurant did not accept within 2 minutes';
-    transaction.update(doc.ref,{status:'CANCELLED',cancelReason,updatedAt});
+    transaction.update(doc.ref,{status:'CANCELLED',cancelledBy:'system',cancelReason,updatedAt});
     transaction.set(db.collection('publicStatuses').doc(doc.id),{status:'CANCELLED',cancelReason,updatedAt},{merge:true});
   })));
 });
