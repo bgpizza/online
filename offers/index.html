@@ -18,17 +18,17 @@
 <link rel="preload" as="image" href="assets/logo.webp?v=yellow-icon-v1" fetchpriority="high">
 <link rel="preconnect" href="https://d2ol7oe51mr4n9.cloudfront.net" crossorigin>
 <meta name="theme-color" content="#173F2B">
-<title>Offers | Bake &amp; Grill</title>
-<meta name="description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
+<title>Pizza Offers &amp; Combos in Bakhrahat | Bake &amp; Grill</title>
+<meta name="description" content="Explore pizza offers, coupons and sharing combos from Bake &amp; Grill in Sanjua–Bakhrahat. Check current deals for online orders.">
 <link rel="canonical" href="https://bakeandgrill.in/offers/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Pizza in Bakhrahat | Bake &amp; Grill, Sanjua">
-<meta property="og:description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
-<meta property="og:url" content="https://bakeandgrill.in/">
+<meta property="og:title" content="Pizza Offers &amp; Combos in Bakhrahat | Bake &amp; Grill">
+<meta property="og:description" content="Explore pizza offers, coupons and sharing combos from Bake &amp; Grill in Sanjua–Bakhrahat. Check current deals for online orders.">
+<meta property="og:url" content="https://bakeandgrill.in/offers/">
 <meta property="og:image" content="https://bakeandgrill.in/assets/home-pizza-960.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bake &amp; Grill | Pizza &amp; Fast Food in Bakhrahat">
-<meta name="twitter:description" content="Order veg and chicken pizzas, burgers and grilled sandwiches from Bake &amp; Grill in Sanjua, Bakhrahat. Dine in, take away or check local delivery.">
+<meta name="twitter:title" content="Pizza Offers &amp; Combos in Bakhrahat | Bake &amp; Grill">
+<meta name="twitter:description" content="Explore pizza offers, coupons and sharing combos from Bake &amp; Grill in Sanjua–Bakhrahat. Check current deals for online orders.">
 <meta name="twitter:image" content="https://bakeandgrill.in/assets/home-pizza-960.webp">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -867,8 +867,6 @@
   const currentPageLink = document.querySelector('[data-page-link="'+(document.documentElement.dataset.customerPage||'home')+'"]');
   for(const link of document.querySelectorAll('[data-page-link]'))link.classList.toggle('active',link===currentPageLink);
   currentPageLink?.setAttribute('aria-current','page');
-  if(document.documentElement.dataset.customerPage) document.title =
-    (document.documentElement.dataset.customerPage === 'offers' ? 'Offers' : 'Account') + ' | Bake & Grill';
 </script>
 
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
