@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="master-order-desk.css?v=1">
 <link rel="stylesheet" href="master-customers.css?v=1">
 <link rel="stylesheet" href="master-promotion-workspace.css?v=1">
-<link rel="stylesheet" href="master-visual.css?v=20261201">
+<link rel="stylesheet" href="master-visual.css?v=20261201-analytics">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 </head>
@@ -373,38 +373,42 @@
           <strong id="bgAnalyticsLive">—</strong>
         </div>
       </header>
-      <section class="analytics-report" aria-label="GA4 report">
+      <section class="analytics-report" aria-label="Website analytics report">
         <div class="analytics-controls">
           <label>Period <select id="bgAnalyticsDays"><option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
           <label>Breakdown <select id="bgAnalyticsDimension"><option value="deviceCategory">Device</option><option value="sessionSourceMedium">Traffic source</option><option value="newVsReturning">New / returning</option><option value="date">Date</option></select></label>
           <div class="analytics-actions"><button type="button" id="bgAnalyticsRefresh" class="primary">Refresh</button><button type="button" id="bgAnalyticsExport" class="secondary" disabled>CSV export</button></div>
         </div>
-        <section aria-labelledby="websiteOrderTotals">
+        <section class="analytics-section analytics-order-results" aria-labelledby="websiteOrderTotals">
           <h2 id="websiteOrderTotals">Website order results</h2>
           <div id="bgOrderResults" class="insight-metrics" aria-live="polite"></div>
           <p><small>Order records for the selected placement period, in India time. Completed sales include delivered and collected orders.</small></p>
         </section>
-        <div id="bgAnalyticsCards"></div>
-        <details class="analytics-section">
-          <summary>Historical GA4 purchase tracking</summary>
-          <p id="bgAnalyticsLegacy"></p>
-        </details>
         <section class="analytics-section" aria-labelledby="bgBehaviourTitle">
           <h2 id="bgBehaviourTitle">Customer behaviour</h2>
           <p>Cart and checkout counts are actions and can include repeat actions from the same visitor.</p>
+          <div id="bgAnalyticsCards"></div>
           <div id="bgBehaviourRates" class="insight-metrics"></div>
-        <div id="bgAnalyticsFunnel" aria-label="Ordering activity" hidden></div>
+          <div id="bgAnalyticsFunnel" aria-label="Ordering activity" hidden></div>
         </section>
         <section class="analytics-section" aria-labelledby="bgOrderTrendTitle">
           <h2 id="bgOrderTrendTitle">Daily website orders</h2>
           <p>Placed and completed orders grouped by the day they were placed.</p>
           <div id="bgOrderTrend" class="analytics-trend"></div>
         </section>
-        <h2 id="bgBreakdownTitle">Traffic breakdown</h2>
-        <label>Sort by <select id="bgAnalyticsSort"><option value="5">Sessions</option><option value="0">Users</option><option value="1">Cart actions</option><option value="2">Checkout starts</option><option value="label">Segment / date</option></select></label>
-        <div class="analytics-table-wrap" tabindex="0" role="region" aria-label="Analytics breakdown">
-          <table><thead><tr><th scope="col">Segment</th><th scope="col">Users</th><th scope="col">Cart actions</th><th scope="col">Checkout starts</th><th scope="col">Sessions</th></tr></thead><tbody id="bgAnalyticsRows"></tbody></table>
-        </div>
+        <section class="analytics-section analytics-breakdown" aria-labelledby="bgBreakdownTitle">
+          <div class="analytics-breakdown-head">
+            <h2 id="bgBreakdownTitle">Traffic breakdown</h2>
+          <label>Sort by <select id="bgAnalyticsSort"><option value="5">Sessions</option><option value="0">Users</option><option value="1">Cart actions</option><option value="2">Checkout starts</option><option value="label">Segment / date</option></select></label>
+            </div>
+          <div class="analytics-table-wrap" tabindex="0" role="region" aria-label="Analytics breakdown">
+            <table><thead><tr><th scope="col">Segment</th><th scope="col">Users</th><th scope="col">Cart actions</th><th scope="col">Checkout starts</th><th scope="col">Sessions</th></tr></thead><tbody id="bgAnalyticsRows"></tbody></table>
+          </div>
+        </section>
+        <details class="analytics-section analytics-legacy">
+          <summary>Historical GA4 purchase tracking</summary>
+          <p id="bgAnalyticsLegacy"></p>
+        </details>
         <div class="analytics-footer"><p id="bgAnalyticsStatus" role="status">Loading analytics…</p><small>Live users cover the last 30 minutes. Traffic reports may lag behind website order records.</small></div>
       </section>
     </section>
