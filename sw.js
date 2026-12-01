@@ -1,7 +1,7 @@
 importScripts('https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js','./firebase-config.js');
 try { if (self.FIREBASE_CONFIG && !firebase.apps.length) firebase.initializeApp(self.FIREBASE_CONFIG); } catch(e) { console.warn('Firebase SW init failed',e); }
 
-const CACHE = 'bake-grill-pwa-customer-pages-v1';
+const CACHE = 'bake-grill-pwa-yellow-icon-v1';
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
@@ -64,27 +64,27 @@ if (typeof firebase !== 'undefined' && firebase.messaging) {
       const orderId = data.orderId || '';
       if (data.type === 'OFFER_PUSH' && data.offerId && data.title) {
         return self.registration.showNotification(data.title, {
-          body: data.body || '', icon:'./assets/icon-192.png', badge:'./assets/icon-192.png',
+          body: data.body || '', icon:'./assets/icon-192.png?v=yellow-icon-v1', badge:'./assets/icon-192.png?v=yellow-icon-v1',
           tag:'bake-grill-offer-' + data.offerId, data:{url:'./#categories'}
         });
       }
       if (data.type === 'TEST_PUSH') {
         return self.registration.showNotification(data.title || 'Bake & Grill — Test Notification', {
           body: data.body || 'Push notifications are connected on this Master device.',
-          icon: './assets/icon-192.png', badge: './assets/icon-192.png',
+          icon: './assets/icon-192.png?v=yellow-icon-v1', badge: './assets/icon-192.png?v=yellow-icon-v1',
           tag: 'bake-grill-push-test', data: {url:'./master.html'}
         });
       } else if (data.type === 'NEW_ORDER') {
         return self.registration.showNotification(data.title || n.title || `🚨 NEW ORDER #${orderId}`, {
           body: data.body || n.body || 'A new Bake & Grill order has arrived. Open Master to accept it.',
-          icon: n.icon || './assets/icon-192.png', badge: n.badge || './assets/icon-192.png',
+          icon: n.icon || './assets/icon-192.png?v=yellow-icon-v1', badge: n.badge || './assets/icon-192.png?v=yellow-icon-v1',
           requireInteraction: true, vibrate: [500,200,500,200,1000],
           tag: `bake-grill-new-order-${orderId}`, data: {url:'./master.html', orderId}
         });
       } else if (data.status || n.title || n.body) {
         return self.registration.showNotification(data.title || n.title || 'Bake & Grill order update', {
           body: data.body || n.body || `Your order status is now ${data.status || 'updated'}.`,
-          icon: n.icon || './assets/icon-192.png', badge: n.badge || './assets/icon-192.png',
+          icon: n.icon || './assets/icon-192.png?v=yellow-icon-v1', badge: n.badge || './assets/icon-192.png?v=yellow-icon-v1',
           tag: `bake-grill-order-${orderId || 'update'}`, renotify:true,
           data: {url: orderId ? `./track.html?order=${encodeURIComponent(orderId)}` : './track.html', orderId}
         });
