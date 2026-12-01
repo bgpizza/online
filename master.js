@@ -50,7 +50,7 @@ function openItemEditor(id){
   const x=base;
   $("#editId").value=x.id; $("#editHero").checked=!!x.hero; $("#editBestChoice").checked=!!x.bestChoice; $("#editBadge").value=x.badge||""; $("#editName").value=x.name||""; $("#editDescription").value=x.description||"";
   const image=x.image||x.imageUrl||x.img||"";
-  const preview=$("#editImagePreview"); if(preview){preview.src=image||"assets/logo.png"; preview.dataset.image=image;}
+  const preview=$("#editImagePreview"); if(preview){preview.src=image||"assets/logo.webp?v=yellow-icon-v1"; preview.dataset.image=image;}
   const imageMsg=$("#imageEditMsg"); if(imageMsg) imageMsg.textContent=image?"Current image loaded.":"No product image set."; 
   const imageFile=$("#editImageFile"); if(imageFile) imageFile.value="";
   const cats=[...new Set(allMenuAdminItems().map(i=>i.category).filter(Boolean))]; $("#editCategory").innerHTML=cats.map(c=>`<option ${x.category===c?"selected":""}>${esc(c)}</option>`).join("");
@@ -106,7 +106,7 @@ async function removeItemImage(){
   try{
     await saveMenuVersion(id,{image:"",imageEdited:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     if(liveMenu[id]) liveMenu[id].image=""; else liveMenu[id]={image:""};
-    if(preview){preview.src="assets/logo.png";preview.dataset.image="";}
+    if(preview){preview.src="assets/logo.webp?v=yellow-icon-v1";preview.dataset.image="";}
     if($("#editImageUrl"))$("#editImageUrl").value="";
     if($("#removeItemImage"))$("#removeItemImage").disabled=true;
     if(msg)msg.textContent="✅ Image removed.";

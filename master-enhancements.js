@@ -60,7 +60,7 @@
  }
  function resetEditorImage(image){
   const preview=$("#editImagePreview");
-  if(preview){preview.src=image||"assets/logo.png";preview.dataset.image=image||"";}
+  if(preview){preview.src=image||"assets/logo.webp?v=yellow-icon-v1";preview.dataset.image=image||"";}
   $("#editImageUrl").value=image||"";
   if($("#editImageFile"))$("#editImageFile").value="";
   if($("#removeItemImage"))$("#removeItemImage").disabled=!image;

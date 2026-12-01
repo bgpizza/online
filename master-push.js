@@ -123,7 +123,7 @@
           const registration=await navigator.serviceWorker.ready;
           await registration.showNotification(data.title||'Bake & Grill — Test Notification',{
             body:data.body||'Push notifications are connected.',
-            icon:'./assets/icon-192.png',badge:'./assets/icon-192.png',
+            icon:'./assets/icon-192.png?v=yellow-icon-v1',badge:'./assets/icon-192.png?v=yellow-icon-v1',
             tag:'bake-grill-push-test',data:{url:'./master.html'}
           });
         }catch(e){console.warn('Test notification display failed:',e);}

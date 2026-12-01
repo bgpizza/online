@@ -35,7 +35,7 @@
     if(x.type==="pizza"&&x.prices){const vals=Object.values(x.prices).map(Number).filter(v=>v>0);return vals.length?Math.min(...vals):0}
     return Number(x.price||0)
   }
-  function imageOf(x){return x.image||x.imageUrl||x.img||'assets/logo.png'}
+  function imageOf(x){return x.image||x.imageUrl||x.img||'assets/logo.webp?v=yellow-icon-v1'}
   const collapsedInventory=new Set(), pendingInventory=new Set();
   let inventoryStatusFilter='all';
   let menuStatusFilter='all';
@@ -82,7 +82,7 @@
   }
   function inventoryRow(item){
     const status=inventoryState(item), {qty,active}=itemState(item.id), label={in:'In stock',out:'Out of stock',low:'Low stock'}[status];
-    return `<article class="inv-item"><img class="inv-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/logo.png'"><div class="inv-info"><b>${esc(item.name)}</b><small>#${esc(item.id)} <span class="inv-status inv-${status}">${label}</span>${qty!==''&&qty!=null?` · Qty ${esc(qty)}`:''}</small></div><button class="inv-edit" type="button" data-inv-edit="${esc(item.id)}" aria-label="Edit stock for ${esc(item.name)}">Edit</button><label class="switch"><input type="checkbox" aria-label="Enable for ordering: ${esc(item.name)}" ${active!==false?'checked':''} ${pendingInventory.has(item.id)?'disabled':''} data-stock-id="${esc(item.id)}"><i></i></label></article>`;
+    return `<article class="inv-item"><img class="inv-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/logo.webp?v=yellow-icon-v1'"><div class="inv-info"><b>${esc(item.name)}</b><small>#${esc(item.id)} <span class="inv-status inv-${status}">${label}</span>${qty!==''&&qty!=null?` · Qty ${esc(qty)}`:''}</small></div><button class="inv-edit" type="button" data-inv-edit="${esc(item.id)}" aria-label="Edit stock for ${esc(item.name)}">Edit</button><label class="switch"><input type="checkbox" aria-label="Enable for ordering: ${esc(item.name)}" ${active!==false?'checked':''} ${pendingInventory.has(item.id)?'disabled':''} data-stock-id="${esc(item.id)}"><i></i></label></article>`;
   }
   function setInventoryStatus(status){
     inventoryStatusFilter=status;
@@ -158,7 +158,7 @@
     const price=prices.length?(variants.length>1?'From ':'')+menuMoney(Math.min(...prices))
       :Number.isFinite(base)&&base>0?menuMoney(base):'Price on request';
     return `<article class="catalogue-item">
-      <img class="catalogue-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/logo.png'">
+      <img class="catalogue-photo" src="${esc(imageOf(item))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/logo.webp?v=yellow-icon-v1'">
       <div class="catalogue-item-copy">
         <div class="catalogue-item-title"><h3>${esc(item.name)}</h3><span class="catalogue-code">#${esc(item.id)}</span></div>
         <p class="catalogue-price">${esc(price)}</p>
