@@ -640,6 +640,20 @@ function syncOrderBoardChildren(container, children) {
     cursor = child.nextElementSibling;
   }
 }
+function cancellationSource(order) {
+  if (order.cancelledBy === "customer") return "Customer";
+  if (order.cancelledBy === "system") return "System (automatic)";
+  if (Array.isArray(order.statusHistory) && order.statusHistory.some(entry => entry?.status === "CANCELLED" && entry.by)) {
+    return "Bake & Grill";
+  }
+  if ([
+    "Too many orders were submitted in a short time. Please wait and try again.",
+    "The restaurant could not confirm the order by phone in time.",
+    "The restaurant did not confirm the pickup in time.",
+    "Restaurant did not accept within 2 minutes"
+  ].includes(order.cancelReason)) return "System (automatic)";
+  return "Unknown";
+}
 function orderCardHtml(order) {
   const tracking = window.BGOrderTracking;
   const id = esc(order.orderDocId || order.orderId);
@@ -688,7 +702,7 @@ function orderCardHtml(order) {
         <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : "Delivery"}</small></span>
         <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
         <span class="desk-amount">${amount(order.total)}</span><span>${esc(operationsTime(order.createdAt))}</span>
-        <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b></span>
+        <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b>${order.status === "CANCELLED" ? `<small>Cancelled by ${cancellationSource(order)}</small>` : ""}</span>
         <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || "—")}</span>
         <span class="operations-expand"><span class="desk-open-label">View</span><span class="desk-close-label">Close</span><i class="master-disclosure-icon" aria-hidden="true"></i></span>
       </summary>
