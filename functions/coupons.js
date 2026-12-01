@@ -13,7 +13,12 @@ function couponDiscount(coupon, subtotal) {
     throw new HttpsError('failed-precondition', 'This coupon has expired.');
   }
   if (subtotal < coupon.minimum) {
-    throw new HttpsError('failed-precondition', 'This coupon requires an items subtotal of ₹' + coupon.minimum + '.');
+    const formatMoney = amount => '₹' + amount.toLocaleString('en-IN', {maximumFractionDigits: 2});
+    const remaining = (Math.round(coupon.minimum * 100) - Math.round(subtotal * 100)) / 100;
+    const offer = coupon.type === 'percent'
+      ? (coupon.maxDiscount != null ? 'get up to ' + formatMoney(coupon.maxDiscount) + ' off' : 'unlock this offer')
+      : 'get ' + formatMoney(coupon.value) + ' off';
+    throw new HttpsError('failed-precondition', 'Add ' + formatMoney(remaining) + ' more to ' + offer + '.');
   }
   const paise = Math.round(subtotal * 100);
   const discount = coupon.type === 'percent' ? Math.round(paise * coupon.value / 100) : Math.round(coupon.value * 100);
