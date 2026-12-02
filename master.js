@@ -21,8 +21,9 @@ function allMenuAdminItems(){
 function masterPosOrderLimit(id){
   const entry = stock[id];
   if (Number.isSafeInteger(entry?.posOrderLimit)) return entry.posOrderLimit;
+  if (["Q4", "Q7"].includes(String(id))) return 0;
   if (entry?.posOnlyOne === true) return 1;
-  return ["Q6", "Q7"].includes(String(id)) ? 0 : Infinity;
+  return String(id) === "Q6" ? 0 : Infinity;
 }
 function masterItemAvailable(id){
   return stock[id]?.active !== false && masterPosOrderLimit(id) > 0;
