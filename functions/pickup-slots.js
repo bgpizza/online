@@ -65,7 +65,33 @@
     return (includeDate ? dateFormat.format(slot) + ' · ' : '') + format.format(slot) + ' IST';
   }
 
-  const api = {pickupSlots, pickupLabel, pickupAcceptanceDeadline};
+  function deliveryTravelMinutes(routeMinutes) {
+    return Number.isFinite(routeMinutes) && routeMinutes > 0 ? Math.ceil(routeMinutes) : 0;
+  }
+
+  function scheduledDeliverySlots(settings, now, routeMinutes) {
+    if (settings.shopEnabled === false || !deliveryOn(settings, now)) return [];
+    const {opens, closes} = shopHours(settings);
+    const midnight = midnightInIndia(now);
+    const travel = deliveryTravelMinutes(routeMinutes);
+    const handling = (20 + travel) * minute;
+    const first = Math.ceil(Math.max(now + Math.max(60 * minute, handling), midnight + opens * minute + handling) / interval) * interval;
+    const last = midnight + (closes < opens ? 1440 : closes) * minute;
+    const slots = [];
+    for (let slot = first; slot < midnight + day && slot <= last; slot += interval) slots.push(slot);
+    return slots;
+  }
+
+  function deliverySlotStillPossible(settings, now, slot, routeMinutes) {
+    if (!Number.isSafeInteger(slot) || slot % interval !== 0 || settings.shopEnabled === false || !deliveryOn(settings, now)) return false;
+    const {opens, closes} = shopHours(settings);
+    const midnight = midnightInIndia(now);
+    const handling = (20 + deliveryTravelMinutes(routeMinutes)) * minute;
+    return slot >= Math.max(now, midnight + opens * minute) + handling
+      && slot < midnight + day && slot <= midnight + (closes < opens ? 1440 : closes) * minute;
+  }
+
+  const api = {pickupSlots, pickupLabel, pickupAcceptanceDeadline, scheduledDeliverySlots, deliverySlotStillPossible};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BGPickup = api;
 })();

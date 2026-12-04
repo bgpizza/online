@@ -487,6 +487,7 @@ function printKitchenTicket(id) {
     </style></head><body>
     <div class="controls"><button id="printTicket" type="button">Print KOT</button><p>Select the ${paper} mm roll in your printer settings. Use 100% scale and turn off headers and footers. If the driver feeds extra paper, use its receipt or roll mode.</p></div>
     <main><header><h1>Bake &amp; Grill</h1><h2>Kitchen order ticket</h2><strong>#${esc(window.BGOrderReference(order.orderId))}</strong><br>${esc(formatDate(order.createdAt))}</header>
+    ${order.deliveryAt?`<p><strong>Scheduled delivery · ${esc(window.BGPickup.pickupLabel(order.deliveryAt,true))}</strong></p>`:""}
     ${order.orderType==="takeaway"&&order.pickupAt?`<p><strong>Pickup · ${esc(window.BGPickup.pickupLabel(order.pickupAt,true))}</strong></p>`:""}
     <ul>${kitchenTicketItems(order)}</ul>
     ${order.orderInstructions?`<p><strong>Instructions</strong>
@@ -666,6 +667,7 @@ function orderCardHtml(order) {
   const eta = tracking.estimate(order);
   const placed = tracking.formatTime(order.createdAt);
   const pickup = takeaway && order.pickupAt ? window.BGPickup.pickupLabel(order.pickupAt, true) : "";
+  const scheduled = !takeaway ? window.BGPickup.pickupLabel(order.deliveryAt,true) : "";
   const etaLabel = eta ? tracking.formatTime(eta) : "";
   const etaOverdue = eta && eta < Date.now();
   const status = takeaway && order.status === "DELIVERED" ? "Collected" : order.status || "NEW";
@@ -700,26 +702,27 @@ function orderCardHtml(order) {
   return `<article class="order-card ${order.status === "NEW" ? "new" : ""}" data-order-card="${orderId}">
     <details class="operations-order">
       <summary class="operations-order-summary">
-        <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : "Delivery"}</small></span>
+        <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : scheduled ? "Scheduled delivery" : "Delivery"}</small></span>
         <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
         <span class="desk-amount">${amount(order.total)}</span><span>${esc(operationsTime(order.createdAt))}</span>
         <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b>${order.status === "CANCELLED" ? `<small>Cancelled by ${cancellationSource(order)}</small>` : ""}</span>
-        <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || "—")}</span>
+        <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || scheduled || "—")}</span>
         <span class="operations-expand"><span class="desk-open-label">View</span><span class="desk-close-label">Close</span><i class="master-disclosure-icon" aria-hidden="true"></i></span>
       </summary>
       <div class="operations-order-content">
         <div class="desk-order-toolbar">
           <div class="desk-order-timing"><span>Placed ${esc(placed || "at an unrecorded time")}</span>
             ${pickup ? `<strong>Pickup · ${esc(pickup)}</strong>` : ""}
+            ${scheduled ? `<strong>Requested delivery · ${esc(scheduled)}</strong>` : ""}
             ${etaLabel && (!pickup || order.eta?.at) ? `<strong class="${etaOverdue ? "desk-overdue" : ""}">${etaOverdue ? "Overdue" : "ETA"} · ${esc(etaLabel)}</strong>` : ""}
             ${order.status === "CANCELLED" && order.cancelReason ? `<strong>${esc(order.cancelReason)}</strong>` : ""}
           </div>
           <div class="desk-order-buttons">
             ${reviewReason ? phoneReviewControls(order) : ""}
-            ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${action[1]}</button>` : ""}
+            ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${scheduled&&order.status==="NEW"?"Accept scheduled delivery":action[1]}</button>` : ""}
             ${tracking.isActive(order.status) && !(takeaway && order.status === "READY") ? `<button type="button" class="desk-button edit-order-eta" data-id="${id}">Update ETA</button>` : ""}
             <button type="button" class="desk-button kitchen-ticket" data-id="${id}">Print KOT</button>
-            ${order.status === "NEW" ? `<button type="button" class="desk-button desk-danger cancel-master-order" data-id="${id}" data-order-id="${orderId}">Cancel order</button>` : ""}
+            ${order.status === "NEW" ? `<button type="button" class="desk-button desk-danger cancel-master-order" data-id="${id}" data-order-id="${orderId}" data-scheduled="${Boolean(scheduled)}">${scheduled?"Reject scheduled delivery":"Cancel order"}</button>` : ""}
           </div>
         </div>
         ${reviewReason ? `<p class="desk-review-notice"><strong>Confirm by phone</strong> · ${esc(reviewReason)}</p>` : ""}
@@ -807,7 +810,7 @@ function renderOrderBoard(reset=false){
   document.querySelectorAll(".kitchen-ticket").forEach(button => button.onclick = () => printKitchenTicket(button.dataset.id));
   grid.querySelectorAll(".edit-order-eta").forEach(button=>button.onclick=()=>editOrderEta(button.dataset.id));
   document.querySelectorAll(".advance-order").forEach(b=>b.onclick=()=>updateStatus(b.dataset.id,b.dataset.next));
-  document.querySelectorAll(".cancel-master-order").forEach(b=>b.onclick=()=>cancelMasterOrder(b.dataset.id,b.dataset.orderId));
+  document.querySelectorAll(".cancel-master-order").forEach(b=>b.onclick=()=>cancelMasterOrder(b.dataset.id,b.dataset.orderId,b.dataset.scheduled==="true"));
   document.querySelectorAll(".order-status").forEach(el=>el.onchange=()=>updateStatus(el.dataset.id,el.value));
   document.querySelectorAll(".status-wa").forEach(el=>el.onclick=()=>sendStatusWhatsApp(el.dataset.id,el.dataset.phone));document.querySelectorAll(".order-share-wa").forEach(el=>el.onclick=()=>shareOrderWhatsApp(el.dataset.id));document.querySelectorAll(".review-wa").forEach(el=>el.onclick=()=>sendOrderReviewWhatsApp(el.dataset.id));
 }
@@ -972,6 +975,7 @@ function showNewOrder(o){
   const routeText=routeMinutes>0?Math.round(routeMinutes)+" min":"Not recorded";
   const mapUrl=orderMapUrl(o);
   const address=String(o.address||o.deliveryAddress||o.addressDetails?.formattedAddress||o.addressDetails?.address||o.addressDetails?.area||"Address not available");
+  const scheduled=window.BGPickup.pickupLabel(o.deliveryAt,true);
   $("#newOrderSummary").innerHTML=`
     <div class="new-order-customer-line"><b>${esc(o.name||"Customer")}</b><span>₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>
     ${o.orderType==="takeaway"?`<div class="new-order-address"><small>PICKUP TIME</small><b>${esc(window.BGPickup.pickupLabel(o.pickupAt,true)||"Not recorded")}</b></div>`:`<div class="new-order-route new-order-route-prominent">
@@ -980,6 +984,7 @@ function showNewOrder(o){
       ${mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">📍 Open customer location in Google Maps</a>`: ""}
     </div>
     <div class="new-order-address"><small>DELIVERY ADDRESS</small><b>${esc(address)}</b></div>`}
+    ${scheduled?`<div class="new-order-address"><small>REQUESTED DELIVERY TIME</small><b>${esc(scheduled)}</b></div>`:""}
     <div class="new-order-items"><b>🛒 Customer ordered · ${(Array.isArray(o.items)?o.items.length:0)} line(s)</b>${orderItemsHtml(o)}</div>
     ${o.orderInstructions?`<div class="new-order-instructions"><b>📝 Customer instructions</b><p>${esc(o.orderInstructions)}</p></div>`: ""}
     <div class="new-order-deadline">${o.pickupAcceptBy?`Accept by ${esc(window.BGPickup.pickupLabel(o.pickupAcceptBy,true))}`:"New order must be accepted within 2:00"}</div>
@@ -997,8 +1002,14 @@ function showNewOrder(o){
     dismissedOrderAlerts.add(o.orderId);
     stopNewOrderAlert();
   };
+  $("#acceptNewOrder").textContent=scheduled?"Accept scheduled delivery":"Accept order";
+  $("#dismissNewOrder").textContent=scheduled?"Reject scheduled delivery":"Cancel order";
   $("#acceptNewOrder").onclick=()=>{stopNewOrderAlert();updateStatus(o.orderDocId||o.orderId,"ACCEPTED")};
   $("#dismissNewOrder").onclick=async()=>{
+    if(scheduled){
+      if(await cancelMasterOrder(o.orderDocId||o.orderId,o.orderId,true))stopNewOrderAlert();
+      return;
+    }
     if(!confirm("Cancel this new order? The customer will be notified."))return;
     stopNewOrderAlert();
     try{await updateStatus(o.orderDocId||o.orderId,"CANCELLED");}
@@ -1150,10 +1161,16 @@ async function updateStatus(id,status){
       const reason = phoneReviewReason(order);
       if (reason && !confirm(reason + "\n\nPress OK only after confirming the order by phone.")) return;
       if(current!=="NEW"){alert("This order is no longer waiting for acceptance.");return;}
-      const selected=await chooseEstimatedDeliveryMinutes(order);
-      if(!selected)return;
+      const scheduled=window.BGPickup.pickupLabel(order.deliveryAt,true);
       const accept=firebase.app().functions("us-central1").httpsCallable("acceptVerifiedOrderV2");
-      await accept({id:snap.id,expectedMinutes:selected});
+      if(scheduled){
+        if(!confirm("Accept delivery for "+scheduled+"?"))return;
+        await accept({id:snap.id,confirmDeliveryAt:order.deliveryAt});
+      }else{
+        const selected=await chooseEstimatedDeliveryMinutes(order);
+        if(!selected)return;
+        await accept({id:snap.id,expectedMinutes:selected});
+      }
       return;
     }
     const now=Date.now();
@@ -1173,7 +1190,15 @@ async function updateStatus(id,status){
     alert("Status update failed: "+(e?.code==="functions/not-found"?"Order verification service is unavailable. Keep the order pending and retry.":e?.message||e?.code||"Check Firebase permissions and try again."));
   }
 }
-async function cancelMasterOrder(id,orderId){
+async function cancelMasterOrder(id,orderId,scheduled=false){
+  if(scheduled){
+    if(!confirm("Reject this scheduled delivery? The customer will see the reason in tracking."))return false;
+    try{
+      const decide=firebase.app().functions("us-central1").httpsCallable("acceptVerifiedOrderV2");
+      await decide({id,rejectScheduled:true});
+      return true;
+    }catch(error){alert(error?.message||"Could not reject the order.");return false;}
+  }
   if(!confirm("Cancel order "+window.BGOrderReference(orderId||id)+"? The customer will see the order as cancelled."))return;
   await updateStatus(id,"CANCELLED");
 }

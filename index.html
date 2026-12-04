@@ -766,6 +766,21 @@
             </div>
             <p id="checkoutLocation">Check your location to see delivery availability.</p>
           </section>
+          <section class="checkout-section checkout-delivery-time" id="checkoutDeliveryTime" aria-labelledby="checkoutDeliveryTimeTitle">
+            <h3 id="checkoutDeliveryTimeTitle">Delivery time</h3>
+            <div class="checkout-field">
+              <label for="checkoutDeliveryMode">When would you like it?</label>
+              <select id="checkoutDeliveryMode">
+                <option value="asap">As soon as possible</option>
+                <option value="scheduled">Schedule for later today</option>
+              </select>
+            </div>
+            <div class="checkout-field" id="checkoutDeliverySlotField" hidden>
+              <label for="checkoutDeliverySlot">Preferred arrival time</label>
+              <select id="checkoutDeliverySlot" aria-describedby="checkoutDeliveryTimeHint"></select>
+              <small id="checkoutDeliveryTimeHint" aria-live="polite"></small>
+            </div>
+          </section>
           <section class="checkout-section" aria-labelledby="checkoutContactTitle">
             <h3 id="checkoutContactTitle">Contact details</h3>
             <div id="customerAccountForm">
@@ -915,11 +930,11 @@
 <script defer src="pizza-image-overrides.js?v=20261124-classic-paneer-v1"></script>
 <script defer src="delivery-schedule.js?v=1"></script>
 <script defer src="order-reference.js?v=1"></script>
-<script defer src="functions/pickup-slots.js?v=5"></script>
-<script defer src="order-tracking.js?v=20261130-dispatch-eta"></script>
-<script defer src="app.js?v=20261202-quick-bite-stock"></script>
+<script defer src="functions/pickup-slots.js?v=20261204-scheduled-delivery"></script>
+<script defer src="order-tracking.js?v=20261204-scheduled-delivery"></script>
+<script defer src="app.js?v=20261204-scheduled-delivery"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
-<script defer src="storefront.js?v=20261128-order-reliability"></script>
+<script defer src="storefront.js?v=20261204-scheduled-delivery"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
 <script defer src="customer-account.js?v=20261130-fast-account"></script>
 <script defer src="notifications.js?v=20261127-offer-push"></script>

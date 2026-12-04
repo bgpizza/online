@@ -27,6 +27,7 @@
     if (revised) return revised;
     if (order.orderType === 'takeaway' && toMillis(order.pickupAt)) return toMillis(order.pickupAt);
     const dispatch = order.status === 'OUT FOR DELIVERY';
+    if (!dispatch && order.orderType === 'delivery' && toMillis(order.deliveryAt)) return toMillis(order.deliveryAt);
     const since = toMillis(dispatch ? order.outForDeliveryAt : order.acceptedAt);
     const minutes = Number(order.expectedDeliveryMinutes || (dispatch ? 20 : 0));
     return since && minutes > 0 ? since + minutes * 60000 : 0;

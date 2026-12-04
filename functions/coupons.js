@@ -2,7 +2,7 @@ const {createHash} = require('node:crypto');
 const {HttpsError} = require('firebase-functions/v2/https');
 const {FieldValue} = require('firebase-admin/firestore');
 const {validatePrices, validateStock, verifyRoadRoute, deliveryRule} = require('./order-validation');
-const {pickupSlots, pickupAcceptanceDeadline} = require('./pickup-slots');
+const {pickupSlots, pickupAcceptanceDeadline, scheduledDeliverySlots} = require('./pickup-slots');
 
 function couponDiscount(coupon, subtotal) {
   if (!coupon?.active) throw new HttpsError('failed-precondition', 'This coupon is unavailable.');
@@ -83,7 +83,7 @@ function orderDetails(order, auth) {
   const map = 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lon);
   return {
     orderId, name, phone, ...(alternatePhone ? {alternatePhone} : {}), customerId: auth.uid,
-    orderType: 'delivery', address, deliveryAddress: address, customerLocation: {lat, lon},
+    orderType: 'delivery', ...(order.deliveryAt != null ? {deliveryAt:order.deliveryAt} : {}), address, deliveryAddress: address, customerLocation: {lat, lon},
     locationUrl: map, googleMapsUrl: map, mapUrl: map, mapLink: map,
     orderInstructions: String(orderInstructions || '').slice(0, 500),
     distanceKm: Number.isFinite(order.distanceKm) ? order.distanceKm : null,
@@ -112,7 +112,7 @@ function checkoutFingerprint(details, code) {
   const destination = details.orderType === 'takeaway'
     ? details.pickupAt
     : [details.address.trim().replace(/\s+/g, ' ').toLowerCase(),
-      details.customerLocation.lat, details.customerLocation.lon];
+      details.customerLocation.lat, details.customerLocation.lon, ...(details.deliveryAt != null ? [details.deliveryAt] : [])];
   return createHash('sha256').update(JSON.stringify([
     details.orderType, destination, details.orderInstructions.trim(), code ?? null,
     Array.from(quantities.entries()).sort()
@@ -195,6 +195,9 @@ async function couponCheckout(db, request) {
     if (takeaway && !pickupSlots(settings, now).includes(details.pickupAt)) {
       throw new HttpsError('failed-precondition', 'Please select an available pickup time. If it expired, choose a later time.');
     }
+    if (!takeaway && details.deliveryAt != null && !scheduledDeliverySlots(settings, now, route.minutes).includes(details.deliveryAt)) {
+      throw new HttpsError('failed-precondition', 'Please choose an available delivery time. If it expired, select a later slot.');
+    }
     const liveMenu = new Map(menu.docs.map(doc => [doc.id, doc.data()]));
     const verified = validatePrices(details, liveMenu);
     const inventory = new Map(stock.docs.map(doc => [doc.id, doc.data()]));
@@ -245,7 +248,7 @@ async function couponCheckout(db, request) {
       status:'NEW', createdAt:timestamp
     });
     transaction.create(db.collection('publicStatuses').doc(details.orderId), {
-      orderId:details.orderId, customerId:auth.uid, orderType:details.orderType, ...(takeaway ? {pickupAt:details.pickupAt} : {}), status:'NEW', updatedAt:timestamp
+      orderId:details.orderId, customerId:auth.uid, orderType:details.orderType, ...(takeaway ? {pickupAt:details.pickupAt} : details.deliveryAt != null ? {deliveryAt:details.deliveryAt} : {}), status:'NEW', updatedAt:timestamp
     });
     return {total, orderId:details.orderId};
   });
