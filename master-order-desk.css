@@ -139,3 +139,11 @@
 .desk-delivery-summary{flex:1 1 180px;min-width:0;display:grid;gap:.16rem;overflow-wrap:anywhere;color:#193d2d}
 .desk-delivery-summary strong,.desk-delivery-distance{font-size:.78rem;font-weight:750;color:#28553e}
 .desk-delivery-summary span{font-size:.87rem}
+
+@media print {
+  #viewOrders .order-contact-location a,
+  #viewOrders .desk-delivery-strip a,
+  #newOrderOverlay .new-order-route a {
+    display: none !important;
+  }
+}
