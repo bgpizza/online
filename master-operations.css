@@ -93,3 +93,8 @@
   .operations-order-summary > span:nth-child(4)::before { content: "Placed · "; }
   .operations-order-summary > span:nth-child(6)::before { content: "ETA · "; }
 }
+
+.master-purchase-items{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;padding:0;margin:10px 0 24px}
+.master-purchase-items li{background:#fffdf7;border:1px solid #deded0;border-left:4px solid #b47b2d;border-radius:12px;padding:14px 16px;color:#16392c;font-weight:700;overflow-wrap:anywhere}
+.master-purchase-count{width:fit-content;border-radius:10px;background:#e7f1e8;color:#16392c;padding:9px 13px}.master-purchase-count b{font-size:1.35em}
+#viewPurchases .inventory-tools label{width:min(100%,400px)}

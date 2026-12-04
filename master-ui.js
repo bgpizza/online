@@ -1,7 +1,7 @@
 (function(){
   const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
   window.switchMasterView=function(view, {focus = false} = {}){
-    const map={dashboard:'viewDashboard',orders:'viewOrders',corrections:'viewCorrections',inventory:'viewInventory',menu:'viewMenu',analytics:'viewAnalytics',customers:'viewCustomers',promotions:'viewPromotions',settings:'viewSettings'};
+    const map={dashboard:'viewDashboard',orders:'viewOrders',corrections:'viewCorrections',inventory:'viewInventory',purchases:'viewPurchases',menu:'viewMenu',analytics:'viewAnalytics',customers:'viewCustomers',promotions:'viewPromotions',settings:'viewSettings'};
     if (!Object.prototype.hasOwnProperty.call(map, view)) return;
     const target = document.getElementById(map[view]);
     if (!target) return;

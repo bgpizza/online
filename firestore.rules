@@ -33,6 +33,15 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid;
     }
 
+    match /masterPurchaseLists/register {
+      allow get: if masterUser();
+      allow create, update: if masterUser()
+        && request.resource.data.keys().hasOnly(['items', 'publishedAt'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 250
+        && request.resource.data.publishedAt == request.time;
+    }
+
     match /stock/{itemId} {
       allow read: if true;
       allow write: if masterUser();

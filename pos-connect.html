@@ -126,6 +126,18 @@ function validOperation(operation,body){
       allowed.every(field=>mask.includes(field));
   }
   if(operation==='batchGet')return Array.isArray(body.documents)&&body.documents.length<=250&&body.documents.every(n=>typeof n==='string'&&n.startsWith(root+'stock/')&&/^[-\w]+$/.test(n.slice((root+'stock/').length)))&&body.mask?.fieldPaths?.every(p=>['active','qty','posSoldOut','posOnlyOne','posOrderLimit','posVariantLimits'].includes(p));
+  if(operation==='commit'&&Array.isArray(body.writes)&&body.writes.length===1&&
+     body.writes[0]?.update?.name===root+'masterPurchaseLists/register'){
+    const write=body.writes[0];
+    const values=write.update.fields?.items?.arrayValue?.values;
+    const clock=write.updateTransforms?.[0];
+    return Object.keys(body).length===1&&Object.keys(write).every(key=>['update','updateMask','updateTransforms'].includes(key))&&
+      Object.keys(write.update.fields??{}).length===1&&Array.isArray(values)&&values.length<=250&&
+      values.every(value=>typeof value?.stringValue==='string'&&value.stringValue===value.stringValue.trim()&&
+        value.stringValue.length>0&&value.stringValue.length<=80&&Object.keys(value).length===1)&&
+      write.updateMask?.fieldPaths?.length===1&&write.updateMask.fieldPaths[0]==='items'&&
+      write.updateTransforms?.length===1&&clock?.fieldPath==='publishedAt'&&clock.setToServerValue==='REQUEST_TIME'&&Object.keys(clock).length===2;
+  }
   if(operation!=='commit'||!Array.isArray(body.writes)||!body.writes.length||body.writes.length>250||!body.writes.every(w=>w.update?.name?.startsWith(root)&&Object.keys(w).every(k=>['update','updateMask','currentDocument'].includes(k))))return false;
   const names=body.writes.map(w=>w.update.name.slice(root.length));
   const fields=(write,allowed)=>Object.keys(write.update.fields||{}).every(k=>allowed.includes(k))&&Array.isArray(write.updateMask?.fieldPaths)&&write.updateMask.fieldPaths.every(k=>allowed.includes(k));
