@@ -699,7 +699,6 @@ function orderCardHtml(order) {
   const deliveryInfo = takeaway ? "" : `<div class="order-contact-location">
     <h3>Delivery address</h3><p>${esc(address||(map?"Customer map pin saved":"Delivery location unavailable"))}</p>
     ${distance === null ? "" : `<small>${distance.toFixed(1)} km by road</small>`}
-    ${map ? `<a class="desk-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>` : ""}
   </div>`;
 
   return `<article class="order-card ${order.status === "NEW" ? "new" : ""}" data-order-card="${orderId}">
@@ -768,7 +767,6 @@ function orderCardHtml(order) {
     ${takeaway?"":`<div class="desk-delivery-strip">
       <div class="desk-delivery-summary"><strong>Delivery location</strong><span>${esc(address||(map?"Customer map pin saved":"Location unavailable"))}</span></div>
       ${distance===null?"":`<span class="desk-delivery-distance">${distance.toFixed(1)} km by road</span>`}
-      ${map?`<a class="desk-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>`:""}
     </div>`}
   </article>`;
 }
@@ -989,7 +987,6 @@ function showNewOrder(o){
     ${o.orderType==="takeaway"?`<div class="new-order-address"><small>PICKUP TIME</small><b>${esc(window.BGPickup.pickupLabel(o.pickupAt,true)||"Not recorded")}</b></div>`:`<div class="new-order-route new-order-route-prominent">
       <div><small>ROAD DISTANCE</small><strong>${distanceKm!==null?distanceKm.toFixed(1)+" km":"Not recorded"}</strong></div>
       <div><small>ROUTE TIME</small><strong>${routeText}</strong></div>
-      ${mapUrl?`<a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">📍 Open customer location in Google Maps</a>`: ""}
     </div>
     <div class="new-order-address"><small>DELIVERY ADDRESS</small><b>${esc(address)}</b></div>`}
     ${scheduled?`<div class="new-order-address"><small>REQUESTED DELIVERY TIME</small><b>${esc(scheduled)}</b></div>`:""}
