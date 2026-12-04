@@ -1321,6 +1321,44 @@ function sendOrderReviewWhatsApp(id){
   window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener");
 }
 
+let unsubscribeNeededItems=null;
+let neededItemsSnapshot=null;
+function renderNeededItems() {
+  const query=($("#purchaseMasterSearch")?.value??"").trim().toLowerCase();
+  const names=neededItemsSnapshot?.items??[];
+  const matches=names.filter(name=>name.toLowerCase().includes(query));
+  $("#purchaseNeededCount").textContent=neededItemsSnapshot?String(names.length):"—";
+  $("#purchaseFilterCount").textContent=neededItemsSnapshot?(names.length===0?"Nothing to buy right now.":matches.length===0?"No matching items.":"Showing "+matches.length+" of "+names.length):"";
+  $("#purchaseMasterItems").replaceChildren(...matches.map(name=>{
+    const row=document.createElement("li");
+    row.textContent=name;
+    return row;
+  }));
+}
+function stopNeededItems() {
+  unsubscribeNeededItems?.();
+  unsubscribeNeededItems=null;
+  neededItemsSnapshot=null;
+  $("#purchaseSyncStatus").textContent="Waiting for POS data…";
+  renderNeededItems();
+}
+function startNeededItems() {
+  stopNeededItems();
+  unsubscribeNeededItems=db.collection("masterPurchaseLists").doc("register").onSnapshot({includeMetadataChanges:true},doc=>{
+    const data=doc.data();
+    neededItemsSnapshot=data&&Array.isArray(data.items)?{items:data.items.filter(name=>typeof name==="string")}:null;
+    const when=data?.publishedAt?.toDate?.();
+    const published=when?new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(when)+" IST":"";
+    $("#purchaseSyncStatus").textContent=published?(doc.metadata.fromCache?"Cached list · Last POS sync ":"Last POS sync ")+published:
+      (doc.metadata.fromCache?"Waiting for a connection to load the list.":"No POS list synced yet. Connect the register to Master.");
+    renderNeededItems();
+  },error=>{
+    console.error("Needed Items listener:",error);
+    $("#purchaseSyncStatus").textContent="Could not load the POS list. Check your connection and Master access.";
+    neededItemsSnapshot=null;
+    renderNeededItems();
+  });
+}
 function startRealtime(){
   unsubscribeStock?.(); unsubscribeOrders?.(); unsubscribeMenu?.(); unsubscribeDelivery?.(); unsubscribeReviews?.(); unsubscribeCustomerReviews?.();
   unsubscribeStock=db.collection("stock").onSnapshot(s=>{masterStockLoaded=true;stock={};s.forEach(d=>stock[d.id]=d.data());renderStock();window.BakeGrillMasterUI?.refresh?.();window.renderMasterDashboard?.()},e=>{console.error("Stock listener:",e);masterStockLoaded=false;window.renderMasterDashboard?.();renderStock();const t=$("#stockTable");if(t && !t.innerHTML.trim()) t.innerHTML=`<tr><td colspan="5">Could not load Firebase inventory. Check Firebase Rules/login.</td></tr>`;});
@@ -1356,12 +1394,14 @@ async function init(){
   if(!firebaseReady){showLogin();$("#loginError").textContent="Firebase is not configured. Edit firebase-config.js first.";return;}
   $("#filter").innerHTML='<option value="all">All Categories</option>'+[...new Set(MENU_ITEMS.map(x=>x.category))].map(c=>`<option>${esc(c)}</option>`).join("");
   renderStock();
+  $("#purchaseMasterSearch")?.addEventListener("input",renderNeededItems);
 
   auth.onAuthStateChanged(user=>{
     if(user && !user.isAnonymous && user.uid === MASTER_UID){
-      showMasterApp();startRealtime();
+      showMasterApp();startRealtime();startNeededItems();
       if(window.BakeGrillMasterPush?.init) window.BakeGrillMasterPush.init();
     }else{
+      stopNeededItems();
       unsubscribeOrders?.();unsubscribeStock?.();unsubscribeMenu?.();unsubscribeDelivery?.();unsubscribeReviews?.();unsubscribeCustomerReviews?.();unsubscribeFraudFlags?.();fraudFlags.clear();lastOrdersSnapshot=null;masterOrderLoadFailed=false;masterStockLoaded=false;
       $("#masterNewCount").hidden=true;
       $("#shopToggle").disabled=true;

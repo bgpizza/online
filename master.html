@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="promotions.css?v=20261124-coupon-stats-v1">
 <link rel="stylesheet" href="master-workspace.css?v=behaviour-v1">
 <link rel="stylesheet" href="premium-ui.css?v=forest-gold-v1">
-<link rel="stylesheet" href="master-operations.css?v=forest-gold-v1">
+<link rel="stylesheet" href="master-operations.css?v=20261204-needed-items">
 <link rel="stylesheet" href="master-dashboard.css?v=1">
 <link rel="stylesheet" href="master-order-desk.css?v=1">
 <link rel="stylesheet" href="master-customers.css?v=1">
@@ -56,6 +56,7 @@
     <button type="button" class="nav-item active" data-view="dashboard" aria-current="page"><small>Overview</small></button>
     <button type="button" class="nav-item" data-view="orders"><small>Orders</small><b id="masterNewCount" class="master-nav-count" hidden></b></button>
     <button type="button" class="nav-item" data-view="inventory"><small>Stock</small></button>
+    <button type="button" class="nav-item" data-view="purchases"><small>Needed Items</small></button>
     <button type="button" class="nav-item master-more-toggle" id="masterMoreToggle" aria-expanded="false" aria-controls="masterMoreLinks"><small>More</small></button>
     <div id="masterMoreLinks">
       <button type="button" class="nav-item" data-view="corrections"><small>Corrections</small></button>
@@ -364,6 +365,17 @@
     <div id="inventoryCards" class="inventory-cards"></div>
   </section>
 
+  <section id="viewPurchases" class="master-view">
+    <header class="inventory-heading"><h1>Needed Items</h1></header>
+    <p class="master-purchase-count"><b id="purchaseNeededCount">—</b> to purchase</p>
+    <p id="purchaseSyncStatus" class="master-note" role="status">Waiting for POS data…</p>
+    <div class="inventory-tools">
+      <label>Search needed items<input id="purchaseMasterSearch" type="search" placeholder="Item name" autocomplete="off"></label>
+    </div>
+    <div class="inventory-results"><span id="purchaseFilterCount" aria-live="polite"></span></div>
+    <ul id="purchaseMasterItems" class="master-purchase-items"></ul>
+  </section>
+
   <section id="viewAnalytics" class="master-view">
     <section id="bgAnalytics" aria-labelledby="analyticsHeading">
       <header class="analytics-hero">
@@ -579,9 +591,9 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=20261130-dispatch-eta"></script>
-<script defer src="master.js?v=20261202-quick-bite-stock"></script>
+<script defer src="master.js?v=20261204-needed-items"></script>
 <script defer src="master-push.js?v=yellow-icon-v1"></script>
-<script defer src="master-ui.js?v=yellow-icon-v1"></script>
+<script defer src="master-ui.js?v=20261204-needed-items"></script>
 <script defer src="master-enhancements.js?v=yellow-icon-v1"></script>
 <script defer src="master-promotions.js?v=20261130-workspace"></script>
 <script defer src="master-pwa.js?v=yellow-icon-v1"></script>
