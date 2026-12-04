@@ -126,7 +126,12 @@ function renderDeliveryTimes(){
   if(field.hidden)return;
   const select=$("#checkoutDeliverySlot");
   const previous=Number(select.value);
-  const slots=window.BGPickup.scheduledDeliverySlots(pickupHours,Date.now(),routeDurationMin);
+  const now=Date.now();
+  const slots=window.BGPickup.scheduledDeliverySlots(pickupHours,now,routeDurationMin);
+  // Keep a selected slot while the kitchen still has time to fulfill it.
+  if(!slots.includes(previous)&&window.BGPickup.deliverySlotStillPossible(pickupHours,now,previous,routeDurationMin)){
+    slots.unshift(previous);
+  }
   select.replaceChildren(new Option(slots.length?"Choose a delivery time":"No later times available today",""));
   for(const slot of slots)select.add(new Option(window.BGPickup.pickupLabel(slot),String(slot)));
   if(slots.includes(previous))select.value=String(previous);
@@ -2379,7 +2384,7 @@ async function proceedOrderCore(){
     return;
   }
   const deliveryAt=isScheduledDelivery()?Number($("#checkoutDeliverySlot").value):null;
-  if(deliveryAt!==null&&!window.BGPickup.scheduledDeliverySlots(pickupHours,Date.now(),routeDurationMin).includes(deliveryAt)){
+  if(deliveryAt!==null&&!window.BGPickup.deliverySlotStillPossible(pickupHours,Date.now(),deliveryAt,routeDurationMin)){
     renderDeliveryTimes();
     $("#checkoutDeliveryTimeHint").textContent="Please choose an available delivery time.";
     ($("#checkoutDeliverySlot").disabled?$("#checkoutDeliveryMode"):$("#checkoutDeliverySlot")).focus();
