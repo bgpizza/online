@@ -307,6 +307,17 @@ function posReceiptSummary(order){
   return '';
 }
 function nextAction(status,takeaway=false){if(takeaway&&status==="READY")return ["DELIVERED","Mark collected","ready"];if(status==="NEW")return ["ACCEPTED","Accept Order","accept"];if(status==="ACCEPTED")return ["PREPARING","Start Preparing",""];if(status==="PREPARING")return ["READY","Order Ready","ready"];if(status==="READY")return ["OUT FOR DELIVERY","Out for Delivery","out"];if(status==="OUT FOR DELIVERY")return ["DELIVERED","Mark Delivered",""];return null;}
+function orderDeliveryAddress(order) {
+  const location=order.addressDetails??{};
+  const details=[location.area||location.village||location.locality||location.suburb,
+    location.street||location.road,location.landmark,location.postOffice,
+    location.pincode||location.pinCode,location.city,location.district,location.state];
+  const addresses=[order.deliveryAddress,order.address,order.fullAddress,order.customerLocation?.fullAddress,
+    order.customerLocation?.formattedAddress,order.customerLocation?.deliveryAddress,order.customerLocation?.address,
+    location.formattedAddress,location.address,[...new Set(details.filter(Boolean))].join(", ")];
+  return addresses.filter(value=>typeof value==="string").map(value=>value.trim()).find(value=>
+    value&&!/^(delivery address confirmed|address not available|address unavailable)$/i.test(value))??"";
+}
 function orderMapUrl(o){
   // Firestore customerLocation is the canonical customer-selected location object.
   // Support both the current nested schema and legacy top-level fields.
@@ -325,16 +336,12 @@ function orderMapUrl(o){
     if(!c || typeof c!=='object') continue;
     const rawLat=c.lat??c.latitude??c._latitude;
     const rawLon=c.lon??c.lng??c.longitude??c._longitude;
-    if(rawLat===undefined||rawLon===undefined||rawLat===null||rawLon===null) continue;
+    if(![rawLat,rawLon].every(value=>typeof value==='number'||typeof value==='string'&&value.trim()))continue;
     const lat=Number(rawLat),lon=Number(rawLon);
     if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat!==0||lon!==0))
       return `https://www.google.com/maps?q=${encodeURIComponent(lat+','+lon)}`;
   }
-  const address=String(
-    cl?.deliveryAddress||cl?.address||cl?.formattedAddress||cl?.fullAddress||
-    o?.deliveryAddress||o?.address||o?.fullAddress||
-    o?.addressDetails?.formattedAddress||o?.addressDetails?.address||o?.addressDetails?.area||''
-  ).trim();
+  const address=o?orderDeliveryAddress(o):'';
   if(address) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address+', India')}`;
   return '';
 }
@@ -677,11 +684,7 @@ function orderCardHtml(order) {
   const phone = String(order.phone || "");
   const callNumber = phone.replace(/[^\d+]/g, "");
   const alternate = /^\d{10}$/.test(order.alternatePhone || "") ? order.alternatePhone : "";
-  const location = order.addressDetails || {};
-  const address = order.deliveryAddress || order.address || order.customerLocation?.fullAddress ||
-    [...new Set([location.area || location.village || location.locality || location.suburb,
-      location.street || location.road, location.landmark, location.postOffice,
-      location.pincode || location.pinCode, location.city, location.district, location.state].filter(Boolean))].join(", ");
+  const address=takeaway?"":orderDeliveryAddress(order);
   const distance = takeaway ? null : orderDistanceKm(order);
   const map = takeaway ? "" : orderMapUrl(order);
   const reviewReason = order.status === "NEW" && phoneReviewReason(order);
@@ -694,7 +697,7 @@ function orderCardHtml(order) {
     ["Route estimate", !takeaway && Number(order.routeDurationMin) > 0 ? Math.round(order.routeDurationMin) + " min" : ""]
   ].filter(([, value]) => value);
   const deliveryInfo = takeaway ? "" : `<div class="order-contact-location">
-    <h3>Delivery address</h3><p>${esc(address || "Address unavailable")}</p>
+    <h3>Delivery address</h3><p>${esc(address||(map?"Customer map pin saved":"Delivery location unavailable"))}</p>
     ${distance === null ? "" : `<small>${distance.toFixed(1)} km by road</small>`}
     ${map ? `<a class="desk-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>` : ""}
   </div>`;
@@ -762,6 +765,11 @@ function orderCardHtml(order) {
         </details>
       </div>
     </details>
+    ${takeaway?"":`<div class="desk-delivery-strip">
+      <div class="desk-delivery-summary"><strong>Delivery location</strong><span>${esc(address||(map?"Customer map pin saved":"Location unavailable"))}</span></div>
+      ${distance===null?"":`<span class="desk-delivery-distance">${distance.toFixed(1)} km by road</span>`}
+      ${map?`<a class="desk-button" href="${esc(map)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>`:""}
+    </div>`}
   </article>`;
 }
 
@@ -974,7 +982,7 @@ function showNewOrder(o){
   const routeMinutes=Number(o.routeDurationMin||o.estimatedDeliveryMinutes||0);
   const routeText=routeMinutes>0?Math.round(routeMinutes)+" min":"Not recorded";
   const mapUrl=orderMapUrl(o);
-  const address=String(o.address||o.deliveryAddress||o.addressDetails?.formattedAddress||o.addressDetails?.address||o.addressDetails?.area||"Address not available");
+  const address=orderDeliveryAddress(o)||(mapUrl?"Customer map pin saved":"Delivery location unavailable");
   const scheduled=window.BGPickup.pickupLabel(o.deliveryAt,true);
   $("#newOrderSummary").innerHTML=`
     <div class="new-order-customer-line"><b>${esc(o.name||"Customer")}</b><span>₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>

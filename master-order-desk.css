@@ -133,3 +133,9 @@
   .master-site #masterApp .operations-order-summary { grid-template-columns: minmax(0,1fr) minmax(0,1fr); padding: .7rem; gap: .3rem .65rem; }
   .operations-order-summary .operations-expand { justify-content: flex-start; }
 }
+
+.desk-delivery-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem .8rem;padding:.6rem .8rem;border-top:1px solid #d9e5dc;background:#f1f7f2}
+.operations-order[open]+.desk-delivery-strip{display:none}
+.desk-delivery-summary{flex:1 1 180px;min-width:0;display:grid;gap:.16rem;overflow-wrap:anywhere;color:#193d2d}
+.desk-delivery-summary strong,.desk-delivery-distance{font-size:.78rem;font-weight:750;color:#28553e}
+.desk-delivery-summary span{font-size:.87rem}
