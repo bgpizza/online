@@ -308,15 +308,16 @@ function posReceiptSummary(order){
 }
 function nextAction(status,takeaway=false){if(takeaway&&status==="READY")return ["DELIVERED","Mark collected","ready"];if(status==="NEW")return ["ACCEPTED","Accept Order","accept"];if(status==="ACCEPTED")return ["PREPARING","Start Preparing",""];if(status==="PREPARING")return ["READY","Order Ready","ready"];if(status==="READY")return ["OUT FOR DELIVERY","Out for Delivery","out"];if(status==="OUT FOR DELIVERY")return ["DELIVERED","Mark Delivered",""];return null;}
 function orderDeliveryAddress(order) {
-  const location=order.addressDetails??{};
-  const details=[location.area||location.village||location.locality||location.suburb,
+  const location=order.addressDetails??order.customerLocation?.addressDetails??{};
+  const details=[location.houseNumber||location.house,location.building,location.area||location.village||location.locality||location.suburb,
     location.street||location.road,location.landmark,location.postOffice,
     location.pincode||location.pinCode,location.city,location.district,location.state];
   const addresses=[order.deliveryAddress,order.address,order.fullAddress,order.customerLocation?.fullAddress,
     order.customerLocation?.formattedAddress,order.customerLocation?.deliveryAddress,order.customerLocation?.address,
     location.formattedAddress,location.address,[...new Set(details.filter(Boolean))].join(", ")];
-  return addresses.filter(value=>typeof value==="string").map(value=>value.trim()).find(value=>
-    value&&!/^(delivery address confirmed|address not available|address unavailable)$/i.test(value))??"";
+  return addresses.filter(value=>typeof value==="string").map(value=>value.replace(/https?:\/\/\S+/gi,"").trim()).find(value=>
+    value&&!/^(delivery address confirmed|address not available|address unavailable)$/i.test(value)&&
+    !/^(?:www\.|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(value)&&!/^[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?$/.test(value))??"";
 }
 function orderMapUrl(o){
   // Firestore customerLocation is the canonical customer-selected location object.
@@ -697,7 +698,7 @@ function orderCardHtml(order) {
     ["Route estimate", !takeaway && Number(order.routeDurationMin) > 0 ? Math.round(order.routeDurationMin) + " min" : ""]
   ].filter(([, value]) => value);
   const deliveryInfo = takeaway ? "" : `<div class="order-contact-location">
-    <h3>Delivery address</h3><p>${esc(address||(map?"Customer map pin saved":"Delivery location unavailable"))}</p>
+    <h3>Delivery address</h3><p>${esc(address||(map?"Address not saved · confirm with customer":"Delivery location unavailable"))}</p>
     ${distance === null ? "" : `<small>${distance.toFixed(1)} km by road</small>`}
   </div>`;
 
@@ -722,6 +723,7 @@ function orderCardHtml(order) {
           <div class="desk-order-buttons">
             ${reviewReason ? phoneReviewControls(order) : ""}
             ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${scheduled&&order.status==="NEW"?"Accept scheduled delivery":action[1]}</button>` : ""}
+            <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
             ${tracking.isActive(order.status) && !(takeaway && order.status === "READY") ? `<button type="button" class="desk-button edit-order-eta" data-id="${id}">Update ETA</button>` : ""}
             <button type="button" class="desk-button kitchen-ticket" data-id="${id}">Print KOT</button>
             ${order.status === "NEW" ? `<button type="button" class="desk-button desk-danger cancel-master-order" data-id="${id}" data-order-id="${orderId}" data-scheduled="${Boolean(scheduled)}">${scheduled?"Reject scheduled delivery":"Cancel order"}</button>` : ""}
@@ -753,7 +755,6 @@ function orderCardHtml(order) {
           ${posReceiptSummary(order)}
           <div class="desk-order-buttons">
             <button type="button" class="desk-button status-wa" data-id="${id}" data-phone="${esc(phone)}">WhatsApp status</button>
-            <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
             ${order.status === "DELIVERED" && reviewSettings.googleEnabled ? `<button type="button" class="desk-button review-wa" data-id="${id}">Request Google review</button>` : ""}
             ${fraudPhone(order) ? `<button type="button" class="desk-button desk-danger fraud-flag-toggle" data-id="${id}">${fraudFlags.has(fraudPhone(order)) ? "Remove fake-order flag" : "Mark confirmed fake"}</button>` : ""}
             ${closed ? "" : `<label class="desk-status-control">Change status<select class="order-status" data-id="${id}">
@@ -765,7 +766,7 @@ function orderCardHtml(order) {
       </div>
     </details>
     ${takeaway?"":`<div class="desk-delivery-strip">
-      <div class="desk-delivery-summary"><strong>Delivery location</strong><span>${esc(address||(map?"Customer map pin saved":"Location unavailable"))}</span></div>
+      <div class="desk-delivery-summary"><strong>Delivery location</strong><span>${esc(address||(map?"Address not saved · confirm with customer":"Location unavailable"))}</span></div>
       ${distance===null?"":`<span class="desk-delivery-distance">${distance.toFixed(1)} km by road</span>`}
     </div>`}
   </article>`;
@@ -980,7 +981,7 @@ function showNewOrder(o){
   const routeMinutes=Number(o.routeDurationMin||o.estimatedDeliveryMinutes||0);
   const routeText=routeMinutes>0?Math.round(routeMinutes)+" min":"Not recorded";
   const mapUrl=orderMapUrl(o);
-  const address=orderDeliveryAddress(o)||(mapUrl?"Customer map pin saved":"Delivery location unavailable");
+  const address=orderDeliveryAddress(o)||(mapUrl?"Address not saved · confirm with customer":"Delivery location unavailable");
   const scheduled=window.BGPickup.pickupLabel(o.deliveryAt,true);
   $("#newOrderSummary").innerHTML=`
     <div class="new-order-customer-line"><b>${esc(o.name||"Customer")}</b><span>₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>
@@ -1226,8 +1227,7 @@ function shareOrderWhatsApp(id){
 🆔 Order ID: ${window.BGOrderReference(o.orderId||id)}
 👤 Customer: ${o.name||"—"}
 📞 Phone: ${o.phone||"—"}
-📍 Address: ${o.address||"—"}
-🗺️ Customer Location: ${orderMapUrl(o)||"Please contact customer for location"}
+📍 Address: ${o.orderType==="takeaway"?"Collect in store":orderDeliveryAddress(o)||"Please confirm address with the customer"}
 📌 Status: ${o.status||"NEW"}
 🚚 Order Type: ${o.orderType||"Order"}${orderDistanceKm(o)!==null?`\n📏 Distance: ${orderDistanceKm(o).toFixed(1)} km`:""}
 
