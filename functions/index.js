@@ -203,17 +203,41 @@ const {validatePrices, deliveryRule, verifyRoadRoute} = require('./order-validat
 
 const {couponCheckout} = require('./coupons');
 exports.couponCheckoutV1 = onCall({region:'us-central1'}, request => couponCheckout(getFirestore(), request));
+exports.scheduledDeliveryCheckoutV1 = onCall({region:'us-central1'}, request => {
+  const order = request.data?.order;
+  if (order?.orderType !== 'delivery' || !Number.isSafeInteger(order.deliveryAt)) {
+    throw new HttpsError('invalid-argument', 'Choose an available delivery time.');
+  }
+  return couponCheckout(getFirestore(), request);
+});
+const {deliverySlotStillPossible} = require('./pickup-slots');
 
 exports.acceptVerifiedOrderV2 = onCall({region: 'us-central1'}, async request => {
   if (request.auth?.uid !== MASTER_UID || request.auth.token.firebase?.sign_in_provider !== 'password') {
     throw new HttpsError('permission-denied', 'Sign in with the Master account.');
   }
-  const {id, expectedMinutes} = request.data || {};
-  if (typeof id !== 'string' || !id || id.includes('/') || !Number.isInteger(expectedMinutes) || expectedMinutes < 15 || expectedMinutes > 240) {
+  const {id, expectedMinutes, rejectScheduled, confirmDeliveryAt} = request.data || {};
+  if (typeof id !== 'string' || !id || id.includes('/') || (rejectScheduled !== true && !Number.isSafeInteger(confirmDeliveryAt) &&
+      (!Number.isInteger(expectedMinutes) || expectedMinutes < 15 || expectedMinutes > 240))) {
     throw new HttpsError('invalid-argument', 'Select an order and a valid delivery estimate.');
   }
   const db = getFirestore();
   const ref = db.collection('orders').doc(id);
+  if (rejectScheduled === true) {
+    return db.runTransaction(async transaction => {
+      const snap = await transaction.get(ref);
+      const order = snap.data();
+      if (order?.status !== 'NEW' || order.orderType !== 'delivery' || !Number.isSafeInteger(order.deliveryAt)) {
+        throw new HttpsError('failed-precondition', 'This scheduled order is no longer awaiting a decision.');
+      }
+      const updatedAt = FieldValue.serverTimestamp();
+      const cancelReason = 'The restaurant could not accept your selected delivery time.';
+      transaction.update(ref, {status:'CANCELLED',cancelledBy:'master',cancelReason,updatedAt,
+        statusHistory:FieldValue.arrayUnion({status:'CANCELLED',at:Date.now(),by:request.auth.uid})});
+      transaction.set(db.collection('publicStatuses').doc(id), {status:'CANCELLED',cancelReason,updatedAt}, {merge:true});
+      return {status:'CANCELLED'};
+    });
+  }
   const pending = await ref.get();
   if (!pending.exists || !await checkNewOrderBurst(db, id, pending.data().customerId)) {
     throw new HttpsError('failed-precondition', 'This order is no longer eligible for acceptance.');
@@ -222,6 +246,9 @@ exports.acceptVerifiedOrderV2 = onCall({region: 'us-central1'}, async request =>
   if (!initial.exists || initial.data().status !== 'NEW') throw new HttpsError('failed-precondition', 'This order is no longer waiting for acceptance.');
   if (pendingOrderDeadline(initial.data()) <= Date.now()) {
     throw new HttpsError('failed-precondition', 'The order acceptance window has expired.');
+  }
+  if (confirmDeliveryAt != null && initial.data().deliveryAt !== confirmDeliveryAt) {
+    throw new HttpsError('failed-precondition', 'The selected delivery time changed. Refresh the order.');
   }
   const takeaway = initial.data().orderType === 'takeaway';
   const route = takeaway ? null : await verifyRoadRoute(initial.data().customerLocation);
@@ -241,7 +268,15 @@ exports.acceptVerifiedOrderV2 = onCall({region: 'us-central1'}, async request =>
     if (route && Number.isInteger(settings.maxRoadKm) && settings.maxRoadKm > 0 && route.meters > settings.maxRoadKm * 1000) {
       throw new HttpsError('failed-precondition', 'This address is outside the current delivery area.');
     }
-    if (Number.isInteger(settings.kitchenLimit) && settings.kitchenLimit > 0 && kitchen.size >= settings.kitchenLimit) {
+    const requestedAt = snap.data().deliveryAt;
+    const nowForCapacity = Date.now();
+    const target = requestedAt ?? nowForCapacity;
+    const kitchenLoad = kitchen.docs.filter(doc => {
+      const active = doc.data();
+      const due = active.deliveryAt ?? nowForCapacity;
+      return Math.abs(due - target) <= 60 * 60000;
+    }).length;
+    if (Number.isInteger(settings.kitchenLimit) && settings.kitchenLimit > 0 && kitchenLoad >= settings.kitchenLimit) {
       throw new HttpsError('failed-precondition', 'Kitchen capacity reached. Wait for a kitchen order to become ready.');
     }
     const order = snap.data();
@@ -254,17 +289,21 @@ exports.acceptVerifiedOrderV2 = onCall({region: 'us-central1'}, async request =>
     }
     const total = (Math.round(subtotal * 100) - Math.round((order.couponDiscount || 0) * 100)) / 100;
     const now = Date.now();
+    if (requestedAt != null && !deliverySlotStillPossible(settings, now, requestedAt, route?.minutes)) {
+      throw new HttpsError('failed-precondition', 'The selected delivery time is no longer available. Reject the order to notify the customer.');
+    }
     const updatedAt = FieldValue.serverTimestamp();
     const distanceKm = route ? route.meters / 1000 : null;
+    const estimate = requestedAt == null ? {expectedDeliveryMinutes:expectedMinutes} : {};
     transaction.update(ref, {
-      status: 'ACCEPTED', acceptedAt: now, expectedDeliveryMinutes: expectedMinutes, updatedAt,
+      status: 'ACCEPTED', acceptedAt: now, ...estimate, updatedAt,
       statusHistory: FieldValue.arrayUnion({status: 'ACCEPTED', at: now, by: request.auth.uid}),
       total, ...(route ? { minOrder: rule.minOrder, rule: rule.label, distanceKm,
         distanceType: route.source + ' verified road distance', routeDurationMin: route.minutes } : {})
     });
     transaction.set(db.collection('publicStatuses').doc(id), {
       orderId: id, customerId: order.customerId, status: 'ACCEPTED',
-      acceptedAt: now, expectedDeliveryMinutes: expectedMinutes, updatedAt
+      acceptedAt: now, ...estimate, updatedAt
     }, {merge: true});
     return {total, minOrder: rule?.minOrder ?? null, distanceKm};
   });

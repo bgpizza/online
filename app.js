@@ -114,6 +114,28 @@ function renderPickupTimes(){
       :"Choose a pickup time at least 30 minutes from now.";
 }
 
+function isScheduledDelivery(){
+  return !isTakeaway()&&$("#checkoutDeliveryMode")?.value==="scheduled";
+}
+function renderDeliveryTimes(){
+  const section=$("#checkoutDeliveryTime");
+  if(!section)return;
+  section.hidden=isTakeaway();
+  const field=$("#checkoutDeliverySlotField");
+  field.hidden=!isScheduledDelivery();
+  if(field.hidden)return;
+  const select=$("#checkoutDeliverySlot");
+  const previous=Number(select.value);
+  const slots=window.BGPickup.scheduledDeliverySlots(pickupHours,Date.now(),routeDurationMin);
+  select.replaceChildren(new Option(slots.length?"Choose a delivery time":"No later times available today",""));
+  for(const slot of slots)select.add(new Option(window.BGPickup.pickupLabel(slot),String(slot)));
+  if(slots.includes(previous))select.value=String(previous);
+  select.disabled=slots.length===0;
+  $("#checkoutDeliveryTimeHint").textContent=slots.length
+    ?"The restaurant will confirm your selected time after reviewing the order."
+    :"Choose As soon as possible to check immediate delivery availability.";
+}
+
 function setOrderType(value){
   if(value==="takeaway"&&pickupHours.shopEnabled===false)return;
   if(orderSubmitting||!["delivery","takeaway"].includes(value)||value===orderType)return;
@@ -133,6 +155,7 @@ function setOrderType(value){
   const takeawayNotice=document.getElementById("checkoutTakeawayNotice");
   if(takeawayNotice)takeawayNotice.hidden=!isTakeaway();
   renderPickupTimes();
+  renderDeliveryTimes();
   updateCheckoutDeliveryOffNotice();
   renderCart();
   renderCheckoutOrderSummary();
@@ -152,6 +175,7 @@ const applyCustomerDeliverySchedule=window.BGDeliverySchedule.watch((on,resumeAt
   deliveryResumeAt=resumeAt;
   updateDeliveryUI();
   if(isTakeaway())renderPickupTimes();
+  renderDeliveryTimes();
   if(changed){
     renderDeliveryEligibilityBar();
     renderCart();
@@ -464,6 +488,8 @@ function init(){
   }
   $("#checkoutBtn")?.addEventListener("click",openCheckout);
   $("#confirmProceedOrder")?.addEventListener("click",proceedOrder);
+  $("#checkoutDeliveryMode")?.addEventListener("change",()=>{renderDeliveryTimes();renderCheckoutOrderSummary();});
+  $("#checkoutDeliverySlot")?.addEventListener("change",renderCheckoutOrderSummary);
   $("#checkoutModal")?.addEventListener("keydown",event=>{
     if(event.key==="Escape"){event.preventDefault();closeCheckout();$("#checkoutBtn")?.focus();}
   });
@@ -1284,11 +1310,13 @@ function renderCheckoutOrderSummary(){
       :'<div class="checkout-summary-note warning">Add '+money(delivery.rule.minOrder-total)+' more to meet the '+money(delivery.rule.minOrder)+' minimum order.</div>')
     :(deliveryEnabled?'<div class="checkout-summary-note warning">Confirm your delivery location to see the minimum order.</div>':'<div class="checkout-summary-note warning">Delivery is currently OFF. Orders cannot be submitted.</div>');
   const count=cart.reduce((n,item)=>n+Number(item.qty||1),0);
+  const scheduledLabel=isScheduledDelivery()?window.BGPickup.pickupLabel(Number($("#checkoutDeliverySlot").value)):"";
   box.innerHTML='<div class="checkout-summary-heading"><h3>Order summary</h3><span>'+count+(count===1?' item':' items')+'</span></div>'+
     items+
     '<div class="checkout-summary-divider"></div>'+
     '<div class="checkout-summary-item"><span>Items subtotal</span><b>'+money(total)+'</b></div>'+
     '<div class="checkout-summary-item"><span>'+(isTakeaway()?"Takeaway":"Delivery")+'</span><b class="'+(deliveryText==="Free"?"is-free":"")+'">'+deliveryText+'</b></div>'+
+    (scheduledLabel?'<div class="checkout-summary-item"><span>Requested time</span><b>'+escHtml(scheduledLabel)+'</b></div>':"")+
     (coupon?'<div class="checkout-summary-item checkout-coupon-discount"><span>Coupon · '+escHtml(coupon.code)+'</span><b>−'+money(coupon.discount)+'</b></div>':'')+
     '<div class="checkout-summary-total"><span>Total</span><strong>'+money(payable)+'</strong></div>'+
     minText;
@@ -2305,6 +2333,7 @@ async function openCheckout({preserveContact=false}={}){
   checkoutModal?.classList.add("show");
   checkoutModal?.setAttribute("aria-hidden","false");
   if(isTakeaway())renderPickupTimes();
+  renderDeliveryTimes();
   updateCheckoutDeliveryOffNotice();
   renderCheckoutOrderSummary();
   checkoutModal.querySelector(".checkout-scroll").scrollTop=0;
@@ -2347,6 +2376,13 @@ async function proceedOrderCore(){
       ?"No pickup times are currently available."
       :"Please choose an available pickup time.";
     $("#checkoutPickupTime").focus();
+    return;
+  }
+  const deliveryAt=isScheduledDelivery()?Number($("#checkoutDeliverySlot").value):null;
+  if(deliveryAt!==null&&!window.BGPickup.scheduledDeliverySlots(pickupHours,Date.now(),routeDurationMin).includes(deliveryAt)){
+    renderDeliveryTimes();
+    $("#checkoutDeliveryTimeHint").textContent="Please choose an available delivery time.";
+    ($("#checkoutDeliverySlot").disabled?$("#checkoutDeliveryMode"):$("#checkoutDeliverySlot")).focus();
     return;
   }
   const instructionsInput=document.getElementById("orderInstructions");
@@ -2397,7 +2433,7 @@ async function proceedOrderCore(){
   }
   let payable=total;
   const fingerprintBytes = new TextEncoder().encode(JSON.stringify([
-    verifiedUser.uid, orderType, ...(isTakeaway() ? [pickupAt] : []), name, phone, alternatePhone, orderInstructions, lat, lon, total, items, coupon?.code, coupon?.discount
+    verifiedUser.uid, orderType, ...(isTakeaway() ? [pickupAt] : deliveryAt!==null ? [deliveryAt] : []), name, phone, alternatePhone, orderInstructions, lat, lon, total, items, coupon?.code, coupon?.discount
   ]));
   const digest = await crypto.subtle.digest("SHA-256", fingerprintBytes);
   const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -2409,19 +2445,19 @@ async function proceedOrderCore(){
   try { sessionStorage.setItem(ORDER_ATTEMPT_KEY,attemptJson); }catch {}
   try { localStorage.setItem(ORDER_ATTEMPT_KEY,attemptJson); }catch {}
   const order=isTakeaway()?{orderId,orderType,pickupAt,name:customerProfile.name,phone,
-    orderInstructions,total:Number(total),items}:{orderId,orderType,name:customerProfile.name,phone,...(alternatePhone ? {alternatePhone} : {}),customerId:customerProfile.uid||null,orderInstructions,address:customerLocation.fullAddress||"Delivery address confirmed",deliveryAddress:customerLocation.fullAddress||"",addressDetails:customerLocation.addressDetails||null,customerLocation:{lat,lon,accuracy:customerLocation.accuracy?Number(customerLocation.accuracy):null,source:customerLocation.source||"confirmed-location"},locationUrl,googleMapsUrl:locationUrl,mapUrl:locationUrl,mapLink:locationUrl,distanceKm:Number(distanceKm.toFixed(2)),routeDurationMin:routeDurationMin?Number(routeDurationMin.toFixed(1)):null,distanceType:`${routeDistanceSource||"Road"} road distance`,rule:rule.label,minOrder:rule.minOrder,total:Number(total),status:"NEW",createdAt:firebase.firestore.FieldValue.serverTimestamp(),items};
+    orderInstructions,total:Number(total),items}:{orderId,orderType,...(deliveryAt!==null?{deliveryAt}:{}),name:customerProfile.name,phone,...(alternatePhone ? {alternatePhone} : {}),customerId:customerProfile.uid||null,orderInstructions,address:customerLocation.fullAddress||"Delivery address confirmed",deliveryAddress:customerLocation.fullAddress||"",addressDetails:customerLocation.addressDetails||null,customerLocation:{lat,lon,accuracy:customerLocation.accuracy?Number(customerLocation.accuracy):null,source:customerLocation.source||"confirmed-location"},locationUrl,googleMapsUrl:locationUrl,mapUrl:locationUrl,mapLink:locationUrl,distanceKm:Number(distanceKm.toFixed(2)),routeDurationMin:routeDurationMin?Number(routeDurationMin.toFixed(1)):null,distanceType:`${routeDistanceSource||"Road"} road distance`,rule:rule.label,minOrder:rule.minOrder,total:Number(total),status:"NEW",createdAt:firebase.firestore.FieldValue.serverTimestamp(),items};
 
   const orderRef=db.collection("orders").doc(orderId);
   try{
     const {createdAt,...details}=order;
-    const checkout=firebase.app().functions("us-central1").httpsCallable("couponCheckoutV1",{timeout:20000});
+    const checkout=firebase.app().functions("us-central1").httpsCallable(deliveryAt!==null?"scheduledDeliveryCheckoutV1":"couponCheckoutV1",{timeout:20000});
     const result=coupon
       ? await window.BGCheckoutCoupon.submit(coupon,details)
       : (await checkout({order:details})).data;
     payable=result.total;
     orderId=result.orderId||orderId;
   }catch(e){
-    const conclusive=["functions/failed-precondition","functions/resource-exhausted","functions/invalid-argument","functions/permission-denied","functions/unauthenticated"].includes(e.code);
+    const conclusive=["functions/failed-precondition","functions/resource-exhausted","functions/invalid-argument","functions/permission-denied","functions/unauthenticated","functions/not-found"].includes(e.code);
     let existing=null;
     if(!conclusive){
       const button=$("#confirmProceedOrder");
@@ -2459,7 +2495,8 @@ async function proceedOrderCore(){
       }
       if(conclusive){
         if(isTakeaway())renderPickupTimes();
-        alert(e.message);
+        renderDeliveryTimes();
+        alert(deliveryAt!==null&&e.code==="functions/not-found"?"Scheduled delivery is temporarily unavailable. Please try again shortly.":e.message);
         return;
       }
       console.error("Firebase order save failed:",e);
@@ -2545,7 +2582,8 @@ function renderTrackStatus(s, statusData={}){
   const updatedText=updatedDate&&!Number.isNaN(updatedDate.getTime())?updatedDate.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"}):"Live status";
   const progressHtml=`<div class="customer-track-progress"><div class="customer-track-progress-head"><span>Order progress</span><b>${progress}%</b></div><div class="customer-track-progress-bar"><span style="width:${progress}%"></span></div><small>Last update: ${escHtml(updatedText)}</small></div>`;
   const pickup=takeaway?window.BGPickup.pickupLabel(statusData.pickupAt,true):"";
-  let etaHtml=pickup?`<div class="customer-eta"><strong>Requested pickup time</strong><span>${escHtml(pickup)}</span></div>`:"";
+  const scheduledTime=!takeaway?window.BGPickup.pickupLabel(statusData.deliveryAt,true):"";
+  let etaHtml=scheduledTime?`<div class="customer-eta"><strong>${s==="NEW"?"Requested delivery · awaiting confirmation":"Scheduled delivery"}</strong><span>${escHtml(scheduledTime)}</span></div>`:pickup?`<div class="customer-eta"><strong>Requested pickup time</strong><span>${escHtml(pickup)}</span></div>`:"";
   const times=window.BGOrderTracking.milestoneTimes(statusData);
   const milestone=step=>window.BGOrderTracking.formatTime(times[step]);
   box.innerHTML=`<div class="track-status-top"><div><small>${statusData.orderId?"ORDER #"+escHtml(window.BGOrderReference(statusData.orderId)):"ORDER STATUS"}</small><strong>${escHtml(label(s))}</strong></div><span class="track-live-dot">● LIVE</span></div>${cancelBtn}${progressHtml}<div class="track-timeline${takeaway?" takeaway-timeline":""}">${steps.map((step,i)=>`<div class="track-step ${i<=idx?"done":""} ${i===idx?"current":""}"><span>${i<idx?"✓":i===idx?"●":""}</span><b>${escHtml(label(step))}</b>${milestone(step)?`<small>${escHtml(milestone(step))}</small>`:""}</div>`).join("")}</div>${etaHtml}<div class="tracking-eta-slot"></div><a class="secondary tracking-contact" href="tel:+918240266267">Call Bake &amp; Grill</a>`;
@@ -2598,7 +2636,7 @@ function subscribeToOrder(id,{remember=true}={}){
       data.total=privateOrder.total;
       data.canRequestCorrection=privateOrder.customerId===window.auth?.currentUser?.uid;
       data.correction=privateOrder.correction;
-      for(const field of ["orderType","pickupAt","createdAt","statusHistory"]){
+      for(const field of ["orderType","pickupAt","deliveryAt","createdAt","statusHistory"]){
         if(privateOrder[field]!=null)data[field]=privateOrder[field];
       }
     }

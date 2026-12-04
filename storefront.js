@@ -15,7 +15,7 @@
     remove.hidden = !input.value.trim();
     refresh();
   };
-  const callable = () => firebase.app().functions('us-central1').httpsCallable('couponCheckoutV1', {timeout:20000});
+  const callable = (order) => firebase.app().functions('us-central1').httpsCallable(order?.deliveryAt != null?'scheduledDeliveryCheckoutV1':'couponCheckoutV1', {timeout:20000});
   window.BGCheckoutCoupon = {
     current(key) {
       if (applied && applied.key !== key) {
@@ -27,7 +27,7 @@
     },
     hasCode: () => Boolean(input.value.trim()),
     reset: () => setCode(''),
-    submit: async (coupon, order) => (await callable()({
+    submit: async (coupon, order) => (await callable(order)({
       code:coupon.code, order, expectedDiscount:coupon.discount, installationId:coupon.installationId ?? null
     })).data
   };
