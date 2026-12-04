@@ -2418,6 +2418,15 @@ async function proceedOrderCore(){
     alert("Your delivery map point is missing. Please reopen location selection, place the pin on your home or delivery gate, and confirm again.");
     return;
   }
+  const deliveryAddress=isTakeaway()?"":[customerLocation.fullAddress,formatManualAddress(customerLocation.addressDetails??{})]
+    .map(value=>String(value??"").replace(/https?:\/\/\S+/gi,"").trim())
+    .find(value=>value&&!/^(?:www\.|maps\.app\.goo\.gl|goo\.gl\/maps|delivery address confirmed$|address unavailable$|address not available$)/i.test(value)&&
+      !/^[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?$/.test(value));
+  if(!isTakeaway()&&!deliveryAddress){
+    alert("Please enter your delivery address and confirm the map pin.");
+    showLocationChoice();
+    return;
+  }
   // Coordinates stay in order data for routing and map links; they are never printed as plain text in customer/admin UI.
   // Create one canonical clickable Google Maps URL from the confirmed customer pin.
   // The customer never needs to type or see latitude/longitude.
@@ -2445,7 +2454,7 @@ async function proceedOrderCore(){
   try { sessionStorage.setItem(ORDER_ATTEMPT_KEY,attemptJson); }catch {}
   try { localStorage.setItem(ORDER_ATTEMPT_KEY,attemptJson); }catch {}
   const order=isTakeaway()?{orderId,orderType,pickupAt,name:customerProfile.name,phone,
-    orderInstructions,total:Number(total),items}:{orderId,orderType,...(deliveryAt!==null?{deliveryAt}:{}),name:customerProfile.name,phone,...(alternatePhone ? {alternatePhone} : {}),customerId:customerProfile.uid||null,orderInstructions,address:customerLocation.fullAddress||"Delivery address confirmed",deliveryAddress:customerLocation.fullAddress||"",addressDetails:customerLocation.addressDetails||null,customerLocation:{lat,lon,accuracy:customerLocation.accuracy?Number(customerLocation.accuracy):null,source:customerLocation.source||"confirmed-location"},locationUrl,googleMapsUrl:locationUrl,mapUrl:locationUrl,mapLink:locationUrl,distanceKm:Number(distanceKm.toFixed(2)),routeDurationMin:routeDurationMin?Number(routeDurationMin.toFixed(1)):null,distanceType:`${routeDistanceSource||"Road"} road distance`,rule:rule.label,minOrder:rule.minOrder,total:Number(total),status:"NEW",createdAt:firebase.firestore.FieldValue.serverTimestamp(),items};
+    orderInstructions,total:Number(total),items}:{orderId,orderType,...(deliveryAt!==null?{deliveryAt}:{}),name:customerProfile.name,phone,...(alternatePhone ? {alternatePhone} : {}),customerId:customerProfile.uid||null,orderInstructions,address:deliveryAddress,deliveryAddress,addressDetails:customerLocation.addressDetails||null,customerLocation:{lat,lon,accuracy:customerLocation.accuracy?Number(customerLocation.accuracy):null,source:customerLocation.source||"confirmed-location"},locationUrl,googleMapsUrl:locationUrl,mapUrl:locationUrl,mapLink:locationUrl,distanceKm:Number(distanceKm.toFixed(2)),routeDurationMin:routeDurationMin?Number(routeDurationMin.toFixed(1)):null,distanceType:`${routeDistanceSource||"Road"} road distance`,rule:rule.label,minOrder:rule.minOrder,total:Number(total),status:"NEW",createdAt:firebase.firestore.FieldValue.serverTimestamp(),items};
 
   const orderRef=db.collection("orders").doc(orderId);
   try{

@@ -67,8 +67,13 @@ function orderDetails(order, auth) {
   const {orderId, name, phone, alternatePhone, orderInstructions, address, customerLocation, items, total} = order;
   const {lat, lon} = customerLocation || {};
   const takeaway = order.orderType === 'takeaway';
-  const invalidDelivery = typeof address !== 'string' || !address.trim() || address.length > 600
-    || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180
+  if (!takeaway && (typeof address !== 'string' || !address.trim() || address.length > 600
+    || /https?:\/\/|(?:^|\s)(?:www\.|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(address)
+    || /^(delivery address confirmed|address unavailable|address not available)$/i.test(address.trim())
+    || /^[-+]?\d+(?:\.\d+)?\s*,\s*[-+]?\d+(?:\.\d+)?$/.test(address.trim()))) {
+    throw new HttpsError('invalid-argument', 'Enter your delivery address and confirm the map pin before ordering.');
+  }
+  const invalidDelivery = !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180
     || (lat === 0 && lon === 0);
   if (typeof orderId !== 'string' || !/^BG[0-9A-F]{16}$/.test(orderId) || typeof name !== 'string' || !name.trim() || name.length > 80
     || !/^\d{10}$/.test(phone) || auth.token.phone_number !== '+91' + phone
@@ -83,7 +88,7 @@ function orderDetails(order, auth) {
   const map = 'https://www.google.com/maps?q=' + encodeURIComponent(lat + ',' + lon);
   return {
     orderId, name, phone, ...(alternatePhone ? {alternatePhone} : {}), customerId: auth.uid,
-    orderType: 'delivery', ...(order.deliveryAt != null ? {deliveryAt:order.deliveryAt} : {}), address, deliveryAddress: address, customerLocation: {lat, lon},
+    orderType: 'delivery', ...(order.deliveryAt != null ? {deliveryAt:order.deliveryAt} : {}), address: address.trim(), deliveryAddress: address.trim(), customerLocation: {lat, lon},
     locationUrl: map, googleMapsUrl: map, mapUrl: map, mapLink: map,
     orderInstructions: String(orderInstructions || '').slice(0, 500),
     distanceKm: Number.isFinite(order.distanceKm) ? order.distanceKm : null,
