@@ -1323,13 +1323,33 @@ function sendOrderReviewWhatsApp(id){
 
 let unsubscribeNeededItems=null;
 let neededItemsSnapshot=null;
+let neededItemsStatus="loading";
+const purchaseSyncStates={
+  loading:{label:"Loading",title:"Loading purchase list",detail:"Checking for the latest list from the shop."},
+  waiting:{label:"Awaiting first sync",title:"No POS list synced yet",detail:"On the shop POS, open Website orders and connect to Master."},
+  offline:{label:"Connection unavailable",title:"Waiting for a connection",detail:"The purchase list will appear once Master reconnects."},
+  error:{label:"Sync unavailable",title:"Could not load needed items",detail:"Check your connection and sign in to Master again."},
+  live:{label:"Synced",title:"Nothing to purchase",detail:"Items marked Needed in the POS will appear here."},
+  cached:{label:"Cached list",title:"Nothing to purchase in the saved list",detail:"Reconnect to check for newer changes."}
+};
 function renderNeededItems() {
-  const query=($("#purchaseMasterSearch")?.value??"").trim().toLowerCase();
+  const search=$("#purchaseMasterSearch");
+  const query=search.value.trim().toLowerCase();
   const names=neededItemsSnapshot?.items??[];
   const matches=names.filter(name=>name.toLowerCase().includes(query));
+  const status=purchaseSyncStates[neededItemsStatus];
+  $("#purchaseSyncStatus").dataset.state=neededItemsStatus;
+  $("#purchaseSyncLabel").textContent=status.label;
+  $("#purchaseSyncDetail").textContent=neededItemsSnapshot?.published??"";
   $("#purchaseNeededCount").textContent=neededItemsSnapshot?String(names.length):"—";
-  $("#purchaseFilterCount").textContent=neededItemsSnapshot?(names.length===0?"Nothing to buy right now.":matches.length===0?"No matching items.":"Showing "+matches.length+" of "+names.length):"";
-  $("#purchaseMasterItems").replaceChildren(...matches.map(name=>{
+  search.disabled=names.length===0;
+  $("#purchaseFilterCount").textContent=query&&names.length?"Showing "+matches.length+" of "+names.length:"";
+  const empty=$("#purchaseEmpty"),list=$("#purchaseMasterItems");
+  empty.hidden=matches.length>0;
+  list.hidden=matches.length===0;
+  $("#purchaseEmptyTitle").textContent=names.length?"No matching items":status.title;
+  $("#purchaseEmptyDetail").textContent=names.length?"Try a different item name.":status.detail;
+  list.replaceChildren(...matches.map(name=>{
     const row=document.createElement("li");
     row.textContent=name;
     return row;
@@ -1339,22 +1359,22 @@ function stopNeededItems() {
   unsubscribeNeededItems?.();
   unsubscribeNeededItems=null;
   neededItemsSnapshot=null;
-  $("#purchaseSyncStatus").textContent="Waiting for POS data…";
+  neededItemsStatus="loading";
+  $("#purchaseMasterSearch").value="";
   renderNeededItems();
 }
 function startNeededItems() {
   stopNeededItems();
   unsubscribeNeededItems=db.collection("masterPurchaseLists").doc("register").onSnapshot({includeMetadataChanges:true},doc=>{
     const data=doc.data();
-    neededItemsSnapshot=data&&Array.isArray(data.items)?{items:data.items.filter(name=>typeof name==="string")}:null;
     const when=data?.publishedAt?.toDate?.();
-    const published=when?new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(when)+" IST":"";
-    $("#purchaseSyncStatus").textContent=published?(doc.metadata.fromCache?"Cached list · Last POS sync ":"Last POS sync ")+published:
-      (doc.metadata.fromCache?"Waiting for a connection to load the list.":"No POS list synced yet. Connect the register to Master.");
+    const published=when?"Last POS sync "+new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(when)+" IST":"";
+    neededItemsSnapshot=data&&Array.isArray(data.items)?{items:data.items.filter(name=>typeof name==="string"),published}:null;
+    neededItemsStatus=neededItemsSnapshot?(doc.metadata.fromCache?"cached":"live"):(doc.metadata.fromCache?"offline":"waiting");
     renderNeededItems();
   },error=>{
     console.error("Needed Items listener:",error);
-    $("#purchaseSyncStatus").textContent="Could not load the POS list. Check your connection and Master access.";
+    neededItemsStatus="error";
     neededItemsSnapshot=null;
     renderNeededItems();
   });

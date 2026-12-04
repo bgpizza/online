@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="promotions.css?v=20261124-coupon-stats-v1">
 <link rel="stylesheet" href="master-workspace.css?v=behaviour-v1">
 <link rel="stylesheet" href="premium-ui.css?v=forest-gold-v1">
-<link rel="stylesheet" href="master-operations.css?v=20261204-needed-items">
+<link rel="stylesheet" href="master-operations.css?v=20261204-purchase-workspace">
 <link rel="stylesheet" href="master-dashboard.css?v=1">
 <link rel="stylesheet" href="master-order-desk.css?v=1">
 <link rel="stylesheet" href="master-customers.css?v=1">
@@ -365,15 +365,22 @@
     <div id="inventoryCards" class="inventory-cards"></div>
   </section>
 
-  <section id="viewPurchases" class="master-view">
-    <header class="inventory-heading"><h1>Needed Items</h1></header>
-    <p class="master-purchase-count"><b id="purchaseNeededCount">—</b> to purchase</p>
-    <p id="purchaseSyncStatus" class="master-note" role="status">Waiting for POS data…</p>
-    <div class="inventory-tools">
-      <label>Search needed items<input id="purchaseMasterSearch" type="search" placeholder="Item name" autocomplete="off"></label>
+  <section id="viewPurchases" class="master-view purchase-workspace">
+    <header class="purchase-hero">
+      <div class="purchase-hero-title"><h1>Needed Items</h1><p>Purchase list from the shop POS</p></div>
+      <div class="purchase-hero-count"><b id="purchaseNeededCount">—</b><span>To purchase</span></div>
+    </header>
+    <div class="purchase-sync" id="purchaseSyncStatus" data-state="loading" role="status">
+      <strong id="purchaseSyncLabel">Loading</strong><span id="purchaseSyncDetail"></span>
     </div>
-    <div class="inventory-results"><span id="purchaseFilterCount" aria-live="polite"></span></div>
-    <ul id="purchaseMasterItems" class="master-purchase-items"></ul>
+    <section class="purchase-card" aria-labelledby="purchaseListHeading">
+      <header class="purchase-card-head">
+        <div><h2 id="purchaseListHeading">Purchase list</h2><p id="purchaseFilterCount" aria-live="polite"></p></div>
+        <label class="purchase-search" for="purchaseMasterSearch"><span>Search items</span><input id="purchaseMasterSearch" type="search" placeholder="Search by item name" autocomplete="off" disabled></label>
+      </header>
+      <div class="purchase-empty" id="purchaseEmpty"><div class="purchase-empty-mark" aria-hidden="true"></div><strong id="purchaseEmptyTitle">Loading purchase list</strong><p id="purchaseEmptyDetail"></p></div>
+      <ul id="purchaseMasterItems" class="master-purchase-items" hidden></ul>
+    </section>
   </section>
 
   <section id="viewAnalytics" class="master-view">
@@ -591,7 +598,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=5"></script>
 <script defer src="order-tracking.js?v=20261130-dispatch-eta"></script>
-<script defer src="master.js?v=20261204-needed-items"></script>
+<script defer src="master.js?v=20261204-purchase-workspace"></script>
 <script defer src="master-push.js?v=yellow-icon-v1"></script>
 <script defer src="master-ui.js?v=20261204-needed-items"></script>
 <script defer src="master-enhancements.js?v=yellow-icon-v1"></script>
