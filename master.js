@@ -376,7 +376,28 @@ function orderDistanceKm(o){
   return null;
 }
 function renderOrderTabs(){const counts={ALL:currentOrders.length,NEW:0,ACCEPTED:0,PREPARING:0,READY:0,"OUT FOR DELIVERY":0,DELIVERED:0};currentOrders.forEach(o=>{if(counts[o.status]!==undefined)counts[o.status]++});$("#countAll").textContent=counts.ALL;$("#countNEW").textContent=counts.NEW;const badge=$("#masterNewCount");badge.textContent=counts.NEW;badge.hidden=!counts.NEW;$("#countACCEPTED").textContent=counts.ACCEPTED;$("#countPREPARING").textContent=counts.PREPARING;$("#countREADY").textContent=counts.READY;$("#countOUT").textContent=counts["OUT FOR DELIVERY"];$("#countDELIVERED").textContent=counts.DELIVERED;document.querySelectorAll(".order-tab").forEach(b=>b.classList.toggle("active",b.dataset.status===activeOrderTab));}
-const PHONE_REVIEW_TOTAL = 800;
+const PHONE_REVIEW_HISTORY_MS = 30 * 86400000;
+const PHONE_CONFIRMATION_TIMEOUT = "The restaurant could not confirm the order by phone in time.";
+const MASTER_CANCEL_REASONS = {
+  1: "Could not reach customer",
+  2: "Incorrect address",
+  3: "Customer requested cancellation",
+  4: "Restaurant unavailable / other"
+};
+function recordedCancellation(order) {
+  return (Array.isArray(order.statusHistory) ? order.statusHistory : []).findLast(entry => entry?.status === "CANCELLED");
+}
+function askCancellationReason() {
+  const options = Object.entries(MASTER_CANCEL_REASONS).map(([key, label]) => key + ". " + label);
+  const answer = prompt("Choose a cancellation reason (1–4):\n" + options.join("\n"));
+  if (answer === null) return null;
+  const key = answer.trim();
+  if (!Object.hasOwn(MASTER_CANCEL_REASONS, key)) {
+    alert("Enter a number from 1 to 4 to cancel the order.");
+    return null;
+  }
+  return MASTER_CANCEL_REASONS[key];
+}
 let fraudFlags = new Map();
 let lastOrdersSnapshot = null;
 let masterOrderLoadFailed = false;
@@ -394,8 +415,23 @@ function phoneReviewReason(order) {
   if (order.phoneReviewStartedAt) return "Phone confirmation pending";
   const flag = fraudFlags.get(phone);
   if (flag) return "Previously marked fake: " + flag.reason;
-  const fulfilled = currentOrders.some(item => fraudPhone(item) === phone && item.status === "DELIVERED");
-  return !fulfilled && Number(order.total) >= PHONE_REVIEW_TOTAL ? "First delivery at ₹800 or more" : "";
+  const orderKey = order.orderDocId || order.orderId;
+  const samePhone = currentOrders.filter(item =>
+    (item.orderDocId || item.orderId) !== orderKey && fraudPhone(item) === phone);
+  if (samePhone.some(item => ["NEW","ACCEPTED","PREPARING","READY","OUT FOR DELIVERY"].includes(item.status))) {
+    return "Another active order from this number";
+  }
+  const cutoff = Date.now() - PHONE_REVIEW_HISTORY_MS;
+  const failed = samePhone.filter(item => {
+    if (item.status !== "CANCELLED") return false;
+    const cancellation = recordedCancellation(item);
+    const at = cancellation?.at ?? item.updatedAt?.toMillis?.() ?? 0;
+    return at >= cutoff && (item.cancelReason === PHONE_CONFIRMATION_TIMEOUT ||
+      ["Could not reach customer", "Incorrect address"].includes(cancellation?.reason));
+  });
+  if (failed.length >= 2) return "Two or more failed confirmations in the last 30 days";
+  const fulfilled = samePhone.some(item => item.orderType !== "takeaway" && item.status === "DELIVERED");
+  return order.orderType !== "takeaway" && !fulfilled ? "First delivery · confirm by phone" : "";
 }
 
 async function startPhoneReview(id, button) {
@@ -719,7 +755,7 @@ function orderCardHtml(order) {
             ${pickup ? `<strong>Pickup · ${esc(pickup)}</strong>` : ""}
             ${scheduled ? `<strong>Requested delivery · ${esc(scheduled)}</strong>` : ""}
             ${etaLabel && (!pickup || order.eta?.at) ? `<strong class="${etaOverdue ? "desk-overdue" : ""}">${etaOverdue ? "Overdue" : "ETA"} · ${esc(etaLabel)}</strong>` : ""}
-            ${order.status === "CANCELLED" && order.cancelReason ? `<strong>${esc(order.cancelReason)}</strong>` : ""}
+            ${order.status === "CANCELLED" ? `<strong>${esc(order.cancelReason || recordedCancellation(order)?.reason || "")}</strong>` : ""}
           </div>
           <div class="desk-order-buttons">
             ${reviewReason ? phoneReviewControls(order) : ""}
@@ -1159,7 +1195,7 @@ async function updateStatus(id,status){
   try{
     const ref=db.collection("orders").doc(id),snap=await ref.get();
     if(!snap.exists){alert("Order not found.");return;}
-    const order=snap.data()||{},current=String(order.status||"NEW").toUpperCase();
+    const order={...snap.data(),orderDocId:snap.id},current=String(order.status||"NEW").toUpperCase();
     if(current==="DELIVERED"||current==="CANCELLED"){
       alert("This order is closed. Delivered/CANCELLED status cannot be changed.");
       renderOrders(await db.collection("orders").get());return;
@@ -1182,8 +1218,10 @@ async function updateStatus(id,status){
       }
       return;
     }
+    const reason=status==="CANCELLED"?askCancellationReason():null;
+    if(status==="CANCELLED"&&!reason)return;
     const now=Date.now();
-    const update={status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),statusHistory:firebase.firestore.FieldValue.arrayUnion({status,at:now,by:auth.currentUser?.uid||null})};
+    const update={status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),statusHistory:firebase.firestore.FieldValue.arrayUnion({status,at:now,by:auth.currentUser?.uid||null,...(reason?{reason}:{})})};
     const publicUpdate={orderId:trackingId,customerId:order.customerId||null,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
     if(status==="OUT FOR DELIVERY"){
       update.outForDeliveryAt=now;update.estimatedDeliveryMin=20;update.estimatedDeliveryMax=20;update.expectedDeliveryMinutes=20;
