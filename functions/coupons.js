@@ -4,13 +4,16 @@ const {FieldValue} = require('firebase-admin/firestore');
 const {validatePrices, validateStock, verifyRoadRoute, deliveryRule} = require('./order-validation');
 const {pickupSlots, pickupAcceptanceDeadline, scheduledDeliverySlots} = require('./pickup-slots');
 
-function couponDiscount(coupon, subtotal) {
+function couponDiscount(coupon, subtotal, items) {
   if (!coupon?.active) throw new HttpsError('failed-precondition', 'This coupon is unavailable.');
   if (coupon.startsAt != null && Date.now() < coupon.startsAt) {
     throw new HttpsError('failed-precondition', 'This coupon is not active yet.');
   }
   if (coupon.expiresAt != null && Date.now() >= coupon.expiresAt) {
     throw new HttpsError('failed-precondition', 'This coupon has expired.');
+  }
+  if (coupon.requiredMenuItem && !items.some(item => item.id === coupon.requiredMenuItem)) {
+    throw new HttpsError('failed-precondition', 'Add the eligible website offer item to use this coupon.');
   }
   if (subtotal < coupon.minimum) {
     const formatMoney = amount => '₹' + amount.toLocaleString('en-IN', {maximumFractionDigits: 2});
@@ -23,7 +26,15 @@ function couponDiscount(coupon, subtotal) {
   const paise = Math.round(subtotal * 100);
   const discount = coupon.type === 'percent' ? Math.round(paise * coupon.value / 100) : Math.round(coupon.value * 100);
   const cap = coupon.type === 'percent' && coupon.maxDiscount != null ? Math.round(coupon.maxDiscount * 100) : Infinity;
-  const savings = Math.min(discount, cap, paise - 1);
+  // Prices and add-ons have already been validated against the current menu.
+  const itemPrices = coupon.requiredMenuItem
+    ? items.filter(item => item.id === coupon.requiredMenuItem).map(item => {
+      const extras = (item.extras || []).reduce((sum, extra) => sum + Math.round(extra.price * 100) * extra.qty, 0);
+      return Math.round(item.price * 100) - extras;
+    })
+    : [];
+  const itemPrice = itemPrices.length ? Math.min(...itemPrices) : Infinity;
+  const savings = Math.min(coupon.freeMenuItem ? itemPrice : discount, cap, itemPrice, paise - 1);
   if (!Number.isSafeInteger(savings) || savings <= 0) throw new HttpsError('failed-precondition', 'This coupon gives no discount on this order.');
   return savings / 100;
 }
@@ -147,7 +158,7 @@ async function couponCheckout(db, request) {
     const verified = validatePrices({items, total: subtotal}, new Map(menu.docs.map(doc => [doc.id, doc.data()])));
     const terms = coupon.data();
     checkRecipient(terms, phone);
-    const discount = couponDiscount(terms, verified);
+    const discount = couponDiscount(terms, verified, items);
     const method = orderType === 'takeaway' ? 'takeaway' : 'delivery';
     checkOrderScope(terms, method);
     const route = terms.maxRoadKm != null && method === 'delivery' ? await verifyRoadRoute(location) : null;
@@ -229,7 +240,7 @@ async function couponCheckout(db, request) {
     if (hasCoupon) {
       const terms = coupon.data();
       checkRecipient(terms, phone);
-      discount = couponDiscount(terms, verified);
+      discount = couponDiscount(terms, verified, details.items);
       checkOrderScope(terms, details.orderType);
       await checkEligibility(terms, code, details.orderType, route, () => transaction.get(history), () => hasInstallation(ref => transaction.get(ref)));
       if (terms.expiresAt != null && Date.now() >= terms.expiresAt) {
