@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="master-customers.css?v=1">
 <link rel="stylesheet" href="master-promotion-workspace.css?v=1">
 <link rel="stylesheet" href="master-visual.css?v=20261201-analytics">
+<link rel="stylesheet" href="master-growth.css?v=20261209">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 </head>
@@ -168,6 +169,29 @@
   </section>
   <section id="viewPromotions" class="master-view" aria-labelledby="promotionTitle">
     <header class="overview-header"><div><h1 id="promotionTitle">Promotions</h1><p>Manage coupons, storefront images and offer notifications.</p></div></header>
+    <details id="growthMarketing">
+      <summary><span><span class="mg-title">Growth &amp; Marketing</span><span class="mg-subtitle">Referrals, comeback rewards and customer campaigns</span></span></summary>
+      <div class="mg-body">
+        <dl class="mg-metrics">
+          <div><dt>Invited customers</dt><dd data-growth-metric="referralClaims">—</dd></div>
+          <div><dt>Completed referrals</dt><dd data-growth-metric="referralCompleted">—</dd></div>
+          <div><dt>Comeback claims</dt><dd data-growth-metric="comebackClaims">—</dd></div>
+        </dl>
+        <h3>Referral and comeback settings</h3>
+        <form data-growth-form>
+          <div class="mg-grid"></div>
+          <div class="mg-actions">
+            <button type="submit" class="primary" disabled>Save settings</button>
+            <p data-growth-status role="status"></p>
+          </div>
+        </form>
+        <details class="mg-campaigns" id="marketingCampaigns">
+          <summary>Customer campaigns</summary>
+          <p role="status"></p>
+          <div class="mg-campaign-list"></div>
+        </details>
+      </div>
+    </details>
     <p id="masterPromotionStatus" role="status"></p>
     <div id="masterPromotions" class="bg-promotions" hidden>
       <nav class="promotion-nav" aria-label="Promotion tools">
@@ -603,8 +627,8 @@
 <script defer src="master-ui.js?v=20261204-needed-items"></script>
 <script defer src="master-enhancements.js?v=yellow-icon-v1"></script>
 <script defer src="master-promotions.js?v=20261130-workspace"></script>
-<script defer src="master-growth.js?v=1"></script>
-<script defer src="master-marketing.js?v=1"></script>
+<script defer src="master-growth.js?v=20261209-premium"></script>
+<script defer src="master-marketing.js?v=20261209-premium"></script>
 <script defer src="master-pwa.js?v=yellow-icon-v1"></script>
 <script defer src="master-analytics.js?v=behaviour-v1"></script>
 <script defer src="master-insights.js?v=20261130-directory"></script>

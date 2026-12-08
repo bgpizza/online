@@ -1,0 +1,120 @@
+#growthMarketing {
+  --mg-green: #153d2c;
+  --mg-muted: #54685d;
+  --mg-border: #d8e3db;
+  margin: 16px 0;
+  background: #fff;
+  border: 1px solid var(--mg-border);
+  border-radius: 18px;
+  box-shadow: 0 4px 18px #183b2610;
+  color: var(--mg-green);
+}
+
+#growthMarketing summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+#growthMarketing summary::-webkit-details-marker { display: none; }
+#growthMarketing summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 4px 5px 2px;
+}
+
+#growthMarketing details[open] > summary::after,
+#growthMarketing[open] > summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+
+#growthMarketing > summary {
+  padding: 20px 24px;
+  border-radius: 17px;
+  background: linear-gradient(110deg, #fff, #edf4ed);
+}
+
+#growthMarketing[open] > summary {
+  border-radius: 17px 17px 0 0;
+  border-bottom: 1px solid var(--mg-border);
+}
+
+#growthMarketing .mg-title { display: block; font-size: clamp(18px, 2vw, 23px); font-weight: 800; }
+#growthMarketing .mg-subtitle { display: block; color: var(--mg-muted); margin-top: 3px; font-size: .87rem; }
+#growthMarketing .mg-body { padding: clamp(14px, 2.3vw, 24px); }
+#growthMarketing .mg-body h3 { margin: 0 0 12px; font-size: 1.07rem; }
+#growthMarketing .mg-grid,
+#growthMarketing .mg-metrics,
+#growthMarketing .mg-campaign-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  align-items: start;
+}
+
+#growthMarketing .mg-metrics { margin: 0 0 18px; }
+#growthMarketing .mg-metrics > div {
+  padding: 12px 15px;
+  background: #f2f7f2;
+  border: 1px solid var(--mg-border);
+  border-radius: 12px;
+}
+
+#growthMarketing .mg-metrics dt { font-size: .83rem; color: var(--mg-muted); }
+#growthMarketing .mg-metrics dd { margin: 3px 0 0; font-weight: 800; font-size: 1.32rem; font-variant-numeric: tabular-nums; }
+#growthMarketing .mg-settings {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 13px 13px;
+  background: #fafcfb;
+  border: 1px solid var(--mg-border);
+  border-radius: 12px;
+}
+
+#growthMarketing legend { padding: 0 5px; font-weight: 750; }
+#growthMarketing .mg-field { display: grid; gap: 5px; margin: 8px 0 0; }
+#growthMarketing label { font-size: .85rem; }
+#growthMarketing input:not([type=checkbox]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #b9cabc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mg-green);
+  font: inherit;
+}
+
+#growthMarketing .mg-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 33px; }
+#growthMarketing .mg-switch input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--mg-green); }
+#growthMarketing :is(summary, button, input):focus-visible { outline: 2px solid #156344; outline-offset: 3px; }
+#growthMarketing .mg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 13px; }
+#growthMarketing [role=status] { margin: 0; color: var(--mg-muted); font-size: .84rem; }
+#growthMarketing .mg-campaigns { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--mg-border); }
+#growthMarketing .mg-campaigns > summary { padding: 6px 0; font-weight: 800; }
+#growthMarketing .mg-campaigns > [role=status]:not(:empty) { margin: 8px 0; }
+#growthMarketing .mg-campaign {
+  min-width: 0;
+  border: 1px solid var(--mg-border);
+  border-radius: 12px;
+  background: #fafcfb;
+}
+
+#growthMarketing .mg-campaign summary { padding: 10px 13px; }
+#growthMarketing .mg-campaign summary strong { display: block; }
+#growthMarketing .mg-campaign form { border-top: 1px solid var(--mg-border); padding: 12px; }
+#growthMarketing .mg-campaign button { margin-top: 10px; }
+#growthMarketing .mg-state { color: var(--mg-muted); font-size: .8rem; font-weight: 550; }
+#growthMarketing .mg-state[data-enabled=true] { color: #166044; }
+#growthMarketing .mg-group { grid-column: 1 / -1; padding: 8px 13px; border: 1px solid var(--mg-border); border-radius: 10px; }
