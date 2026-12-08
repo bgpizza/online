@@ -11,7 +11,9 @@
     endsAt: 'End (this device’s time zone)',
     itemId: 'Eligible menu item ID',
     stamps: 'Orders required for one reward',
-    minimumPrize: 'Minimum prize (₹)'
+    minimumPrize: 'Minimum prize (₹)',
+    membershipPrice: 'Membership fee (₹)',
+    membershipDays: 'Membership duration (days)'
   };
 
   function init() {
@@ -81,6 +83,26 @@
           save.disabled = false;
         }
       });
+      if (campaign.id === 'club') {
+        const activation = document.createElement('form');
+        activation.innerHTML = '<p>Activate after confirming payment in your payment records.</p><label>Customer phone <input name="phone" inputmode="numeric" pattern="[0-9]{10}" required></label><label>Payment reference <input name="receipt" maxlength="60" required></label><button class="primary">Activate membership</button>';
+        activation.addEventListener('submit', async event => {
+          event.preventDefault();
+          const values = new FormData(activation);
+          const button = activation.querySelector('button');
+          button.disabled = true;
+          try {
+            await api({action: 'activateClub', phone: values.get('phone').trim(), receipt: values.get('receipt').trim()});
+            activation.reset();
+            status.textContent = 'Membership activated.';
+          } catch (error) {
+            status.textContent = error.message || 'Activation failed.';
+          } finally {
+            button.disabled = false;
+          }
+        });
+        section.append(activation);
+      }
       list.append(section);
     }
 
@@ -90,6 +112,25 @@
       try {
         const {data} = await api({action: 'get'});
         data.campaigns.forEach(render);
+        const group = document.createElement('label');
+        const toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.checked = data.groupOrderingEnabled;
+        group.append(toggle, ' Enable shared cart links');
+        toggle.addEventListener('change', async () => {
+          const enabled = toggle.checked;
+          toggle.disabled = true;
+          try {
+            await api({action: 'group', enabled});
+            status.textContent = 'Group ordering setting saved.';
+          } catch (error) {
+            toggle.checked = !enabled;
+            status.textContent = error.message || 'Could not save group ordering.';
+          } finally {
+            toggle.disabled = false;
+          }
+        });
+        list.prepend(group);
       } catch (error) {
         loaded = false;
         status.textContent = error.message || 'Could not load campaigns.';

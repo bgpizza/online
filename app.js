@@ -2806,6 +2806,15 @@ window.BGReorderOrder=function(order, append=false){
   return true;
 };
 
+let groupOrderingEnabled = true;
+if (window.firebaseReady) {
+  db.collection("settings").doc("storefront").onSnapshot(snapshot => {
+    groupOrderingEnabled = snapshot.data()?.groupOrderingEnabled !== false;
+    $("#groupCart").hidden = !groupOrderingEnabled;
+    $("#openSharedCart").hidden = !groupOrderingEnabled || !location.hash.startsWith("#group-cart=");
+  }, error => console.error("Group ordering settings:", error));
+}
+
 function groupCartUrl(){
   const lines=cart.map(line=>[String(line.id),line.size||"",line.qty,
     (line.extras||[]).map(extra=>[String(extra.id),extra.qty])]);
@@ -2836,6 +2845,7 @@ function importGroupCart(link){
   }
 }
 $("#groupCartShare").onclick=async ()=>{
+  if (!groupOrderingEnabled) return;
   if(!cart.length){$("#groupCartStatus").textContent="Add items before sharing.";return;}
   const url=groupCartUrl();
   if(new URL(url).hash.length>14000){$("#groupCartStatus").textContent="Share a smaller selection.";return;}
@@ -2846,6 +2856,7 @@ $("#groupCartShare").onclick=async ()=>{
   }catch(error){if(error.name!=="AbortError")prompt("Copy this cart link",url);}
 };
 $("#groupCartImport").onclick=()=>{
+  if (!groupOrderingEnabled) return;
   const incoming=location.hash.startsWith("#group-cart=")?location.href:"";
   const link=incoming||prompt("Paste a Bake & Grill group cart link");
   if(link&&importGroupCart(link)){

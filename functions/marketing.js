@@ -14,14 +14,15 @@ const labels = {
   spin: 'Spin & Win',
   scratch: 'Digital Scratch Card',
   birthday: 'Birthday Reward',
-  stamps: 'Digital Stamp Card'
+  stamps: 'Digital Stamp Card',
+  club: 'Pizza Club'
 };
 const numeric = {
   amount: [1, 500, 30], minimum: [99, 10000, 299], validity: [1, 30, 7],
-  limit: [1, 10000, 50], stamps: [2, 20, 5], minimumPrize: [1, 500, 10]
+  limit: [1, 10000, 50], membershipPrice: [1, 10000, 199], membershipDays: [7, 365, 30], stamps: [2, 20, 5], minimumPrize: [1, 500, 10]
 };
 const specialFields = {
-  stamps: ['stamps'], spin: ['minimumPrize'], scratch: ['minimumPrize']
+  stamps: ['stamps'], club: ['membershipPrice', 'membershipDays'], spin: ['minimumPrize'], scratch: ['minimumPrize']
 };
 const scheduled = new Set(['exclusive', 'mystery', 'flash']);
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -84,7 +85,33 @@ function createMarketingFunctions(masterUid) {
     const db = getFirestore();
     const config = db.collection('growthPrivate').doc('marketing');
     const metrics = db.collection('growthPrivate').doc('marketingMetrics');
-    if (req.data?.action === 'save') {
+    const storefront = db.collection('settings').doc('storefront');
+    if (req.data?.action === 'group') {
+      if (typeof req.data.enabled !== 'boolean') fail('Choose a group ordering setting.', 'invalid-argument');
+      await storefront.set({groupOrderingEnabled: req.data.enabled}, {merge: true});
+    } else if (req.data?.action === 'activateClub') {
+      const {phone, receipt} = req.data;
+      if (typeof phone !== 'string' || !/^\d{10}$/.test(phone)
+          || typeof receipt !== 'string' || !/^[A-Za-z0-9-]{3,60}$/.test(receipt)) {
+        fail('Enter a 10-digit phone number and payment reference.', 'invalid-argument');
+      }
+      const member = db.collection('marketingMembers').doc(hash(phone));
+      const payment = db.collection('marketingClubPayments').doc(hash(receipt.toUpperCase()));
+      await db.runTransaction(async tx => {
+        const [current, prior, used] = await Promise.all([tx.get(config), tx.get(member), tx.get(payment)]);
+        const s = settingsFor('club', current.data()?.club);
+        const now = Date.now();
+        if (!active(s, now)) fail('Pizza Club is not accepting memberships.');
+        if (used.exists) {
+          if (used.data().member === member.id) return;
+          fail('This payment reference has already been used.', 'already-exists');
+        }
+        if (prior.data()?.clubExpiresAt > now) fail('This customer already has an active membership.');
+        const clubExpiresAt = now + s.membershipDays * dayMs;
+        tx.create(payment, {member: member.id, price: s.membershipPrice, expiresAt: clubExpiresAt});
+        tx.set(member, {clubExpiresAt, clubPayment: payment.id}, {merge: true});
+      });
+    } else if (req.data?.action === 'save') {
       const id = req.data.id;
       if (!Object.hasOwn(labels, id)) fail('Unknown campaign.', 'invalid-argument');
       const settings = settingsFor(id, req.data.settings);
@@ -99,11 +126,11 @@ function createMarketingFunctions(masterUid) {
     } else if (req.data?.action !== 'get') {
       fail('Unknown action.', 'invalid-argument');
     }
-    const [configSnap, metricsSnap] = await Promise.all([config.get(), metrics.get()]);
+    const [configSnap, metricsSnap, storefrontSnap] = await Promise.all([config.get(), metrics.get(), storefront.get()]);
     const campaigns = Object.entries(labels).map(([id, label]) => ({
       id, label, settings: settingsFor(id, configSnap.data()?.[id]), claims: metricsSnap.data()?.[id] || 0
     }));
-    return {campaigns};
+    return {campaigns, groupOrderingEnabled: storefrontSnap.data()?.groupOrderingEnabled !== false};
   });
 
   const marketingCustomerV1 = onCall({region: 'us-central1', maxInstances: 5}, async req => {
@@ -135,6 +162,13 @@ function createMarketingFunctions(masterUid) {
         const spent = new Set(used.docs.map(doc => doc.id));
         stamps.progress = eligible.filter(doc => !spent.has(doc.id)).length;
       }
+      const club = campaigns.find(campaign => campaign.id === 'club');
+      if (club) {
+        const settings = settingsFor('club', configSnap.data()?.club);
+        club.membershipPrice = settings.membershipPrice;
+        club.membershipDays = settings.membershipDays;
+        club.member = customer.data()?.clubExpiresAt > now;
+      }
       return {campaigns, birthday: customer.data()?.birthday || null, rewards: rewards.docs.map(doc => doc.data())};
     }
     const id = req.data?.id;
@@ -153,6 +187,9 @@ function createMarketingFunctions(masterUid) {
       if (id === 'welcome') {
         const orders = await tx.get(history);
         if (orders.docs.some(doc => doc.data().status !== 'CANCELLED')) fail('This reward is for your first order.');
+      } else if (id === 'club') {
+        if (!(memberData.clubExpiresAt > now) || !memberData.clubPayment) fail('An active Pizza Club membership is required.');
+        claimId += '-' + memberData.clubPayment;
       } else if (id === 'birthday') {
         birthday = memberData.birthday || req.data.birthday;
         if (typeof birthday !== 'string' || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(birthday)
@@ -183,7 +220,11 @@ function createMarketingFunctions(masterUid) {
       const count = metricSnap.data()?.[id] || 0;
       if (count >= s.limit) fail('This campaign has reached its claim limit.');
       const couponCode = 'MK' + randomBytes(12).toString('hex').toUpperCase();
-      const expiresAt = Math.min(now + s.validity * dayMs, scheduled.has(id) && s.endsAt ? s.endsAt : Infinity);
+      const expiresAt = Math.min(
+        now + s.validity * dayMs,
+        scheduled.has(id) && s.endsAt ? s.endsAt : Infinity,
+        id === 'club' ? memberData.clubExpiresAt : Infinity
+      );
       const reward = {id, label: labels[id], code: couponCode, amount: prize, expiresAt};
       const terms = coupon(phone, prize, s.minimum, expiresAt, id === 'welcome');
       if (['exclusive', 'stamps'].includes(id)) terms.requiredMenuItem = s.itemId;

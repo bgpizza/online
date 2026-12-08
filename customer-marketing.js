@@ -48,6 +48,11 @@
         if (campaign.itemId) terms.textContent += ' Applies to ' + (menuItem?.name || 'menu item ' + campaign.itemId) + '.';
         if (campaign.goal) terms.textContent += ' Stamps: ' + Math.min(campaign.goal, campaign.progress) + ' / ' + campaign.goal + '.';
         card.append(title, terms);
+        if (campaign.id === 'club' && !campaign.member) {
+          terms.textContent = '₹' + campaign.membershipPrice + ' for ' + campaign.membershipDays + ' days. Contact Bake & Grill to join.';
+          body.append(card);
+          continue;
+        }
         let date;
         if (campaign.id === 'birthday' && !data.birthday) {
           const label = document.createElement('label');
