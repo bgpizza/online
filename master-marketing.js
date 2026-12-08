@@ -17,28 +17,38 @@
   };
 
   function init() {
-    const host = document.getElementById('viewPromotions');
-    if (!host || !window.firebase?.functions) return;
+    const panel = document.getElementById('marketingCampaigns');
+    if (!panel || !window.firebase?.functions) return;
     const api = firebase.app().functions('us-central1').httpsCallable('marketingAdminV1');
-    const panel = document.createElement('details');
-    panel.className = 'panel';
-    panel.innerHTML = '<summary>Customer campaigns</summary><p role="status"></p><div></div>';
-    host.insertBefore(panel, host.children[1] || null);
     const status = panel.querySelector('p');
-    const list = panel.querySelector('div');
+    const list = panel.querySelector('.mg-campaign-list');
     let loaded = false;
 
     function render(campaign) {
       const form = document.createElement('form');
       const section = document.createElement('details');
       const summary = document.createElement('summary');
-      summary.textContent = campaign.label + ' · ' + campaign.claims + ' claimed';
+      section.className = 'mg-campaign';
+      const heading = document.createElement('span');
+      const label = document.createElement('strong');
+      const state = document.createElement('span');
+      label.textContent = campaign.label;
+      state.className = 'mg-state';
+      function showState(enabled) {
+        state.dataset.enabled = enabled;
+        state.textContent = (enabled ? 'Enabled' : 'Off') + ' · ' + campaign.claims.toLocaleString('en-IN') + ' claimed';
+      }
+      showState(campaign.settings.enabled);
+      heading.append(label, state);
+      summary.append(heading);
       section.append(summary, form);
+      const feedback = document.createElement('p');
+      feedback.setAttribute('role', 'status');
       const inputs = {};
       for (const [key, label] of Object.entries(fields)) {
         if (!(key in campaign.settings) || (key === 'itemId' && !['exclusive', 'stamps'].includes(campaign.id))) continue;
         const wrapper = document.createElement('label');
-        wrapper.style.cssText = 'display:flex;justify-content:space-between;gap:12px;margin:8px 0';
+        wrapper.className = key === 'enabled' ? 'mg-switch' : 'mg-field';
         wrapper.textContent = key === 'itemId' && campaign.id === 'stamps' ? 'Free menu item ID' : label;
         const input = document.createElement('input');
         const value = campaign.settings[key];
@@ -63,11 +73,11 @@
       const save = document.createElement('button');
       save.className = 'primary';
       save.textContent = 'Save ' + campaign.label;
-      form.append(save);
+      form.append(save, feedback);
       form.addEventListener('submit', async event => {
         event.preventDefault();
         save.disabled = true;
-        status.textContent = '';
+        feedback.textContent = 'Saving campaign…';
         const settings = {};
         for (const [key, input] of Object.entries(inputs)) {
           if (input.type === 'checkbox') settings[key] = input.checked;
@@ -76,16 +86,17 @@
         }
         try {
           await api({action: 'save', id: campaign.id, settings});
-          status.textContent = campaign.label + ' saved.';
+          showState(settings.enabled);
+          feedback.textContent = campaign.label + ' saved.';
         } catch (error) {
-          status.textContent = error.message || 'Could not save campaign.';
+          feedback.textContent = error.message || 'Could not save campaign.';
         } finally {
           save.disabled = false;
         }
       });
       if (campaign.id === 'club') {
         const activation = document.createElement('form');
-        activation.innerHTML = '<p>Activate after confirming payment in your payment records.</p><label>Customer phone <input name="phone" inputmode="numeric" pattern="[0-9]{10}" required></label><label>Payment reference <input name="receipt" maxlength="60" required></label><button class="primary">Activate membership</button>';
+        activation.innerHTML = '<p>Activate after confirming payment in your payment records.</p><label class="mg-field">Customer phone <input name="phone" inputmode="numeric" pattern="[0-9]{10}" required></label><label class="mg-field">Payment reference <input name="receipt" maxlength="60" required></label><button class="primary">Activate membership</button>';
         activation.addEventListener('submit', async event => {
           event.preventDefault();
           const values = new FormData(activation);
@@ -110,13 +121,16 @@
       if (!panel.open || loaded) return;
       loaded = true;
       try {
+        status.textContent = 'Loading campaigns…';
         const {data} = await api({action: 'get'});
+        status.textContent = '';
         data.campaigns.forEach(render);
         const group = document.createElement('label');
         const toggle = document.createElement('input');
         toggle.type = 'checkbox';
         toggle.checked = data.groupOrderingEnabled;
-        group.append(toggle, ' Enable shared cart links');
+        group.className = 'mg-switch mg-group';
+        group.append('Enable shared cart links', toggle);
         toggle.addEventListener('change', async () => {
           const enabled = toggle.checked;
           toggle.disabled = true;
