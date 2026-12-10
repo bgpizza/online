@@ -1263,12 +1263,13 @@ function shareOrderWhatsApp(id){
     const extraText=extras.length?" + "+extras.map(e=>typeof e==="string"?e:(e.name||e.title||"Extra")).join(", "):"";
     return `• ${qty} × ${name}${size?` (${size})`:""}${extraText} — ₹${price.toLocaleString("en-IN")}`;
   }).join("\n");
+  const mapUrl=o.orderType==="takeaway"?"":orderMapUrl(o);
   const msg=`🍕 BAKE & GRILL — ORDER DETAILS
 
 🆔 Order ID: ${window.BGOrderReference(o.orderId||id)}
 👤 Customer: ${o.name||"—"}
 📞 Phone: ${o.phone||"—"}
-📍 Address: ${o.orderType==="takeaway"?"Collect in store":orderDeliveryAddress(o)||"Please confirm address with the customer"}
+📍 Address: ${o.orderType==="takeaway"?"Collect in store":orderDeliveryAddress(o)||"Please confirm address with the customer"}${mapUrl?`\n🗺️ Google Maps: ${mapUrl}`:""}
 📌 Status: ${o.status||"NEW"}
 🚚 Order Type: ${o.orderType||"Order"}${orderDistanceKm(o)!==null?`\n📏 Distance: ${orderDistanceKm(o).toFixed(1)} km`:""}
 
