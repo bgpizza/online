@@ -152,3 +152,20 @@
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+
+.checkout-coupon .coupon-view-button {
+  padding: .65rem .9rem;
+  border: 1px solid #bfd3c7;
+  border-radius: 10px;
+  color: #103a2b;
+  background: #eaf3ed;
+  font-weight: 700;
+}
+.coupon-suggestions { margin-top: .75rem; padding: .85rem; border: 1px solid #d9e4dc; border-radius: 14px; background: #fff; }
+.coupon-suggestions-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.coupon-suggestions-heading h3 { margin: 0; color: #103a2b; }
+.coupon-suggestions button { min-height: 44px; padding: .45rem .8rem; border: 0; border-radius: 8px; background: #103a2b; color: white; font-weight: 700; }
+#couponSuggestionList { display: grid; gap: .5rem; }
+#couponSuggestionList article { padding: .75rem; border: 1px solid #d9e4dc; border-radius: 10px; background: #f4f9f5; }
+#couponSuggestionList p { margin: .35rem 0; }
+#couponSuggestionList progress { width: 100%; accent-color: #196348; }

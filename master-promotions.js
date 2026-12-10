@@ -471,6 +471,7 @@
           couponForm.amount.value = data.value;
           couponForm.minimum.value = data.minimum;
           couponForm.enabled.checked = data.active;
+          couponForm.discoverable.checked = data.discoverable === true;
           couponForm.firstOrderOnly.checked = data.firstOrderOnly === true;
           couponForm.orderScope.value = couponScope(data);
           couponForm.maxRoadKm.value = data.maxRoadKm ?? '';
@@ -579,6 +580,7 @@
       orderScope:couponForm.orderScope.value,
       maxRoadKm:couponForm.maxRoadKm.disabled || couponForm.maxRoadKm.value === '' ? null : Number(couponForm.maxRoadKm.value),
       recipientPhones:phones.length ? phones.join(',') : null,
+      discoverable:!phones.length && couponForm.discoverable.checked,
       oncePerCustomer:couponForm.oncePerCustomer.checked,
       installedAppOnly:couponForm.installedAppOnly.checked, expiresAt
     };

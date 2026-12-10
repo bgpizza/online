@@ -352,7 +352,8 @@ service cloud.firestore {
       allow read, delete: if masterUser();
       allow create, update: if masterUser()
         && code.matches('^[A-Z0-9-][A-Z0-9_-]{0,31}$')
-        && request.resource.data.keys().hasOnly(['type', 'value', 'minimum', 'active', 'firstOrderOnly', 'maxRoadKm', 'recipientPhone', 'recipientPhones', 'installedAppOnly', 'oncePerCustomer', 'expiresAt', 'orderScope', 'startsAt', 'maxDiscount', 'maxUsesPerCustomer'])
+        && request.resource.data.keys().hasOnly(['type', 'value', 'minimum', 'active', 'firstOrderOnly', 'maxRoadKm', 'recipientPhone', 'recipientPhones', 'installedAppOnly', 'oncePerCustomer', 'expiresAt', 'orderScope', 'startsAt', 'maxDiscount', 'maxUsesPerCustomer', 'discoverable'])
+        && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
         && (!('orderScope' in request.resource.data) || request.resource.data.orderScope in ['both', 'delivery', 'takeaway'])
         && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null
           || (request.resource.data.expiresAt is int && request.resource.data.expiresAt >= 0

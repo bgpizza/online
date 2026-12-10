@@ -76,6 +76,81 @@
     }
   });
 
+  const view = document.getElementById('viewCoupons');
+  const suggestions = document.getElementById('couponSuggestions');
+  const close = document.getElementById('closeCoupons');
+  const list = document.getElementById('couponSuggestionList');
+  const suggestionStatus = document.getElementById('couponSuggestionStatus');
+  let suggestionRevision = 0;
+  function closeSuggestions(restoreFocus = false) {
+    suggestionRevision++;
+    suggestions.hidden = true;
+    view.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) view.focus();
+  }
+  close.addEventListener('click', () => closeSuggestions(true));
+  view.addEventListener('click', async () => {
+    if (!suggestions.hidden) { closeSuggestions(); return; }
+    const attempt = ++suggestionRevision;
+    suggestions.hidden = false;
+    view.setAttribute('aria-expanded', 'true');
+    list.replaceChildren();
+    suggestionStatus.textContent = 'Finding offers for your order…';
+    const {items, subtotal, location, orderType, key} = checkoutCouponCart();
+    try {
+      await window.customerAuthReady;
+      if (attempt !== suggestionRevision) return;
+      if (!window.auth?.currentUser?.phoneNumber) {
+        suggestionStatus.textContent = 'Verify your mobile number, then reopen View coupons.';
+        await window.BakeGrillCustomerAccount?.requestCheckoutOtp?.();
+        return;
+      }
+      if (!items.length) { suggestionStatus.textContent = 'Add items to see available coupons.'; return; }
+      const installationId = await window.BGAppInstallation?.forCheckout() ?? null;
+      const {data} = await callable()({suggestions:true, items, subtotal, location, orderType, installationId});
+      if (attempt !== suggestionRevision) return;
+      if (key !== checkoutCouponCart().key) { suggestionStatus.textContent = 'Cart changed. Reopen View coupons for current offers.'; return; }
+      const offers = data?.coupons ?? [];
+      suggestionStatus.textContent = offers.length ? 'One coupon per order.' : 'No suggested coupons for this order. You can still enter a code above.';
+      offers.forEach((offer, index) => {
+        const card = document.createElement('article');
+        const title = document.createElement('strong');
+        title.textContent = offer.code;
+        const detail = document.createElement('p');
+        card.append(title, detail);
+        if (offer.remaining) {
+          detail.textContent = 'Add ' + money(offer.remaining) + ' to ' + (offer.offerValue ? 'save ' + money(offer.offerValue) : 'unlock this offer');
+          const progress = document.createElement('progress');
+          progress.max = offer.minimum;
+          progress.value = data.subtotal;
+          progress.setAttribute('aria-label', 'Minimum spend progress');
+          card.append(progress);
+        } else {
+          detail.textContent = (index === 0 ? 'Best for this order · ' : '') + 'Save ' + money(offer.discount);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Apply';
+          button.setAttribute('aria-label', 'Apply ' + offer.code);
+          button.addEventListener('click', () => {
+            if (checkoutCouponCart().key !== key) {
+              list.replaceChildren();
+              suggestionStatus.textContent = 'Cart changed. Reopen View coupons for current offers.';
+              return;
+            }
+            setCode(offer.code);
+            closeSuggestions();
+            input.focus();
+            apply.click();
+          });
+          card.append(button);
+        }
+        list.append(card);
+      });
+    } catch {
+      if (attempt === suggestionRevision) suggestionStatus.textContent = 'Could not load suggestions. You can still enter a code above.';
+    }
+  });
+
   const hero = document.getElementById('storefrontHero');
   const carousel = document.querySelector('.hero-carousel');
   const section = document.getElementById('storefrontOffers');
