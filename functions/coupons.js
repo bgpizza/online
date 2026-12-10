@@ -137,12 +137,12 @@ function checkoutFingerprint(details, code) {
 
 async function couponCheckout(db, request) {
   const {auth} = request;
-  const {code, order, items, subtotal, expectedDiscount, location, installationId, orderType} = request.data || {};
+  const {code, order, items, subtotal, expectedDiscount, location, installationId, orderType, suggestions} = request.data || {};
   if (auth?.token.firebase?.sign_in_provider !== 'phone' || !/^\+91\d{10}$/.test(auth.token.phone_number)) {
     throw new HttpsError('unauthenticated', 'Verify your mobile number to apply a coupon.');
   }
   const hasCoupon = code != null;
-  if ((!hasCoupon && !order) || (hasCoupon && (typeof code !== 'string' || !/^[A-Z0-9-][A-Z0-9_-]{0,31}$/.test(code)))) {
+  if ((!hasCoupon && !order && suggestions !== true) || (hasCoupon && (typeof code !== 'string' || !/^[A-Z0-9-][A-Z0-9_-]{0,31}$/.test(code)))) {
     throw new HttpsError('invalid-argument', 'Enter a valid coupon code.');
   }
   const couponRef = hasCoupon ? db.collection('coupons').doc(code) : null;
@@ -152,6 +152,44 @@ async function couponCheckout(db, request) {
   const installation = typeof installationId === 'string' && /^[a-f0-9-]{36}$/.test(installationId)
     ? db.collection('appInstallations').doc(installationId).collection('customers').doc(auth.uid) : null;
   const hasInstallation = async get => Boolean(installation && (await get(installation)).exists);
+  if (suggestions === true && !hasCoupon && !order) {
+    if (!Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 100000) throw new HttpsError('invalid-argument', 'Add items to your cart.');
+    const [menu, published, storefront] = await Promise.all([
+      menuRef.get(), db.collection('coupons').where('discoverable', '==', true).get(),
+      db.collection('settings').doc('storefront').get()
+    ]);
+    const verified = validatePrices({items, total: subtotal}, new Map(menu.docs.map(doc => [doc.id, doc.data()])));
+    const candidates = new Map(published.docs.map(doc => [doc.id, doc.data()]));
+    const featured = storefront.data()?.coupon?.code;
+    if (typeof featured === 'string' && /^[A-Z0-9-][A-Z0-9_-]{0,31}$/.test(featured) && !candidates.has(featured)) {
+      const snap = await db.collection('coupons').doc(featured).get();
+      if (snap.exists) candidates.set(featured, snap.data());
+    }
+    const method = orderType === 'takeaway' ? 'takeaway' : 'delivery';
+    const now = Date.now();
+    let route, orders, installed;
+    const results = await Promise.all([...candidates].map(async ([candidate, terms]) => {
+      if (!terms.active || terms.recipientPhone || terms.recipientPhones ||
+          (terms.startsAt != null && now < terms.startsAt) || (terms.expiresAt != null && now >= terms.expiresAt) ||
+          (terms.requiredMenuItem && !items.some(item => item.id === terms.requiredMenuItem))) return null;
+      try {
+        checkOrderScope(terms, method);
+        const deliveryRoute = method === 'delivery' && terms.maxRoadKm != null
+          ? await (route ??= location ? verifyRoadRoute(location) : Promise.resolve(null)) : null;
+        await checkEligibility(terms, candidate, method, deliveryRoute,
+          () => orders ??= history.get(), () => installed ??= hasInstallation(ref => ref.get()));
+        const remaining = Math.max(0, Math.round(terms.minimum * 100) - Math.round(verified * 100)) / 100;
+        const discount = remaining ? null : couponDiscount(terms, verified, items);
+        return {code:candidate, discount, remaining, minimum:terms.minimum,
+          ...(remaining && !terms.freeMenuItem && !terms.requiredMenuItem && terms.type === 'fixed' ? {offerValue:terms.value} : {})};
+      } catch (error) {
+        if (error instanceof HttpsError) return null;
+        throw error;
+      }
+    }));
+    const coupons = results.filter(Boolean).sort((a,b) => a.remaining-b.remaining || (b.discount ?? 0)-(a.discount ?? 0) || a.code.localeCompare(b.code));
+    return {coupons:coupons.slice(0, 12), subtotal:verified};
+  }
   if (!order) {
     const [coupon, menu] = await Promise.all([couponRef.get(), menuRef.get()]);
     if (!Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 100000) throw new HttpsError('invalid-argument', 'Add items to your cart.');
