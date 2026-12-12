@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Rider • Bake & Grill</title>
 <style>body{background:#faf5e9;color:#103a2b;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:440px}main{background:white;padding:24px;border-radius:24px;box-shadow:0 10px 40px #103a2b12}button,a{display:block;padding:16px;border:0;border-radius:14px;background:#103a2b;color:white;font:bold 17px system-ui;text-align:center;width:100%;box-sizing:border-box;margin:12px 0}button:disabled{opacity:.4}#stop{background:#a33223}[hidden]{display:none}small{letter-spacing:2px}strong{display:block;background:#fff1cd;padding:16px;border-radius:12px}</style>
-<main><small>BAKE &amp; GRILL / RIDER</small><h1>Delivery</h1><strong id="state" role="status">Checking assignment…</strong>
-<p>Start to share your GPS position with the customer and shop during delivery. Keep this page open and screen awake. Stop when you arrive.</p>
+<main><small>BAKE &amp; GRILL / RIDER</small><h1>Delivery</h1><section id="inbox" hidden><button id="alerts">Enable delivery alerts</button><p id="notice"></p><div id="jobs"></div></section>
+<section id="trip" hidden><div id="destination"></div></section><strong id="state" role="status">Checking assignment…</strong>
+<p id="hint">Start to share your GPS position with the customer and shop during delivery. Keep this page open and screen awake. Stop when you arrive.</p>
 <a href="/account/" target="_blank" rel="noopener" hidden>Sign in with rider phone</a>
 <button id="start" disabled>Start sharing</button><button id="stop" disabled>Stop sharing</button></main>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
@@ -11,4 +12,5 @@
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-auth-compat.js"></script>
 <script src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
 <script src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
-<script src="rider.js"></script></html>
+<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
+<script src="rider.js?v=auto2"></script></html>
