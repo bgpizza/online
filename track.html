@@ -66,7 +66,7 @@ body { background:#faf5e9; color:#103820; }
   <h1>Track your order</h1>
   <p id="trackerReference" hidden></p>
   <p id="trackerConnection" role="status"></p>
-  <div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
+  <section hidden id="riderMap"></section><script src="rider-map.js"></script><div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
   <div class="tracker-actions">
     <button id="trackLive" type="button">Refresh status</button>
     <a href="tel:+918240266267">Call Bake &amp; Grill</a>
@@ -155,11 +155,13 @@ function renderTrackedSnapshot(data,id,cached){
   const status=String(data?.status||'UNKNOWN').toUpperCase();
   if(!cached&&previousTrackedStatus!==null&&previousTrackedStatus!==status)window.showCustomerOrderStatusPopup?.(status,id);
   previousTrackedStatus=status;
+  window.deliveryMap?.(!cached&&status==='OUT FOR DELIVERY'&&data.orderType!=='takeaway'?id:null);
   showStatus(status,data,id,cached);
   $('#trackerConnection').textContent=cached?'Showing last saved status. Waiting for a connection…':'';
   if(!cached)rememberStatus(status,id);
 }
 async function check(){
+  window.deliveryMap?.(null);
   const refresh=$('#trackLive');
   if(refresh.disabled)return;
   refresh.disabled=true;

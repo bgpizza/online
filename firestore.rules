@@ -64,6 +64,36 @@ service cloud.firestore {
         && eta.updatedAt == request.time;
     }
 
+
+    function onRoad(id) {
+      let order = get(/databases/$(database)/documents/orders/$(id)).data;
+      return order.status == 'OUT FOR DELIVERY' && order.get('orderType','delivery') != 'takeaway';
+    }
+    function assignedRider(id) {
+      let job = get(/databases/$(database)/documents/riderJobs/$(id)).data;
+      return signedIn() && request.auth.token.phone_number == job.phone
+        && request.time < job.started + duration.value(2,'h') && onRoad(id);
+    }
+    match /riderJobs/{id} {
+      allow get: if masterUser() || assignedRider(id);
+      allow create, update: if masterUser() && onRoad(id)
+        && request.resource.data.started == request.time
+        && request.resource.data.phone.matches('^[+]91[6-9][0-9]{9}$');
+      allow delete: if masterUser();
+    }
+    match /riderLocations/{id} {
+      allow get: if masterUser() || (ownsOrder(id) && onRoad(id));
+      allow write: if masterUser();
+      allow update: if assignedRider(id)
+        && request.resource.data.keys().hasOnly(['session','lat','lng','at','fix'])
+        && request.resource.data.session == get(/databases/$(database)/documents/riderJobs/$(id)).data.session
+        && request.resource.data.at == request.time
+        && ( (!('lat' in request.resource.data) && !('lng' in request.resource.data))
+          || (request.resource.data.fix is timestamp && request.resource.data.fix > request.time - duration.value(45,'s')
+            && request.resource.data.fix < request.time + duration.value(30,'s')
+            && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+            && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180));
+    }
     match /orders/{orderId} {
       // Order creation goes through the validated checkout function.
       allow create: if false;
