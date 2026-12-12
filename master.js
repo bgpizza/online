@@ -760,6 +760,7 @@ function orderCardHtml(order) {
           <div class="desk-order-buttons">
             ${reviewReason ? phoneReviewControls(order) : ""}
             ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${scheduled&&order.status==="NEW"?"Accept scheduled delivery":action[1]}</button>` : ""}
+            ${!takeaway && order.status==="OUT FOR DELIVERY" ? `<button type="button" class="desk-button" data-rider="${id}">Assign / stop rider</button>` : ""}
             <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
             ${tracking.isActive(order.status) && !(takeaway && order.status === "READY") ? `<button type="button" class="desk-button edit-order-eta" data-id="${id}">Update ETA</button>` : ""}
             <button type="button" class="desk-button kitchen-ticket" data-id="${id}">Print KOT</button>
@@ -1514,3 +1515,28 @@ async function init(){
 init();
 
 document.addEventListener("DOMContentLoaded",()=>{$("#editImageFile")?.addEventListener("change",uploadItemImage);$("#removeItemImage")?.addEventListener("click",removeItemImage);});
+
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-rider]');
+  if(!button)return;
+  const id=button.dataset.rider;
+  const phone=prompt('Rider mobile number (10 digits). Enter STOP to revoke access.');
+  if(phone===null)return;
+  const job=db.collection('riderJobs').doc(id), point=db.collection('riderLocations').doc(id);
+  const batch=db.batch(), session=crypto.randomUUID();
+  const stop=phone.trim().toUpperCase()==='STOP';
+  if(stop) {batch.delete(job);batch.delete(point);}
+  else {
+    if(!/^[6-9]\d{9}$/.test(phone.trim()))return alert('Enter a valid Indian mobile number.');
+    batch.set(job,{phone:'+91'+phone.trim(),session,started:firebase.firestore.FieldValue.serverTimestamp()});
+    batch.set(point,{session});
+  }
+  button.disabled=true;
+  try{
+    await batch.commit();
+    if(stop)return alert('Tracking access removed.');
+    const url=location.origin+'/rider.html#'+encodeURIComponent(id);
+    prompt('Assigned. Copy this link and share with the rider. Access lasts up to 2 hours.',url);
+  }catch{alert('Assignment failed. Check the connection and order status.');}
+  finally{button.disabled=false;}
+});
