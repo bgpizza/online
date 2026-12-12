@@ -1229,6 +1229,13 @@ async function updateStatus(id,status){
       publicUpdate.outForDeliveryAt=now;publicUpdate.estimatedDeliveryMin=20;publicUpdate.estimatedDeliveryMax=20;publicUpdate.expectedDeliveryMinutes=20;
     }
     const batch=db.batch();
+    if(status==="OUT FOR DELIVERY" && current!==status && order.orderType!=="takeaway"){
+      const config=await db.doc('dispatchConfig/defaultRider').get({source:'server'});
+      const phone=config.data()?.phone;
+      if(phone)stageRider(batch,snap.id,order,phone);
+    }else if(current==="OUT FOR DELIVERY" && status!==current){
+      for(const name of ['riderJobs','riderLocations','riderStops'])batch.delete(db.collection(name).doc(snap.id));
+    }
     batch.update(ref,update);
     batch.set(db.collection("publicStatuses").doc(trackingId),publicUpdate,{merge:true});
     await batch.commit();
@@ -1523,20 +1530,48 @@ document.addEventListener('click',async event=>{
   const phone=prompt('Rider mobile number (10 digits). Enter STOP to revoke access.');
   if(phone===null)return;
   const job=db.collection('riderJobs').doc(id), point=db.collection('riderLocations').doc(id);
-  const batch=db.batch(), session=crypto.randomUUID();
+  const batch=db.batch();
   const stop=phone.trim().toUpperCase()==='STOP';
-  if(stop) {batch.delete(job);batch.delete(point);}
+  if(stop) {batch.delete(job);batch.delete(point);batch.delete(db.collection("riderStops").doc(id));}
   else {
     if(!/^[6-9]\d{9}$/.test(phone.trim()))return alert('Enter a valid Indian mobile number.');
-    batch.set(job,{phone:'+91'+phone.trim(),session,started:firebase.firestore.FieldValue.serverTimestamp()});
-    batch.set(point,{session});
+    try{
+      const order=await db.collection('orders').doc(id).get({source:'server'});
+      stageRider(batch,id,order.data(),'+91'+phone.trim());
+    }catch{return alert('Could not load delivery details.');}
   }
   button.disabled=true;
   try{
     await batch.commit();
     if(stop)return alert('Tracking access removed.');
     const url=location.origin+'/rider.html#'+encodeURIComponent(id);
-    prompt('Assigned. Copy this link and share with the rider. Access lasts up to 2 hours.',url);
+    prompt('Assigned to rider inbox. Optional direct link',url);
   }catch{alert('Assignment failed. Check the connection and order status.');}
   finally{button.disabled=false;}
+});
+
+function stageRider(batch,id,order,phone){
+  const session=crypto.randomUUID();
+  batch.set(db.collection('riderJobs').doc(id),{phone,session,started:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(db.collection('riderLocations').doc(id),{session});
+  batch.set(db.collection('riderStops').doc(id),{
+    address:orderDeliveryAddress(order)||'',map:orderMapUrl(order)||'',
+    phone:String(order.phone||''),total:Number(order.total)||0
+  });
+}
+document.querySelector('#defaultRider')?.addEventListener('click',async()=>{
+  try{
+    const config=db.doc('dispatchConfig/defaultRider');
+    const current=(await config.get({source:'server'})).data()?.phone;
+    const input=prompt('Automatic assignment at Out for Delivery. Enter the rider’s 10-digit phone or OFF to disable. Rider must open bakeandgrill.in/rider.html first.',current?.slice(-10)||'')?.trim();
+    if(!input)return;
+    if(input.toUpperCase()==='OFF'){await config.delete();return alert('Auto rider off. Existing deliveries unchanged.');}
+    if(!/^[6-9]\d{9}$/.test(input))return alert('Invalid mobile number.');
+    const phone='+91'+input;
+    const device=await db.collection('riderDevices').doc(phone).get({source:'server'});
+    if(!device.exists)return alert('Rider must sign in at bakeandgrill.in/rider.html and open the inbox first.');
+    if(!confirm('Share new delivery addresses and customer numbers with '+phone+' at dispatch?'))return;
+    await config.set({phone});
+    alert('Auto rider enabled • '+input+(device.data().token?' • Alerts registered':' • Inbox only. Enable alerts on the rider phone.'));
+  }catch{alert('Could not update rider settings. Check connection and permissions.');}
 });

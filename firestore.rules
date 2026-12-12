@@ -74,9 +74,23 @@ service cloud.firestore {
       return signedIn() && request.auth.token.phone_number == job.phone
         && request.time < job.started + duration.value(2,'h') && onRoad(id);
     }
-    match /riderJobs/{id} {
+    match /dispatchConfig/defaultRider {
+      allow read, write: if masterUser();
+    }
+    match /riderDevices/{phone} {
+      allow get: if masterUser();
+      allow create, update: if signedIn() && request.auth.token.phone_number == phone
+        && request.resource.data.keys().hasOnly(['token'])
+        && request.resource.data.token is string && request.resource.data.token.size() < 4096;
+    }
+    match /riderStops/{id} {
       allow get: if masterUser() || assignedRider(id);
-      allow create, update: if masterUser() && onRoad(id)
+      allow write: if masterUser();
+    }
+    match /riderJobs/{id} {
+      allow list: if signedIn() && resource.data.phone == request.auth.token.phone_number;
+      allow get: if masterUser() || assignedRider(id);
+      allow create, update: if masterUser() && getAfter(/databases/$(database)/documents/orders/$(id)).data.status == "OUT FOR DELIVERY"
         && request.resource.data.started == request.time
         && request.resource.data.phone.matches('^[+]91[6-9][0-9]{9}$');
       allow delete: if masterUser();

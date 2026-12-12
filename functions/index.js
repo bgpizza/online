@@ -70,6 +70,16 @@ exports.notifyOrderStatusV2 = onDocumentUpdated('orders/{orderId}', async (event
   if (!before || !after || before.status === after.status) return;
 
   const db = getFirestore();
+  if(after.status==='OUT FOR DELIVERY' && after.orderType!=='takeaway'){
+    try{
+      const job=(await db.collection('riderJobs').doc(orderId).get()).data();
+      if(job?.phone){
+        const device=await db.collection('riderDevices').doc(job.phone).get();
+        const token=device.data()?.token;
+        if(token)await getMessaging().send({token,data:{type:'RIDER_DISPATCH'},webpush:{headers:{Urgency:'high',TTL:'300'}}});
+      }
+    }catch(error){console.warn('Rider alert failed',error.code);}
+  }
   const snap = await db.collection('pushTokens').where('orderId', '==', orderId).get();
   if (snap.empty) {
     console.info('Customer status push skipped: no token registered for order', orderId);
