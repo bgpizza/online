@@ -1,3 +1,4 @@
+const {stop}=require('./rider-stop');
 const {onDocumentWritten}=require('firebase-functions/v2/firestore');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
 const {getMessaging}=require('firebase-admin/messaging');
@@ -39,14 +40,13 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
     }
     if(status==='OUT FOR DELIVERY'){
       const job=await read('riderJobs/'+id);
-      const loc=order.customerLocation||{};
       if(prior)t.delete(queue);
       if(job||after?.status!=='OUT FOR DELIVERY'||before?.status==='OUT FOR DELIVERY')return;
       // Support dispatches made outside the Master web page.
       const session=randomUUID();
       t.set(db.doc('riderJobs/'+id),{phone,session,started:FieldValue.serverTimestamp()});
       t.set(db.doc('riderLocations/'+id),{session});
-      t.set(db.doc('riderStops/'+id),{address:[order.deliveryAddress,order.address,order.fullAddress,loc.fullAddress,loc.formattedAddress,loc.address].find(x=>typeof x==='string'&&x.trim())||'',phone:String(order.phone||''),total:Number(order.total)||0,map:loc.googleMapsUrl||''});
+      t.set(db.doc('riderStops/'+id),stop(order));
       return;
     }
     t.set(queue,{phone,status,updated:FieldValue.serverTimestamp()});
@@ -60,4 +60,21 @@ exports.riderAssignedAlertV1=onDocumentWritten('riderJobs/{orderId}',async event
   if(!job||job.session===event.data.before.data()?.session)return;
   const db=getFirestore();
   if((await event.data.after.ref.get()).data()?.session===job.session)await alertRider(db,job.phone,'RIDER_DISPATCH');
+});
+
+const {onCall,HttpsError}=require('firebase-functions/v2/https');
+exports.riderRefreshStopV1=onCall(async req=>{
+  const id=req.data?.id,phone=req.auth?.token?.phone_number;
+  if(!phone||typeof id!=='string'||!id||id.includes('/'))throw new HttpsError('permission-denied','Sign in with rider phone.');
+  const db=getFirestore();
+  await db.runTransaction(async t=>{
+    const read=async path=>(await t.get(db.doc(path))).data();
+    const job=await read('riderJobs/'+id);
+    if(!job||job.phone!==phone||Date.now()-job.started.toMillis()>=7200000||!(await read('riderAccounts/'+phone))?.active)
+      throw new HttpsError('permission-denied','Assignment unavailable.');
+    const order=await read('orders/'+id);
+    if(order?.status!=='OUT FOR DELIVERY'||order.orderType==='takeaway')throw new HttpsError('failed-precondition','Order closed.');
+    t.set(db.doc('riderStops/'+id),stop(order));
+  });
+  return {ok:true};
 });

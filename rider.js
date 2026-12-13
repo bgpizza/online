@@ -30,10 +30,16 @@
      const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
      const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
      if(!reg)throw Error('Restart Chrome and open the rider site again.');
+     const register=async()=>{
      const token=await firebase.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
      if(!token)throw Error();
-     await device.set({token});
-     await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:0,enableHighAccuracy:true}));
+     let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
+     if(known!==token||!id){
+       await device.set({token});
+       try{sessionStorage.setItem('bgRegistered:'+phone,token)}catch{}
+     }
+     };
+     await Promise.all([register(),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
      alerts.hidden=true;ready=true;
      el('notice').textContent=profile.data().name+' • '+phone;
      firebase.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type))reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})});
@@ -68,7 +74,8 @@
      for(const j of active){
        const link=document.createElement('a');
        link.href='/rider/?job='+encodeURIComponent(j.id);
-       link.textContent='Order '+j.id.slice(-6)+' · '+j.started.toDate().toLocaleTimeString();
+       link.onclick=()=>{try{sessionStorage.setItem('bgTrip:'+j.id,j.session)}catch{}};
+       link.textContent='Start GPS • Order '+j.id.slice(-6)+' · '+j.started.toDate().toLocaleTimeString();
        el('jobs').append(link);
      }
    }
@@ -130,26 +137,53 @@
      done=true;end('Delivered');location.replace('/rider/');
    }catch(e){alert(e.message||'Refresh and check the delivery before retrying.');finish.disabled=false;}
  };
+ let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
+ const tripKey='bgTrip:'+id;
  db.collection('riderStops').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
    closeScan();dest.replaceChildren();
    collect.hidden=true;
-   if(!snap.exists||snap.metadata.fromCache)return;
-   const d=snap.data();
-   total=Number(d.total);collect.hidden=!Number.isFinite(total);
+   if(!snap.exists||snap.metadata.fromCache){hasStop=false;return;}
+   hasStop=true;const d=snap.data();
+   total=Number(d.total);collect.hidden=!fresh||!Number.isFinite(total);
    el('due').textContent='Collect ₹'+total.toFixed(2);
    if(method)choose(method);
-   dest.textContent=d.address+' • Order total ₹'+d.total;
-   function add(title,href){
-     const link=document.createElement('a');link.href=href;link.textContent=title;link.target='_blank';link.rel='noopener noreferrer';dest.append(link);
+   const pin=d.pin||BGRiderStop.pin(d);
+   function line(tag,value,style=''){
+     const node=document.createElement(tag);node.textContent=value;node.className=style;dest.append(node);return node;
    }
-   if(/^\d{10}$/.test(d.phone))add('Call customer','tel:+91'+d.phone);
-   if(/^https:\/\/(?:www\.|maps\.)?google\.com\/maps[/?]/i.test(d.map))add('Directions',d.map);
-   else if(d.address)add('Directions','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address));
- },()=>dest.replaceChildren());
+   line('h2',d.name||'Customer');
+   line('p',d.address||'Address unavailable • Call customer');
+   if(d.landmark&&!d.address?.includes(d.landmark))line('p','Landmark • '+d.landmark);
+   if(d.instructions)line('p',d.instructions,'note');
+   for(const [label,value] of [['Call',d.phone],['Alternate',d.alternatePhone]]){
+     const num=String(value||'').replace(/\D/g,'').replace(/^(?:91|0)(?=\d{10}$)/,'');
+     if(/^\d{10}$/.test(num))line('a',label+' • '+num,'tel').href='tel:+91'+num;
+   }
+   function route(label,url){
+     const a=line('a',label,'route');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+   if(pin){
+     const {lat,lon}=pin;
+     line('small','CUSTOMER DROP-OFF PIN');
+     const map=line('iframe','');
+     map.title='Customer delivery location';map.referrerPolicy='no-referrer';
+     map.src='https://www.openstreetmap.org/export/embed.html?layer=mapnik&bbox='+[lon-.003,lat-.002,lon+.003,lat+.002].join(',')+'&marker='+lat+','+lon;
+     route('Get directions to pin ↗','https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lon)+'&travelmode=driving');
+   }else{
+     line('p','No GPS pin available. Confirm the address by phone.','note');
+     if(d.address)route('Search address ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address+', India'));
+   }
+   if(!requested&&d.version!==2){
+     requested=true;
+     firebase.app().functions('us-central1').httpsCallable('riderRefreshStopV1')({id}).catch(()=>{});
+   }
+   if(session&&!paused)el('trip').hidden=false;
+ },()=>{hasStop=false;dest.replaceChildren();collect.hidden=true;});
  const point=db.collection('riderLocations').doc(id);
- let session,watch=null,last=0,timer,run=0;
+
  function end(message,clear=false){
-   closeScan();run++;fresh=0;el('trip').hidden=true;
+   closeScan();run++;fresh=0;collect.hidden=true;el('trip').hidden=true;
+   clearTimeout(retry);start.hidden=!session;stop.hidden=true;
    clearTimeout(timer);
    if(watch!==null)navigator.geolocation.clearWatch(watch);
    watch=null;stop.disabled=true;start.disabled=!session;
@@ -161,11 +195,26 @@
    const job=snap.data();
    if(!job||session&&session!==job.session){session=null;return end('Assignment changed. Reopen your delivery link.');}
    session=job.session;
-   setTimeout(()=>{dest.replaceChildren();session=null;end('Assignment expired.');},Math.max(0,job.started.toMillis()+7200000-Date.now()));
-   if(watch===null){start.disabled=false;state.textContent='Assigned • Ready to leave';}
+   clearTimeout(expiry);expiry=setTimeout(()=>{dest.replaceChildren();session=null;end('Assignment expired.');},Math.max(0,job.started.toMillis()+7200000-Date.now()));
+   if(watch===null){
+     try{paused=sessionStorage.getItem(tripKey)!==session}catch{}
+     start.disabled=false;state.textContent='Assigned • Ready to leave';
+     if(!paused)begin();
+   }
  },()=>{session=null;end('Delivery ended or access unavailable. Check your login and assignment.');});
- setInterval(()=>{if(fresh&&Date.now()-fresh>55000)end('GPS paused. Restart sharing.',true)},3000);
- start.onclick=()=>{
+ function reconnect(){
+   if(!session||paused||done)return;
+   end('Reconnecting GPS…');
+   retry=setTimeout(()=>{if(navigator.onLine!==false&&!paused&&session)begin()},4000);
+ }
+ setInterval(()=>{if(fresh&&Date.now()-fresh>55000)reconnect()},3000);
+ function begin(){
+   if(!session||watch!==null||done)return;
+   clearTimeout(retry);
+   paused=false;
+   try{sessionStorage.setItem(tripKey,session)}catch{}
+   start.hidden=true;stop.hidden=false;
+   el('trip').hidden=!hasStop;
    if(Notification.permission!=='granted')return location.reload();
    navigator.wakeLock?.request('screen').catch(()=>{});
    if(!navigator.geolocation)return end('GPS unavailable.');
@@ -180,17 +229,26 @@
        try{
          await point.set({session,fix:new Date(pos.timestamp),lat:pos.coords.latitude,lng:pos.coords.longitude,at:firebase.firestore.FieldValue.serverTimestamp()});
          if(run===key&&Notification.permission==='granted'&&Date.now()-pos.timestamp<55000){
-           fresh=pos.timestamp;el('trip').hidden=false;state.textContent='Sharing • '+new Date().toLocaleTimeString();
+           fresh=pos.timestamp;el('trip').hidden=!hasStop;collect.hidden=!Number.isFinite(total);state.textContent='Sharing • '+new Date().toLocaleTimeString();
          }
-       }catch{if(run===key)end('Sharing stopped. Check assignment and connection.');}
-     },()=>{if(run===key)end('Check GPS permission and try again.',true);},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+       }catch(err){if(run===key){if(err.code==='permission-denied')end('Check assignment and permissions.');else reconnect();}}
+     },err=>{if(run===key){if(err.code===1)pause();else reconnect();}},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
      timer=setTimeout(()=>{navigator.geolocation.clearWatch(watch);locate();},30000);
    }
    locate();
  };
- stop.onclick=()=>end('Sharing stopped.',true);
+ function pause(){
+   paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
+   end('GPS paused. Tap Resume to share again.',true);start.textContent='Resume GPS';
+ }
+ start.onclick=begin;
+ stop.onclick=pause;
+ function resume(){if(session&&!paused&&!done&&watch===null&&navigator.onLine!==false)begin()}
+ window.addEventListener('online',resume);
+ window.addEventListener('pageshow',resume);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
  window.addEventListener('pagehide',()=>end('Sharing paused.',true));
- window.addEventListener('offline',()=>end('Offline. Restart sharing when connected.',true));
+ window.addEventListener('offline',()=>end('Offline. GPS will resume when connected.',true));
 
  }
 })().catch(()=>{document.querySelector('#state').textContent='Unable to connect. Check your account and refresh.'});
