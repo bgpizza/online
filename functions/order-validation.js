@@ -105,27 +105,27 @@ async function verifyRoadRoute(location) {
   const cached = roadRouteCache.get(coordinates);
   if (cached && cached.expiresAt > Date.now()) return cached.route;
   roadRouteCache.delete(coordinates);
-  const providers = [
-    ['https://router.project-osrm.org/route/v1/driving/', 'OSRM'],
-    ['https://routing.openstreetmap.de/routed-car/route/v1/driving/', 'OpenStreetMap routing']
-  ];
-  for (const [url, source] of providers) {
-    try {
-      const response = await fetch(url + coordinates + '?overview=false&alternatives=false&steps=false', {signal: AbortSignal.timeout(3500)});
-      if (!response.ok) continue;
-      const data = await response.json();
-      const route = data?.code === 'Ok' ? data.routes?.[0] : null;
-      if (Number.isFinite(route?.distance) && route.distance > 0) {
-        const verified = {meters: route.distance, minutes: Number.isFinite(route.duration) ? route.duration / 60 : null, source};
-        if (roadRouteCache.size >= 256) roadRouteCache.delete(roadRouteCache.keys().next().value);
-        roadRouteCache.set(coordinates, {route:verified, expiresAt:Date.now() + ROAD_ROUTE_CACHE_MS});
-        return verified;
-      }
-    } catch (_) {
-      // Try the backup provider without logging the customer's coordinates.
+  try {
+    const {getApp}=require('firebase-admin/app');
+    const {access_token}=await getApp().options.credential.getAccessToken();
+    const waypoint=(latitude,longitude)=>({location:{latLng:{latitude,longitude}}});
+    const response=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{
+      method:'POST',signal:AbortSignal.timeout(6500),
+      headers:{'Authorization':'Bearer '+access_token,'X-Goog-User-Project':process.env.GCLOUD_PROJECT||'bake-grill',
+        'Content-Type':'application/json','X-Goog-FieldMask':'routes.distanceMeters,routes.duration'},
+      body:JSON.stringify({origin:waypoint(22.3908125,88.2189375),destination:waypoint(lat,lon),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE'})
+    });
+    const data=await response.json();
+    const route=data.routes?.[0];
+    if(response.ok&&Number.isFinite(route?.distanceMeters)&&route.distanceMeters>0){
+      const seconds=Number(String(route.duration).replace(/s$/,''));
+      const verified={meters:route.distanceMeters,minutes:Number.isFinite(seconds)?seconds/60:null,source:'Google Routes'};
+      if(roadRouteCache.size>=256)roadRouteCache.delete(roadRouteCache.keys().next().value);
+      roadRouteCache.set(coordinates,{route:verified,expiresAt:Date.now()+ROAD_ROUTE_CACHE_MS});
+      return verified;
     }
-  }
-  console.warn('Road distance unavailable from both routing providers');
+    console.warn('Google Routes unavailable',response.status,data.error?.status,data.error?.details?.[0]?.reason);
+  }catch(error){console.warn('Google Routes connection failed',error.name);}
   throw new HttpsError('unavailable', 'Road distance could not be verified. Try again or choose Takeaway.', {reason:'road-distance-unavailable'});
 }
 
