@@ -1,18 +1,26 @@
 <!doctype html><html lang="en"><head><base href="/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#103a2b"><meta name="robots" content="noindex"><title>BG Rider • Bake & Grill</title>
 <link rel="manifest" href="/rider/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/rider.css?v=3">
-</head><body style="margin:0;background:#faf7ef"><main class="bgRide">
+<style>
+#destination h2{font-size:23px;margin:0 0 6px}#destination p{font-size:16px;margin:8px 0}
+#destination .note{background:#fff2ce;border-radius:12px;padding:10px}
+#destination iframe{display:block;width:100%;height:clamp(210px,34vh,350px);border:none;border-radius:15px;background:#dae6df}
+#destination a.route{background:#ffbf43;color:#103a2b}
+#destination a.tel{padding:11px}#destination small{display:block;letter-spacing:.07em;margin:14px 0 6px}
+#stop{padding:8px;font-size:14px;width:auto;margin-left:auto}
+</style></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
 <small>BAKE &amp; GRILL / DELIVERY PARTNER</small><button id="install" class="accent">Install BG Rider</button><section id="installHelp" hidden></section>
 <h1>My deliveries</h1><strong id="state" role="status">Connecting to dispatch…</strong>
 <a href="/account/" target="_blank" rel="noopener" hidden>Sign in with rider phone</a>
 <button hidden id="alerts" class="primary">Enable notifications & GPS</button>
-<p id="notice"></p><section id="inbox" hidden><h2>Assigned orders</h2><div id="jobs"></div><div id="upcoming"></div><button id="refreshInbox">Refresh inbox</button><h2>My collections</h2><div id="ledger"></div><p>Completed deliveries • India time</p></section>
-<p id="hint" hidden>Share GPS with the shop and this customer during delivery. Keep this screen open. Pausing hides delivery controls.</p>
-<button id="start" class="primary" hidden disabled>Share GPS & open delivery</button>
+<p id="notice"></p><section id="inbox" hidden><h2>Assigned orders</h2><p>Opening a delivery starts GPS sharing with the customer and shop. You can pause at any time.</p><div id="jobs"></div><div id="upcoming"></div><button id="refreshInbox">Refresh inbox</button><h2>My collections</h2><div id="ledger"></div><p>Completed deliveries • India time</p></section>
+<p id="hint" hidden>GPS is shared with this customer and the shop during this delivery. Keep the app open.</p>
+<button id="start" class="primary" hidden disabled>Start GPS sharing</button>
+<button id="stop" class="danger" hidden disabled>Pause GPS</button>
 <section id="trip" hidden><div id="destination"></div><div id="collect" hidden>
 <h2 id="due"></h2><div class="period"><button id="cash">Cash</button><button id="online">Online · Show QR</button></div>
 <div id="payment" hidden><canvas id="code"></canvas><p id="payee"></p><p>Check the shop’s payment confirmation before completing. A QR scan alone does not confirm payment.</p></div>
 <button hidden class="primary" id="finish">Confirm collection & deliver</button></div></section>
-<button id="stop" class="danger" hidden disabled>Pause GPS</button><a id="back" href="/rider/" hidden>All deliveries</a>
+<a id="back" href="/rider/" hidden>All deliveries</a>
 <dialog id="scan" aria-labelledby="scanTitle">
 <small>BAKE &amp; GRILL</small><h2 id="scanTitle">Scan to pay</h2>
 <strong id="scanAmount"></strong>
@@ -55,4 +63,4 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/rider.js?v=inbox5"></script></body></html>
+<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/functions/rider-stop.js?v=2"></script><script src="/rider.js?v=pin6"></script></body></html>

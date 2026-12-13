@@ -1568,8 +1568,5 @@ function stageRider(batch,id,order,phone){
   const session=crypto.randomUUID();
   batch.set(db.collection('riderJobs').doc(id),{phone,session,started:firebase.firestore.FieldValue.serverTimestamp()});
   batch.set(db.collection('riderLocations').doc(id),{session});
-  batch.set(db.collection('riderStops').doc(id),{
-    address:orderDeliveryAddress(order)||'',map:orderMapUrl(order)||'',
-    phone:String(order.phone||''),total:Number(order.total)||0
-  });
+  batch.set(db.collection('riderStops').doc(id),BGRiderStop.stop(order));
 }
