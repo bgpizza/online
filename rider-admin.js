@@ -3,10 +3,10 @@
  panel.innerHTML=`<button id="rClose">Close</button><small>BAKE & GRILL / DISPATCH</small><h2>Riders & collections</h2>
  <select id="rSelect" aria-label="Rider account"></select><p id="rAuto"></p><div id="rFigures"></div>
  <section><label>Rider name<input maxlength="50" id="rName"></label><label>Mobile number<input id="rPhone" type="tel" maxlength="10" placeholder="10 digits"></label>
- <button class="primary" id="rSave">Save & auto-assign</button><button id="rEdit">Save without changing default</button>
+ <label>Commission per future delivery (₹)<input type="number" min="0" step="0.01" id="rRate"></label><button class="primary" id="rSave">Save & auto-assign</button><button id="rEdit">Save without changing default</button>
  <div class="period"><button id="rPause">Pause</button><button class="danger" id="rRemove">Remove</button></div>
  <button id="rOff">Turn off auto-assignment</button></section>
- <details><summary>Shop payment QR</summary><input aria-label="Shop UPI ID" id="rUpi"><button id="rPay">Update UPI ID</button></details>
+ <details id="rDeposit"><summary>Record cash received by shop</summary><input id="rAmount" type="number" min="0.01" step="0.01" placeholder="Cash handed in (₹)"><button id="rBank">Record deposit</button></details><details><summary>Shop payment QR</summary><input aria-label="Shop UPI ID" id="rUpi"><button id="rPay">Update UPI ID</button></details>
  <p>Totals include completed rider collections recorded here. Online payments are manually confirmed. History stays after removal.</p>`;
  document.body.append(panel);
  const el=id=>panel.querySelector('#r'+id);
@@ -17,11 +17,13 @@
  panel.onclose=()=>{off?.();panel.querySelector('#rFigures').replaceChildren()};
  function select(){
    const p=el('Select').value,r=rows.find(x=>x.id===p);
+   el('Deposit').hidden=!r;el('Amount').value='';
+   el('Rate').value=r?.commissionPaise!=null?r.commissionPaise/100:'';
    el('Phone').disabled=!!r;el('Phone').value=r?p.slice(-10):'';el('Name').value=r?.name||'';
    el('Pause').textContent=r?.active?'Pause':'Resume';
    el('Pause').disabled=el('Remove').disabled=!r;
    el('Auto').textContent='Auto rider • '+(auto||'Off');
-   if(r)el('Auto').textContent+=' • '+(r.lastAlert||'No alert sent yet');
+   if(r)el('Auto').textContent+=(r.onDuty===false?' • Off duty':' • On duty')+' • '+(r.lastAlert||'No alert sent yet');
    const selected=p||auto;
    if(selected)db.collection('riderDevices').doc(selected).get({source:'server'}).then(s=>{
      if(el('Select').value===p)el('Auto').textContent+=s.data()?.token?' • Push registered':' • No device yet. Open /rider/ and enable alerts.';
@@ -49,7 +51,9 @@
    const n=el('Phone').value.trim(),phone='+91'+n,name=el('Name').value.trim()||'Rider '+n.slice(-4);
    if(!/^[6-9]\d{9}$/.test(n))return alert('Enter a valid mobile number.');
    if(!confirm('Enable '+phone+(assign?' for automatic delivery assignment?':' as a rider?')))return;
-   const b=db.batch();b.set(account(phone),{name,active:true});
+   const rate=el('Rate').value.trim();
+   if(rate&&!/^\d+(?:\.\d{1,2})?$/.test(rate))return alert('Check commission.');
+   const b=db.batch();b.set(account(phone),{name,active:true,...(rate?{commissionPaise:Math.round(Number(rate)*100)}:{})},{merge:true});
    if(assign)b.set(config(),{phone});
    await b.commit();await refresh(phone);
  }
@@ -69,6 +73,18 @@
      jobs.forEach(j=>{for(const n of ['riderJobs','riderLocations','riderStops'])b.delete(db.collection(n).doc(j.id))});
    }
    await b.commit();await refresh(p);
+ });
+ el('Bank').onclick=run(async()=>{
+   const phone=el('Select').value,raw=el('Amount').value.trim();
+   if(!phone||!/^\d+(?:\.\d{1,2})?$/.test(raw)||Number(raw)<=0)return alert('Select rider and amount.');
+   if(!confirm('Confirm the shop physically received ₹'+raw+' from '+phone+'?'))return;
+   const button=el('Bank');button.disabled=true;
+   try{
+     const keyName='bgDeposit:'+phone+':'+raw;
+     const key=sessionStorage.getItem(keyName)||crypto.randomUUID();sessionStorage.setItem(keyName,key);
+     await firebase.app().functions('us-central1').httpsCallable('settleRiderV1')({key,phone,paise:Math.round(Number(raw)*100)});
+     sessionStorage.removeItem(keyName);el('Amount').value='';alert('Deposit recorded.');
+   }finally{button.disabled=false}
  });
  el('Pay').onclick=run(async()=>{
    const upi=el('Upi').value.trim();
