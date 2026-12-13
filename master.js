@@ -1255,7 +1255,7 @@ async function updateStatus(id,status){
       const phone=config.data()?.phone;
       if(phone){
         const account=await db.collection('riderAccounts').doc(phone).get({source:'server'});
-        if(account.data()?.active)stageRider(batch,snap.id,order,phone);
+        if(account.data()?.active&&account.data()?.onDuty!==false)stageRider(batch,snap.id,order,phone);
         else if(!confirm('Auto rider account unavailable. Dispatch without a rider?'))return;
       }
     }else if(current==="OUT FOR DELIVERY" && status!==current){

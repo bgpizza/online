@@ -1,31 +1,46 @@
-window.RiderLedger=(host,phone)=>{
-  host.innerHTML='<div class="period"><button type="button">Today</button><button type="button">All time</button></div><div class="figures"></div><details><summary>Collection history</summary><div></div></details>';
-  let today=true,rows=[];
+window.RiderLedger=(host,phone,onStats)=>{
+  const bn=!!onStats&&localStorage.getItem('bgLang')==='bn';
+  const tr=(en,be)=>bn?be:en;
+  const periods=bn?['আজ','সপ্তাহ','মাস','সব']:['Today','Week','Month','All'];
+  host.innerHTML='<div class="period" style="grid-template-columns:repeat(4,1fr);gap:4px">'+periods.map(p=>'<button style="font-size:13px;padding:12px 0" type="button">'+p+'</button>').join('')+'</div><div class="figures"></div><p class="balance"></p><details><summary>'+tr('Collections & deposits','আদায় ও জমার হিসাব')+'</summary><div></div></details>';
+  let index=0,rows=null,deposits=null;
   const day=t=>new Date(t+19800000).toISOString().slice(0,10);
   const money=n=>'₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const part=(r,m)=>r[m+'Paise']??(r.method===m?Math.round(r.amount*100):0);
   const buttons=host.querySelectorAll('button');
+  const sum=(list,m)=>list.reduce((s,r)=>s+part(r,m),0);
   function draw(){
-    buttons[0].classList.toggle('selected',today);buttons[1].classList.toggle('selected',!today);
-    const list=rows.filter(r=>!today||day(r.time)===day(Date.now()));
-    const part=(r,m)=>r[m+'Paise']??(r.method===m?Math.round(r.amount*100):0);
-    const sum=m=>list.reduce((s,r)=>s+part(r,m),0);
-    const cash=sum('cash'),online=sum('online');
+    buttons.forEach((b,i)=>b.classList.toggle('selected',index===i));
+    if(!rows||!deposits)return;
+    const now=Date.now(),today=day(now),week=day(now-((new Date(now+19800000).getUTCDay()+6)%7)*86400000);
+    const from=[today,week,today.slice(0,7)+'-01',''][index];
+    const list=rows.filter(r=>day(r.time)>=from);
+    const cash=sum(list,'cash'),online=sum(list,'online'),commission=sum(list,'commission');
+    const due=sum(rows,'cash')-deposits.reduce((s,r)=>s+r.paise,0);
+    const current=rows.filter(r=>day(r.time)===today);
+    onStats?.({count:current.length,cash:money(sum(current,'cash')),online:money(sum(current,'online')),due:money(due),commission:money(sum(current,'commission'))});
     const grid=host.querySelector('.figures');grid.replaceChildren();
-    for(const [label,value] of [['Delivered',list.length],['Total',money(cash+online)],['Cash',money(cash)],['Online',money(online)]]){
+    for(const [label,value] of [[tr('Delivered','ডেলিভারি'),list.length],[tr('Total','মোট'),money(cash+online)],[tr('Cash','নগদ'),money(cash)],[tr('Online','অনলাইন'),money(online)],[tr('Commission','কমিশন'),money(commission)],[tr('Deposited','জমা'),money(deposits.filter(r=>day(r.time)>=from).reduce((s,r)=>s+r.paise,0))]]){
       const cell=document.createElement('div'),b=document.createElement('b');
       b.textContent=value;cell.append(label,b);grid.append(cell);
     }
+    host.querySelector('.balance').textContent=tr('Cash due to shop · All time ','দোকানে জমা বাকি · মোট ')+money(due);
     const history=host.querySelector('details div');history.replaceChildren();
-    for(const r of list){
+    for(const r of [...list,...deposits.filter(r=>day(r.time)>=from)].sort((a,b)=>b.time-a.time)){
       const line=document.createElement('p');
-      line.textContent=day(r.time)+' • #'+r.id.slice(-6)+' • '+(r.method==='split'?'Cash '+money(part(r,'cash'))+' + Online '+money(part(r,'online')):r.method)+' • '+money(Math.round(r.amount*100));
+      line.textContent=day(r.time)+' · '+(r.paise?tr('Deposited ','জমা ')+money(r.paise):'#'+r.id.slice(-6)+' · '+(r.method==='split'?'Cash '+money(part(r,'cash'))+' + Online '+money(part(r,'online')):r.method+' '+money(Math.round(r.amount*100))));
       history.append(line);
     }
   }
-  buttons[0].onclick=()=>{today=true;draw()};buttons[1].onclick=()=>{today=false;draw()};
-  let query=db.collection('riderReceipts');
-  if(phone)query=query.where('phone','==',phone);
+  buttons.forEach((b,i)=>b.onclick=()=>{index=i;draw()});
+  function watch(name,set){
+    let q=db.collection(name);if(phone)q=q.where('phone','==',phone);
+    return q.onSnapshot({includeMetadataChanges:true},s=>{
+      if(s.metadata.fromCache)return;
+      set(s.docs.map(d=>({...d.data(),id:d.id,time:d.data().completed.toMillis()})));draw();
+    },()=>host.querySelector('.balance').textContent=tr('Report unavailable','হিসাব পাওয়া যায়নি'));
+  }
+  const a=watch('riderReceipts',v=>rows=v),b=watch('riderSettlements',v=>deposits=v);
   const tick=setInterval(draw,60000);
-  const off=query.onSnapshot(s=>{rows=s.docs.map(d=>({...d.data(),id:d.id,time:d.data().completed.toMillis()})).sort((a,b)=>b.time-a.time);draw()},()=>{clearInterval(tick);host.textContent='Collections unavailable'});
-  return ()=>{off();clearInterval(tick)};
+  return ()=>{a();b();clearInterval(tick)};
 };

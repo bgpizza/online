@@ -1,0 +1,49 @@
+body{background:#f1f5f3!important}main.bgRide{padding-bottom:calc(110px + env(safe-area-inset-bottom));max-width:640px}
+.bgRide header{position:relative;background:radial-gradient(circle at 100% 100%,#095846 0 19%,transparent 19.3% 24%,#ffffff08 24.3% 24.7%,transparent 25%),linear-gradient(120deg,#092e26,#0e5540);margin-bottom:14px}
+.bgRide header h1{font-size:27px;margin:22px 0 2px;max-width:72%}
+#duty{position:absolute;right:16px;top:76px;width:auto;font-size:13px;border-radius:30px;background:#bdf7cd;border:0;padding:10px 13px}
+#duty.away{background:#eee}#notice{font-weight:500}
+#dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,610px);border-radius:24px 24px 0 0;background:white;box-shadow:0 -8px 30px #0b3a2810;z-index:1200;padding:9px 6px calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#dock button{display:grid;justify-items:center;gap:5px;font-size:11px;padding:9px 0;color:#667873;box-shadow:none}
+#dock button.selected{background:#e0f4e9;color:#075c44}
+.dash,#profilePage,#mapPage,#money{background:white;border-radius:22px;padding:16px;border:1px solid #dee7e1}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.16em;color:#547269}
+.stats{display:grid;grid-template-columns:.8fr 1fr 1fr;margin:12px 0;gap:6px}
+.stats div+div{border-left:1px solid #dae6df;padding-left:10px}
+.stats strong,.stats span{display:block}.stats strong{font-size:clamp(17px,5vw,25px);letter-spacing:-.05em;line-height:1.25}.stats span{color:#5b7369;font-size:12px}
+#openWallet{display:flex;align-items:center;gap:14px;background:#fff2ce;border:0;font-size:14px;margin:0}#openWallet b{margin-left:auto}
+#sort{font-size:13px;text-align:left;background:transparent;padding:0;border:0;color:#12684d;margin:4px 0 10px}
+#jobs a{position:relative}#jobs .estimate{display:block;color:#0a7352;font-size:12px;font-weight:650;margin-top:7px}
+#jobs .late,#network{color:#b82522}
+#jobs .seq{position:absolute;left:7px;top:8px;font-size:10px;border-radius:20px;background:#173f31;color:white;padding:2px 6px}
+#jobs .callRow{display:flex;gap:7px;margin:0 0 12px}
+#jobs a.quick{display:block;background:#e1eee8;color:#103a2b;text-align:center;padding:10px;margin:0;font-size:13px}
+#portrait{margin:6px auto;height:82px;width:82px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#ffe499;color:#143e32;font-size:30px;font-weight:bold}
+#portrait img{width:100%}#profilePage{text-align:center}.upload{display:inline-block;background:#e4f1ea;color:#134836;padding:11px 18px;border-radius:20px;cursor:pointer}
+#network{background:#ffe4de;position:sticky;top:0;padding:12px;border-radius:12px;z-index:1300}
+#overviewMap,.rideMap{height:42vh;min-height:235px;border-radius:17px;overflow:hidden;isolation:isolate}
+.bgRide .leaflet-container a{display:inline;width:auto;background:transparent;color:#124e42;font-size:11px;margin:0;padding:0;border:0;border-radius:0}
+.bgRide .leaflet-control-zoom a{display:block;width:32px;background:white;font-size:20px}
+.bgRide .leaflet-container:fullscreen{border-radius:0;height:100vh;width:100vw}
+.bgPin{background:#ffcd50;display:grid;place-items:center;color:#152e27;font:bold 15px system-ui;border:3px solid white;border-radius:50%;box-shadow:0 1px 8px #102e2844}
+.bgPin.me{background:#1461ce;color:white}
+.bgRide .balance,.eta{padding:14px;background:#123f34;color:#fff;border-radius:14px;font-weight:650}
+#slideBox{display:block;text-align:center;background:#e1f2e9;padding:12px;border-radius:18px;color:#123f34}#slide{padding:0;accent-color:#136549;height:38px;margin:0}
+#slide::-webkit-slider-thumb{transform:scale(1.6)}#slideBox+button{margin:10px 0}
+#money .figures div{background:#eff5f1;color:#103a2b}#money .figures div:nth-child(2){background:#103a2b;color:white}
+.night body,.night main.bgRide{background:#0c1c19!important;color:#e6f5ee}
+.night .bgRide h2,.night #routes p,.night #sort,.night .stats span,.night .eyebrow,.night #jobs .area,.night #jobs .meta,.night #jobs .estimate{color:#c7e9d9}
+.night #jobs .estimate.late{color:#ffa494}
+.night .bgRide section,.night #jobs a,.night #inbox,.night #dock,.night .dash,.night #money,.night #empty,.night #profilePage,.night #mapPage,.night .bgRide details,.night #trip{background:#17352d;color:white;border-color:#2a4b41}
+.night #inbox{background:transparent}.night #dock button{color:#c7e9d9}.night #dock button.selected,.night #scan h2,.night .bgRide .note{color:#103a2b}
+#inbox:not([hidden]),#trip:not([hidden]){animation:appear .2s ease-out}
+@keyframes appear{from{opacity:.6}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#inbox,#trip{animation:none!important}}
+
+#jobs>div{background:white;border:1px solid #dfe8e4;border-radius:20px;margin:0 0 14px;box-shadow:0 4px 15px #14392809}
+#jobs>div>a{margin:0;box-shadow:none;border:0}
+#jobs .callRow{margin:0 12px 12px}#jobs a.quick{box-shadow:none;border:0}
+.night #jobs>div,.night #jobs a.quick{background:#1c4339;border-color:#295646;color:#fff}
+#destination .leaflet-control-attribution{max-width:90%;font-size:10px}
+#dock{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+#mapPage #overviewMap[hidden]{display:none!important}
