@@ -1,0 +1,36 @@
+body{background:#f3f6f5!important}
+main.bgRide{width:min(100%,600px);padding:0 16px 36px;background:transparent;color:#122e28;font-family:system-ui,-apple-system,sans-serif}
+.bgRide header{margin:0 -16px 20px;padding:calc(20px + env(safe-area-inset-top)) 21px 22px;background:radial-gradient(ellipse at right top,#22634e,transparent 70%),#0c352b;color:white;border-radius:0 0 26px 26px}
+.brand,.line,.bgRide nav,.meta{display:flex;align-items:center;gap:10px}
+.brand{font-weight:750;line-height:1.1;letter-spacing:-.02em}
+.brand small{display:block;font-size:10px;color:#b4ddd0;margin-top:4px}
+#install{margin:0 0 0 auto;width:auto;padding:10px 12px;font-size:12px;border:0;border-radius:30px}
+#installHelp{color:#103a2b}
+.bgRide header h1{color:white;font-size:clamp(27px,7vw,34px);margin:20px 0 4px}
+#notice:empty{display:none}#notice{color:#c7e5db;margin:0 0 8px;font-weight:600}
+.bgRide #state{display:inline-block;padding:6px 12px;border:1px solid #ffffff24;border-radius:18px;background:#ffffff10;color:#e6fff4;font-size:13px;font-weight:500;margin:3px 0}
+#inbox{background:none;margin:0;padding:0}
+.bgRide nav{padding:4px;background:#e3eae7;border-radius:15px;gap:3px}
+.bgRide nav button{margin:0;background:none;border:0;font-size:14px;padding:12px 4px;color:#526960;border-radius:12px}
+.bgRide nav button.selected{background:white;box-shadow:0 2px 7px #122e2812;color:#103a2b}
+#count{display:inline-block;background:#103a2b;color:white;border-radius:14px;padding:2px 7px;font-size:11px;margin-left:3px}
+.line{justify-content:space-between;margin:18px 0 0}.line h2,#money h2{font-size:21px;margin:6px 0}
+#refreshInbox{width:auto;margin:0;background:none;border:0;padding:9px 2px;color:#17634c;font-size:13px}
+#routes p{color:#50665e;font-size:13px;margin:0 0 14px}
+.bgRide #jobs a{display:grid;grid-template-columns:44px minmax(0,1fr) 32px;align-items:center;gap:12px;margin:0 0 12px;padding:17px 14px;background:#fff;color:#112e27;border:1px solid #dfe8e4;border-radius:19px;box-shadow:0 4px 12px #11392a08}
+#jobs a:active{background:#ebf6ef}
+.initial,.go{display:grid;place-items:center;background:#e3f3eb;color:#14543f;border-radius:50%;height:44px;font-weight:750}
+#jobs a:nth-child(3n+2) .initial{background:#fff0cc;color:#805111}
+#jobs a:nth-child(3n) .initial{background:#e6ebfc;color:#354e8a}
+.go{height:32px;background:#103a2b;color:white;font-size:23px;line-height:1}
+.who strong{display:block;font-size:18px;letter-spacing:-.025em;line-height:1.25}
+.meta{margin:6px 0;font-size:12px;color:#60756e;font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:6px}
+.meta b{background:#eef3f1;color:#204f40;border-radius:6px;padding:3px 6px;letter-spacing:.03em}
+.area{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#546a61;font-size:13px;font-weight:450}
+#money{padding-top:14px}#empty,#upcoming section,#trip{background:white;border:1px solid #e2eae7;padding:18px;border-radius:18px}
+#destination a,#collect button,#back{border-radius:14px}
+#collect{border-top:1px solid #e0ebe5;margin-top:20px;padding-top:8px}
+#payment #code{display:none}
+#scan[open]{justify-content:safe center}#scan canvas{width:min(100%,72vh,470px)}
+#scan form button{background:#eff4f1;color:#103a2b}
+@media(max-width:360px){.bgRide #jobs a{grid-template-columns:36px minmax(0,1fr) 28px;gap:8px;padding:14px 10px}.initial{height:36px}.go{height:28px}}

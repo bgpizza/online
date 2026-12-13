@@ -17,6 +17,7 @@
 
  const account=db.collection('riderAccounts').doc(phone);
  let ready=false,offLedger;
+ const gpsPermission=navigator.permissions?.query({name:'geolocation'}).catch(()=>null);
  const profile=await account.get({source:'server'});
  if(!profile.data()?.active)return state.textContent='Ask Master to enable this rider account • '+phone;
  account.onSnapshot(s=>{if(!s.data()?.active)location.reload()});
@@ -26,7 +27,7 @@
  async function enter(){
    alerts.disabled=true;
    try{
-     if(!window.Notification||await Notification.requestPermission()!=='granted')throw Error();
+     if(!window.Notification||(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'))throw Error();
      const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
      const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
      if(!reg)throw Error('Restart Chrome and open the rider site again.');
@@ -35,13 +36,15 @@
      if(!token)throw Error();
      let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
      if(known!==token||!id){
+       if(known===token){device.set({token}).catch(()=>{el('notice').textContent='Push registration failed • Refresh to retry'});return;}
        await device.set({token});
        try{sessionStorage.setItem('bgRegistered:'+phone,token)}catch{}
      }
      };
-     await Promise.all([register(),new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
+     const gps=await gpsPermission;
+     await Promise.all([register(),gps?.state==='granted'?Promise.resolve():new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
      alerts.hidden=true;ready=true;
-     el('notice').textContent=profile.data().name+' • '+phone;
+     el('notice').textContent=profile.data().name||'Delivery partner';
      firebase.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type))reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
@@ -49,12 +52,54 @@
    }catch(e){alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
  }
  alerts.onclick=enter;
- if(window.Notification?.permission==='granted'&&(await navigator.permissions?.query({name:'geolocation'}).catch(()=>null))?.state==='granted')enter();
+ if(window.Notification?.permission==='granted'&&(await gpsPermission)?.state==='granted')enter();
  function openWork(){
  if(!id){
    el('inbox').hidden=false;
-   offLedger=RiderLedger(el('ledger'),phone);
-   el('refreshInbox').onclick=()=>location.reload();
+   el('moneyTab').onclick=()=>{
+     el('routes').hidden=true;el('money').hidden=false;
+     el('moneyTab').classList.add('selected');el('routeTab').classList.remove('selected');
+     if(!offLedger)offLedger=RiderLedger(el('ledger'),phone);
+   };
+   el('routeTab').onclick=()=>{
+     el('routes').hidden=false;el('money').hidden=true;
+     el('routeTab').classList.add('selected');el('moneyTab').classList.remove('selected');
+   };
+   const cards=new Map();
+   function card(j){
+     const link=document.createElement('a');
+     link.href='/rider/?job='+encodeURIComponent(j.id);
+     link.onclick=()=>{try{sessionStorage.setItem('bgTrip:'+j.id,j.session)}catch{}};
+     link.innerHTML='<span class="initial"></span><span class="who"><strong></strong><span class="meta"><b></b><time></time></span><span class="area"></span></span><span class="go" aria-hidden="true">›</span>';
+     const text=(key,value)=>link.querySelector(key).textContent=value;
+     text('b','#'+j.id.slice(-6));
+     text('time',j.started.toDate().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}));
+     function fill(d){
+       const name=String(d.name||'').trim();
+       text('strong',name||'Order #'+j.id.slice(-6));
+       text('.initial',name?name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase():'•');
+       text('.area',d.address||'Open delivery');
+     }
+     fill({});
+     let asked=false;
+     const off=db.collection('riderStops').doc(j.id).onSnapshot({includeMetadataChanges:true},s=>{
+       if(s.metadata.fromCache)return;
+       const d=s.data()||{};fill(d);
+       if(!asked&&!d.name&&d.version!==2){
+         asked=true;
+         firebase.app().functions('us-central1').httpsCallable('riderRefreshStopV1')({id:j.id}).catch(()=>{});
+       }
+     },()=>fill({}));
+     return {link,off,session:j.session};
+   }
+   el('refreshInbox').onclick=async()=>{
+     const button=el('refreshInbox');button.disabled=true;
+     try{
+       const [live,next]=await Promise.all(['riderJobs','riderUpcoming'].map(n=>db.collection(n).where('phone','==',phone).get({source:'server'})));
+       jobs=live.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
+       upcoming=next.docs.map(d=>({id:d.id,...d.data()}));draw();
+     }catch{state.textContent='Could not refresh • Check connection'}finally{button.disabled=false}
+   };
    let jobs=[],upcoming=[];
    db.collection('riderUpcoming').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>{
      upcoming=s.metadata.fromCache?[]:s.docs.map(d=>({id:d.id,...d.data()}));
@@ -63,28 +108,31 @@
    function draw(){
      const active=jobs.filter(j=>Date.now()-j.started.toMillis()<7200000);
      const pending=upcoming.filter(o=>!active.some(j=>j.id===o.id));
-     state.textContent=active.length?active.length+' assigned • Tap to open':pending.length?'Waiting for dispatch':'Connected • Waiting for orders';
+     state.textContent=active.length?active.length+' ready for delivery':pending.length?'Waiting for dispatch':'Connected • Waiting for orders';
      const queue=el('upcoming');queue.replaceChildren();
      for(const o of pending){
        const row=document.createElement('section');
        row.textContent='Order #'+o.id.slice(-6)+' • '+o.status+' — opens at Out for Delivery';
        queue.append(row);
      }
-     el('jobs').replaceChildren();
-     for(const j of active){
-       const link=document.createElement('a');
-       link.href='/rider/?job='+encodeURIComponent(j.id);
-       link.onclick=()=>{try{sessionStorage.setItem('bgTrip:'+j.id,j.session)}catch{}};
-       link.textContent='Start GPS • Order '+j.id.slice(-6)+' · '+j.started.toDate().toLocaleTimeString();
-       el('jobs').append(link);
+     el('count').textContent=active.length;
+     for(const [key,c] of cards)if(!active.some(j=>j.id===key&&j.session===c.session)){
+       c.off();c.link.remove();cards.delete(key);
      }
+     const list=el('jobs');
+     active.forEach((j,i)=>{
+       if(!cards.has(j.id))cards.set(j.id,card(j));
+       const link=cards.get(j.id).link;
+       if(list.children[i]!==link)list.insertBefore(link,list.children[i]||null);
+     });
+     el('empty').hidden=active.length>0||pending.length>0;
    }
    const tick=setInterval(draw,30000);
    db.collection('riderJobs').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},snap=>{
      if(snap.metadata.fromCache){jobs=[];upcoming=[];draw();state.textContent='Reconnecting…';return;}
      jobs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
      draw();
-   },()=>{clearInterval(tick);el('jobs').replaceChildren();state.textContent='Inbox unavailable. Refresh to retry.';});
+   },()=>{clearInterval(tick);jobs=[];draw();state.textContent='Inbox unavailable. Refresh to retry.';});
    return;
  }
 
@@ -108,7 +156,7 @@
    el('payment').hidden=method!=='online';finish.hidden=true;
    if(method==='online'){
      if(!upi||!Number.isFinite(total)||total<=0){el('payee').textContent='Waiting for shop UPI ID…';return}
-     const payload='upi://pay?pa='+encodeURIComponent(upi)+'&pn=Bake%20%26%20Grill&am='+total.toFixed(2)+'&cu=INR';
+     const payload='upi://pay?pa='+encodeURIComponent(upi)+'&pn=Bake%20%26%20Grill&cu=INR';
      const qr=new RiderQR(-1,0);qr.addData(payload);qr.make();
      const canvas=el('code'),n=qr.getModuleCount(),ctx=canvas.getContext('2d');
      canvas.width=canvas.height=(n+8)*8;
@@ -119,17 +167,16 @@
        const copy=el('scanCode');
        copy.width=copy.height=canvas.width;
        copy.getContext('2d').drawImage(canvas,0,0);
-       el('scanAmount').textContent='₹'+total.toFixed(2);
-       el('scanUpi').textContent=upi;
        scan.showModal();
      }
-     el('payee').textContent='Bake & Grill • '+upi+' • ₹'+total.toFixed(2);
+     el('payee').textContent='Customer enters the amount in their UPI app.';
    }
    finish.hidden=false;finish.textContent=(method==='cash'?'Cash received':'UPI credit checked')+' • Complete delivery';
  }
  for(const key of ['cash','online'])el(key).onclick=()=>choose(key,key==='online');
  finish.onclick=async()=>{
    if(!method||!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert('Wait for fresh GPS and alerts.');
+   if(method==='online'&&Number(prompt('Enter the amount credited to the shop (₹)'))!==total)return alert('Amount does not match the bill. Verify the credit before completing.');
    if(!confirm('Confirm ₹'+total.toFixed(2)+' received by '+method+' and order delivered?'))return;
    finish.disabled=true;
    try{
@@ -151,7 +198,7 @@
    function line(tag,value,style=''){
      const node=document.createElement(tag);node.textContent=value;node.className=style;dest.append(node);return node;
    }
-   line('h2',d.name||'Customer');
+   line('h2',(d.name||'Customer')+' · #'+id.slice(-6));
    line('p',d.address||'Address unavailable • Call customer');
    if(d.landmark&&!d.address?.includes(d.landmark))line('p','Landmark • '+d.landmark);
    if(d.instructions)line('p',d.instructions,'note');

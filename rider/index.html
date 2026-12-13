@@ -7,12 +7,17 @@
 #destination a.route{background:#ffbf43;color:#103a2b}
 #destination a.tel{padding:11px}#destination small{display:block;letter-spacing:.07em;margin:14px 0 6px}
 #stop{padding:8px;font-size:14px;width:auto;margin-left:auto}
-</style></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
-<small>BAKE &amp; GRILL / DELIVERY PARTNER</small><button id="install" class="accent">Install BG Rider</button><section id="installHelp" hidden></section>
-<h1>My deliveries</h1><strong id="state" role="status">Connecting to dispatch…</strong>
+</style><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="stylesheet" href="/rider/partner.css?v=7"></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#ffd16a"/><path d="M20 32C17 28 10 21 10 16a10 10 0 1 1 20 0c0 5-7 12-10 16Z" stroke="#103a2b" stroke-width="2.7"/><circle cx="20" cy="16" r="4" fill="#103a2b"/></svg><div>Bake &amp; Grill<small>RIDER</small></div><button id="install" class="accent">Install BG Rider</button></div><section id="installHelp" hidden></section>
+<h1>My deliveries</h1><p id="notice"></p><strong id="state" role="status">Connecting to dispatch…</strong></header>
 <a href="/account/" target="_blank" rel="noopener" hidden>Sign in with rider phone</a>
 <button hidden id="alerts" class="primary">Enable notifications & GPS</button>
-<p id="notice"></p><section id="inbox" hidden><h2>Assigned orders</h2><p>Opening a delivery starts GPS sharing with the customer and shop. You can pause at any time.</p><div id="jobs"></div><div id="upcoming"></div><button id="refreshInbox">Refresh inbox</button><h2>My collections</h2><div id="ledger"></div><p>Completed deliveries • India time</p></section>
+<section id="inbox" hidden>
+<nav><button id="routeTab" class="selected">Deliveries <b id="count">0</b></button><button id="moneyTab">Collections</button></nav>
+<div id="routes"><div class="line"><h2>Assigned orders</h2><button id="refreshInbox" aria-label="Refresh inbox">↻ Refresh</button></div>
+<p class="explain">Tap an order to share GPS with that customer and the shop.</p>
+<div id="jobs"></div><div id="upcoming"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
+<div hidden id="money"><h2>My collections</h2><div id="ledger"></div><p>Completed deliveries · India time</p></div></section>
 <p id="hint" hidden>GPS is shared with this customer and the shop during this delivery. Keep the app open.</p>
 <button id="start" class="primary" hidden disabled>Start GPS sharing</button>
 <button id="stop" class="danger" hidden disabled>Pause GPS</button>
@@ -21,12 +26,7 @@
 <div id="payment" hidden><canvas id="code"></canvas><p id="payee"></p><p>Check the shop’s payment confirmation before completing. A QR scan alone does not confirm payment.</p></div>
 <button hidden class="primary" id="finish">Confirm collection & deliver</button></div></section>
 <a id="back" href="/rider/" hidden>All deliveries</a>
-<dialog id="scan" aria-labelledby="scanTitle">
-<small>BAKE &amp; GRILL</small><h2 id="scanTitle">Scan to pay</h2>
-<strong id="scanAmount"></strong>
-<canvas id="scanCode" aria-label="UPI payment QR"></canvas>
-<b id="scanUpi"></b><p>Scan with any UPI app</p>
-<form method="dialog"><button class="primary">Back to delivery</button></form>
+<dialog id="scan" aria-label="Scan payment QR"><canvas id="scanCode" aria-label="UPI payment QR"></canvas><form method="dialog"><button class="primary">Back to delivery</button></form>
 </dialog>
 <style>
 #scan{border:0;padding:20px 12px;color:#103a2b;background:white;text-align:center;width:min(100vw,530px);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;box-sizing:border-box}
@@ -54,13 +54,13 @@ install.onclick=async()=>{
 };
 window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.register('/sw.js?v=20261120-phase4-unified-app-shell-v1').then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null);
 </script>
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
-<script src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-auth-compat.js"></script>
+<script defer src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
+<script defer src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
-<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/functions/rider-stop.js?v=2"></script><script src="/rider.js?v=pin6"></script></body></html>
+<script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
+<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=3"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/rider.js?v=route7"></script></body></html>
