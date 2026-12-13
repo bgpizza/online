@@ -15,7 +15,7 @@ function analyticsItems(items) {
 // Bake & Grill fixed shop origin decoded from the supplied short Plus Code 96R9+8H,
 // recovered against the previous nearby shop reference coordinate. Full Plus Code: 7MJC96R9+8H.
 const STORE={lat:22.3908125,lon:88.2189375,plusCode:"7MJC96R9+8H",label:"Bake & Grill, 96R9+8H, Thakurpukur - Bibirhat - Bakhrahat - Raipur Rd, Bakhrahat, Sajua, Sanjua, West Bengal 743377, India",address:"96R9+8H, Thakurpukur - Bibirhat - Bakhrahat - Raipur Rd, Bakhrahat, Sajua, Sanjua, West Bengal 743377, India"};
-const ROUTE_CACHE_PREFIX="bg_google_primary_route_v3_shop_origin_";
+const ROUTE_CACHE_PREFIX="bg_google_only_v4_";
 function routeCacheKey(lat,lon){return ROUTE_CACHE_PREFIX+Number(STORE.lat).toFixed(6)+"_"+Number(STORE.lon).toFixed(6)+"_"+Number(lat).toFixed(6)+"_"+Number(lon).toFixed(6);}
 async function resolveStoreLocation(){return {lat:STORE.lat,lon:STORE.lon};}
 const GOOGLE_MAPS_API_KEY="AIzaSyDInncTdHnbBl3jpN9yg5__L9N-nxc2pUc";
@@ -1482,9 +1482,7 @@ async function getRoadRoute(lat,lon){
   // Only reject clearly distant pins early. The actual 8 km decision is made from road distance below.
   if(straight>12)return {distanceKm:null,durationMin:null,fastRejected:true,straightKm:straight,outsideArea:true};
 
-  const routeErrors=[];
-
-  // PRIMARY: Google Routes API. Try Google's driving route first as requested.
+  // Verify delivery distance using Google Routes.
   // Requires Routes API enabled, billing active, and HTTP-referrer restrictions
   // that allow the deployed GitHub Pages origin.
   try{
@@ -1506,36 +1504,9 @@ async function getRoadRoute(lat,lon){
     try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),v}));}catch(e){}
     return v;
   }catch(e){
-    routeErrors.push(`Google Routes (primary): ${e?.message||e}`);
-    console.warn("Google road routing failed; trying OpenStreetMap fallback.",e);
+    console.warn("Google Routes unavailable",e?.name);
+    throw new Error("Could not verify the road distance with Google Maps. Retry or choose Takeaway.");
   }
-
-  // FALLBACK: public road-routing providers, only when Google cannot return a route.
-  const coords=`${STORE.lon},${STORE.lat};${lon},${lat}`;
-  const osrmHosts=[
-    "https://router.project-osrm.org/route/v1/driving/",
-    "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
-  ];
-  for(const host of osrmHosts){
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),10000);
-    try{
-      const url=`${host}${coords}?overview=false&alternatives=false&steps=false`;
-      const response=await fetch(url,{method:"GET",mode:"cors",cache:"no-store",headers:{Accept:"application/json"},signal:controller.signal});
-      if(!response.ok)throw new Error(`HTTP ${response.status}`);
-      const data=await response.json();
-      const route=data?.code==="Ok"?data.routes?.[0]:null;
-      const meters=Number(route?.distance),seconds=Number(route?.duration);
-      if(!route||!Number.isFinite(meters)||meters<=0)throw new Error(data?.message||"No drivable road route returned");
-      const v={distanceKm:meters/1000,durationMin:Number.isFinite(seconds)?seconds/60:0,source:host.includes("project-osrm")?"OSRM fallback":"OSM routing fallback"};
-      try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),v}));}catch(e){}
-      return v;
-    }catch(e){routeErrors.push(`${host.includes("project-osrm")?"OSRM":"OSM backup"}: ${e?.name==="AbortError"?"timeout":e?.message||e}`);}
-    finally{clearTimeout(timeout);}
-  }
-
-  console.error("Google and fallback road-distance providers failed",{lat,lon,store:STORE,straightKm:straight,routeErrors});
-  throw new Error("Google could not calculate the road route and backup road-routing services also failed. Check Google Routes API, billing, website restrictions and internet connection, then retry.");
 }
 
 let manualMap=null, manualMarker=null, manualSelected=null, locationWatch=null, locationSearchTimer=null, gpsFallbackTimer=null, gpsRequestToken=0, googleGeocoder=null;

@@ -56,12 +56,11 @@ body { background:#faf5e9; color:#103820; }
 .tracker [hidden] {display:none!important}
 </style>
 <link rel="stylesheet" href="premium-ui.css?v=forest-gold-v1">
-<link rel="stylesheet" href="/rider/leaflet.css">
+
 <style>
 #riderMap .bikeMap{height:260px;border-radius:18px;isolation:isolate;background:#edf2ec}
 #riderMap .deliveryBike{filter:drop-shadow(0 3px 4px #103a2b55)}
 #riderMap .deliveryBike svg{display:block;width:100%;height:100%}
-#riderMap .leaflet-control-attribution a{display:inline;padding:0;background:none;color:#12624d;font-size:11px}
 </style></head>
 <body class="customer-tracker">
 <main class="tracker">
@@ -72,7 +71,7 @@ body { background:#faf5e9; color:#103820; }
   <h1>Track your order</h1>
   <p id="trackerReference" hidden></p>
   <p id="trackerConnection" role="status"></p>
-  <section hidden id="riderMap"></section><script src="rider-map.js?v=bike1"></script><div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
+  <section hidden id="riderMap"></section><script src="/google-delivery.js?v=1"></script><script src="rider-map.js?v=google1"></script><div id="liveStatus" role="status" aria-live="polite">Connecting to your order…</div>
   <div class="tracker-actions">
     <button id="trackLive" type="button">Refresh status</button>
     <a href="tel:+918240266267">Call Bake &amp; Grill</a>
