@@ -4,7 +4,7 @@ const {getFirestore,FieldValue}=require('firebase-admin/firestore');
 exports.finishDelivery=master=>onCall(async req=>{
   const {id,session,method,amount,upi}=req.data||{};
   const isMaster=req.auth?.uid===master && req.auth?.token?.firebase?.sign_in_provider==='password';
-  if(!req.auth||typeof id!=='string'||!id||id.includes('/')||!['cash','online'].includes(method))
+  if(!req.auth||typeof id!=='string'||!id||id.includes('/')||!['cash','online','split'].includes(method))
     throw new HttpsError('invalid-argument','Invalid delivery.');
   const db=getFirestore();
   return db.runTransaction(async t=>{
@@ -25,13 +25,19 @@ exports.finishDelivery=master=>onCall(async req=>{
     const total=Number(order.total);
     if(!Number.isFinite(total)||total<0||total!==amount||order.paid===true||order.isPaid===true||['paid','success','captured'].includes(String(order.paymentStatus).toLowerCase()))
       throw new HttpsError('failed-precondition','Check amount or existing payment with shop.');
-    if(method==='online'&&!isMaster){
+    const cents=Math.round(total*100);
+    const cashPaise=method==='cash'?cents:method==='online'?0:req.data.cashPaise;
+    const onlinePaise=cents-cashPaise;
+    if(!Number.isSafeInteger(cents)||!Number.isSafeInteger(cashPaise)||
+      (method==='split'&&(cashPaise<=0||onlinePaise<=0||req.data.onlinePaise!==onlinePaise)))
+      throw new HttpsError('invalid-argument','Cash and online amounts must match the order total.');
+    if(onlinePaise>0&&!isMaster){
       const pay=await read('dispatchConfig/payment');
       if((pay?.upi||'8240266267@okbizaxis')!==upi)throw new HttpsError('failed-precondition','UPI settings changed. Contact shop.');
     }
     const now=FieldValue.serverTimestamp();
-    t.create(db.doc('riderReceipts/'+id),{phone:job.phone,method,amount:total,completed:now,recordedBy:isMaster?'master':'rider',...(method==='online'&&upi&&!isMaster?{upi}:{})});
-    t.update(db.doc('orders/'+id),{status:'DELIVERED',updatedAt:now,deliveredAt:Date.now(),paymentMethod:method==='online'?'UPI':'Cash',statusHistory:FieldValue.arrayUnion({status:'DELIVERED',at:Date.now(),by:req.auth.uid})});
+    t.create(db.doc('riderReceipts/'+id),{phone:job.phone,method,amount:total,cashPaise,onlinePaise,completed:now,recordedBy:isMaster?'master':'rider',...(onlinePaise>0&&upi&&!isMaster?{upi}:{})});
+    t.update(db.doc('orders/'+id),{status:'DELIVERED',updatedAt:now,deliveredAt:Date.now(),deliveryCollection:{cashPaise,onlinePaise},paymentMethod:method==='split'?'Cash + UPI':method==='online'?'UPI':'Cash',statusHistory:FieldValue.arrayUnion({status:'DELIVERED',at:Date.now(),by:req.auth.uid})});
     t.set(db.doc('publicStatuses/'+(order.orderId||id)),{status:'DELIVERED',customerId:order.customerId||null,orderId:order.orderId||id,updatedAt:now},{merge:true});
     for(const name of ['riderJobs','riderLocations','riderStops'])t.delete(db.doc(name+'/'+id));
     return {ok:true};

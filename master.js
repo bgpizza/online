@@ -744,7 +744,8 @@ function orderCardHtml(order) {
       <summary class="operations-order-summary">
         <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : scheduled ? "Scheduled delivery" : "Delivery"}</small></span>
         <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
-        <span class="desk-amount">${amount(order.total)}</span><span>${esc(operationsTime(order.createdAt))}</span>
+        <span class="desk-amount">${amount(order.total)}</span>
+        ${order.deliveryCollection ? `<span>Cash ₹${(order.deliveryCollection.cashPaise/100).toFixed(2)} · Online ₹${(order.deliveryCollection.onlinePaise/100).toFixed(2)}</span>` : ''}<span>${esc(operationsTime(order.createdAt))}</span>
         <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b>${order.status === "CANCELLED" ? `<small>Cancelled by ${cancellationSource(order)}</small>` : ""}</span>
         <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || scheduled || "—")}</span>
         <span class="operations-expand"><span class="desk-open-label">View</span><span class="desk-close-label">Close</span><i class="master-disclosure-icon" aria-hidden="true"></i></span>
@@ -1206,10 +1207,20 @@ async function updateStatus(id,status){
     if(status==="DELIVERED" && current==="OUT FOR DELIVERY"){
       const job=(await db.collection('riderJobs').doc(id).get({source:'server'})).data();
       if(job){
-        const method=prompt('Confirm money received. Type CASH or ONLINE after checking the payment.')?.trim().toLowerCase();
+        const method=prompt('Confirm money received. Type CASH, ONLINE or SPLIT after checking the payment.')?.trim().toLowerCase();
         if(!method)return;
-        if(!['cash','online'].includes(method))return alert('Choose CASH or ONLINE.');
-        await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,session:job.session,amount:Number(order.total),method});
+        if(!['cash','online','split'].includes(method))return alert('Choose CASH, ONLINE or SPLIT.');
+        const split={};
+        if(method==='split'){
+          const input=prompt('Cash received (₹)')?.trim();
+          if(!input)return;
+          if(!/^\d+(?:\.\d{1,2})?$/.test(input))return alert('Invalid cash amount.');
+          split.cashPaise=Math.round(Number(input)*100);
+          split.onlinePaise=Math.round(Number(order.total)*100)-split.cashPaise;
+          if(split.cashPaise<=0||split.onlinePaise<=0)return alert('Enter a partial cash amount.');
+          if(!confirm('Confirm ₹'+(split.cashPaise/100).toFixed(2)+' cash and ₹'+(split.onlinePaise/100).toFixed(2)+' online received?'))return;
+        }
+        await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,session:job.session,amount:Number(order.total),method,...split});
         return;
       }
     }
