@@ -35,11 +35,33 @@ exports.finishDelivery=master=>onCall(async req=>{
       const pay=await read('dispatchConfig/payment');
       if((pay?.upi||'8240266267@okbizaxis')!==upi)throw new HttpsError('failed-precondition','UPI settings changed. Contact shop.');
     }
+    const rate=(await read('riderAccounts/'+job.phone))?.commissionPaise;
+    const commissionPaise=Number.isSafeInteger(rate)&&rate>0?rate:0;
     const now=FieldValue.serverTimestamp();
-    t.create(db.doc('riderReceipts/'+id),{phone:job.phone,method,amount:total,cashPaise,onlinePaise,completed:now,recordedBy:isMaster?'master':'rider',...(onlinePaise>0&&upi&&!isMaster?{upi}:{})});
+    t.create(db.doc('riderReceipts/'+id),{phone:job.phone,method,amount:total,commissionPaise,cashPaise,onlinePaise,completed:now,recordedBy:isMaster?'master':'rider',...(onlinePaise>0&&upi&&!isMaster?{upi}:{})});
     t.update(db.doc('orders/'+id),{status:'DELIVERED',updatedAt:now,deliveredAt:Date.now(),deliveryCollection:{cashPaise,onlinePaise},paymentMethod:method==='split'?'Cash + UPI':method==='online'?'UPI':'Cash',statusHistory:FieldValue.arrayUnion({status:'DELIVERED',at:Date.now(),by:req.auth.uid})});
     t.set(db.doc('publicStatuses/'+(order.orderId||id)),{status:'DELIVERED',customerId:order.customerId||null,orderId:order.orderId||id,updatedAt:now},{merge:true});
     for(const name of ['riderJobs','riderLocations','riderStops'])t.delete(db.doc(name+'/'+id));
+    return {ok:true};
+  });
+});
+
+exports.settle=master=>onCall(async req=>{
+  if(req.auth?.uid!==master||req.auth?.token?.firebase?.sign_in_provider!=='password')throw new HttpsError('permission-denied','Master only.');
+  const {phone,paise,key}=req.data||{};
+  if(!/^\+91[6-9]\d{9}$/.test(phone)||!Number.isSafeInteger(paise)||paise<=0||!/^[a-f0-9-]{36}$/.test(key))
+    throw new HttpsError('invalid-argument','Check the rider and amount.');
+  const db=getFirestore(),ref=db.doc('riderSettlements/'+key);
+  return db.runTransaction(async t=>{
+    if((await t.get(ref)).exists)return {ok:true};
+    const lock=db.doc('riderSettlementLocks/'+phone);
+    await t.get(lock);
+    const rows=async name=>(await t.get(db.collection(name).where('phone','==',phone))).docs.map(d=>d.data());
+    const cash=(await rows('riderReceipts')).reduce((n,r)=>n+(r.cashPaise??(r.method==='cash'?Math.round(r.amount*100):0)),0);
+    const paid=(await rows('riderSettlements')).reduce((n,r)=>n+r.paise,0);
+    if(paise>cash-paid)throw new HttpsError('failed-precondition','Amount exceeds unsettled cash.');
+    t.set(lock,{key});
+    t.create(ref,{phone,paise,completed:FieldValue.serverTimestamp(),by:master});
     return {ok:true};
   });
 });

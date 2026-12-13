@@ -392,3 +392,5 @@ Object.assign(exports, require('./marketing').createMarketingFunctions(MASTER_UI
 exports.finishRiderDeliveryV1=require('./finish-delivery').finishDelivery(MASTER_UID);
 
 Object.assign(exports,require('./rider-events'));
+
+exports.settleRiderV1=require('./finish-delivery').settle(MASTER_UID);
