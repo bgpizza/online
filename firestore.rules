@@ -113,6 +113,10 @@ service cloud.firestore {
       allow read: if activeCourier(request.auth.token.phone_number)
         && resource.data.phone == request.auth.token.phone_number;
     }
+    match /riderIssues/{id} {
+      allow read: if masterUser();
+      allow update: if masterUser() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved']) && request.resource.data.resolved == true;
+    }
     match /riderJobs/{id} {
       allow list: if masterUser() || (activeCourier(request.auth.token.phone_number) && resource.data.phone == request.auth.token.phone_number);
       allow get: if masterUser() || assignedRider(id);
