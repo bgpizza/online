@@ -34,7 +34,8 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
       return;
     }
     const phone=(await read('dispatchConfig/defaultRider'))?.phone;
-    if(!phone||!(await read('riderAccounts/'+phone))?.active){
+    const rider=phone?await read('riderAccounts/'+phone):null;
+    if(!rider?.active||rider.onDuty===false){
       if(prior)t.delete(queue);
       return;
     }

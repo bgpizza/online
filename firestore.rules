@@ -73,7 +73,13 @@ service cloud.firestore {
       return signedIn() && request.auth.token.phone_number == phone
         && get(/databases/$(database)/documents/riderAccounts/$(phone)).data.active == true;
     }
+    match /riderSettlements/{id} {
+      allow read: if masterUser() || (activeCourier(request.auth.token.phone_number) && resource.data.phone == request.auth.token.phone_number);
+    }
     match /riderAccounts/{phone} {
+      allow update: if activeCourier(phone)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onDuty'])
+        && request.resource.data.onDuty is bool;
       allow get: if masterUser() || (signedIn() && request.auth.token.phone_number == phone);
       allow list, write: if masterUser();
     }
