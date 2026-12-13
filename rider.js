@@ -140,22 +140,35 @@
  let total,method='',upi='',fresh=0,done=false;
  const finish=el('finish'),collect=el('collect');
  const dest=el('destination');
- el('online').disabled=true;
- db.doc('dispatchConfig/payment').onSnapshot({includeMetadataChanges:true},s=>{
-   if(s.metadata.fromCache){closeScan();upi='';el('online').disabled=true;el('payment').hidden=true;if(method==='online')finish.hidden=true;return}
-   el('online').disabled=false;
-   upi=s.data()?.upi||'8240266267@okbizaxis';
-   if(method==='online')choose('online');
- });
- const scan=el('scan');
+ const scan=el('scan'),input=el('cashInput'),received=el('received');
  function closeScan(){if(scan.open)scan.close()}
- function choose(value,show=false){
-   if(!show)closeScan();
-   method=value;
-   for(const key of ['cash','online'])el(key).classList.toggle('selected',method===key);
-   el('payment').hidden=method!=='online';finish.hidden=true;
-   if(method==='online'){
-     if(!upi||!Number.isFinite(total)||total<=0){el('payee').textContent='Waiting for shop UPI ID…';return}
+ function paise(raw){
+   const value=String(raw).trim();
+   return /^\d+(?:\.\d{1,2})?$/.test(value)?Math.round(Number(value)*100):NaN;
+ }
+ const money=p=>'₹'+(p/100).toFixed(2);
+ function parts(){
+   const bill=Math.round(total*100),cashPaise=method==='online'?0:paise(input.value);
+   if(!method||!Number.isSafeInteger(bill)||!Number.isSafeInteger(cashPaise)||cashPaise<0||cashPaise>bill)return null;
+   const onlinePaise=bill-cashPaise;
+   return {cashPaise,onlinePaise,method:onlinePaise===0?'cash':cashPaise===0?'online':'split'};
+ }
+ function redraw(){
+   closeScan();received.checked=false;finish.disabled=true;
+   const p=parts();
+   el('cashBox').hidden=method!=='cash';
+   el('breakdown').textContent=!method?'':!p?'Enter cash from ₹0 to ₹'+total.toFixed(2):'Cash '+money(p.cashPaise)+'  ·  Online '+money(p.onlinePaise);
+   const needQR=!!p?.onlinePaise;
+   el('showBalance').hidden=el('payment').hidden=!needQR;
+   el('showBalance').disabled=!upi;
+   el('payee').textContent=upi?'Customer enters the online amount in their UPI app.':'Waiting for shop UPI ID…';
+   el('verifyPay').hidden=finish.hidden=!p||(needQR&&!upi);
+   el('verifyText').textContent=needQR?'I checked the shop received '+money(p.onlinePaise)+' online'+(p.cashPaise?' and collected '+money(p.cashPaise)+' cash.':'.'):'I collected the full amount in cash.';
+ }
+ function showQR(){
+   const p=parts();
+   if(!p?.onlinePaise||!upi||!fresh||Date.now()-fresh>55000||collect.hidden)return;
+   const show=true;
      const payload='upi://pay?pa='+encodeURIComponent(upi)+'&pn=Bake%20%26%20Grill&cu=INR';
      const qr=new RiderQR(-1,0);qr.addData(payload);qr.make();
      const canvas=el('code'),n=qr.getModuleCount(),ctx=canvas.getContext('2d');
@@ -169,20 +182,36 @@
        copy.getContext('2d').drawImage(canvas,0,0);
        scan.showModal();
      }
-     el('payee').textContent='Customer enters the amount in their UPI app.';
-   }
-   finish.hidden=false;finish.textContent=(method==='cash'?'Cash received':'UPI credit checked')+' • Complete delivery';
+
  }
- for(const key of ['cash','online'])el(key).onclick=()=>choose(key,key==='online');
+ function choose(key){
+   method=key;
+   for(const k of ['cash','online'])el(k).classList.toggle('selected',k===key);
+   redraw();
+ }
+ el('cash').onclick=()=>{choose('cash');input.focus();input.select()};
+ el('online').onclick=()=>{choose('online');showQR()};
+ el('fullCash').onclick=()=>{input.value=total.toFixed(2);redraw()};
+ input.oninput=redraw;
+ el('showBalance').onclick=showQR;
+ received.onchange=()=>{finish.disabled=!received.checked};
+ el('online').disabled=true;
+ db.doc('dispatchConfig/payment').onSnapshot({includeMetadataChanges:true},s=>{
+   upi=s.metadata.fromCache?'':s.data()?.upi||'8240266267@okbizaxis';
+   el('online').disabled=!upi;
+   redraw();
+ });
+ let submitting=false;
  finish.onclick=async()=>{
-   if(!method||!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert('Wait for fresh GPS and alerts.');
-   if(method==='online'&&Number(prompt('Enter the amount credited to the shop (₹)'))!==total)return alert('Amount does not match the bill. Verify the credit before completing.');
-   if(!confirm('Confirm ₹'+total.toFixed(2)+' received by '+method+' and order delivered?'))return;
-   finish.disabled=true;
+   const p=parts();
+   if(!p||submitting||!received.checked||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
+   if(!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert('Wait for fresh GPS and alerts.');
+   if(!confirm('Mark #'+id.slice(-6)+' delivered? Cash '+money(p.cashPaise)+' + Online '+money(p.onlinePaise)))return;
+   submitting=true;finish.disabled=true;finish.textContent='Syncing…';
    try{
-     await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,method,session,amount:total,upi});
+     await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,...p,session,amount:total,upi});
      done=true;end('Delivered');location.replace('/rider/');
-   }catch(e){alert(e.message||'Refresh and check the delivery before retrying.');finish.disabled=false;}
+   }catch(e){alert(e.message||'Refresh and check the delivery before retrying.');submitting=false;finish.textContent='Delivered';redraw();}
  };
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
@@ -193,7 +222,7 @@
    hasStop=true;const d=snap.data();
    total=Number(d.total);collect.hidden=!fresh||!Number.isFinite(total);
    el('due').textContent='Collect ₹'+total.toFixed(2);
-   if(method)choose(method);
+   redraw();
    const pin=d.pin||BGRiderStop.pin(d);
    function line(tag,value,style=''){
      const node=document.createElement(tag);node.textContent=value;node.className=style;dest.append(node);return node;

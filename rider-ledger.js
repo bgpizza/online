@@ -7,7 +7,8 @@ window.RiderLedger=(host,phone)=>{
   function draw(){
     buttons[0].classList.toggle('selected',today);buttons[1].classList.toggle('selected',!today);
     const list=rows.filter(r=>!today||day(r.time)===day(Date.now()));
-    const sum=m=>list.reduce((s,r)=>s+(r.method===m?Math.round(r.amount*100):0),0);
+    const part=(r,m)=>r[m+'Paise']??(r.method===m?Math.round(r.amount*100):0);
+    const sum=m=>list.reduce((s,r)=>s+part(r,m),0);
     const cash=sum('cash'),online=sum('online');
     const grid=host.querySelector('.figures');grid.replaceChildren();
     for(const [label,value] of [['Delivered',list.length],['Total',money(cash+online)],['Cash',money(cash)],['Online',money(online)]]){
@@ -17,7 +18,7 @@ window.RiderLedger=(host,phone)=>{
     const history=host.querySelector('details div');history.replaceChildren();
     for(const r of list){
       const line=document.createElement('p');
-      line.textContent=day(r.time)+' • #'+r.id.slice(-6)+' • '+r.method+' • '+money(Math.round(r.amount*100));
+      line.textContent=day(r.time)+' • #'+r.id.slice(-6)+' • '+(r.method==='split'?'Cash '+money(part(r,'cash'))+' + Online '+money(part(r,'online')):r.method)+' • '+money(Math.round(r.amount*100));
       history.append(line);
     }
   }
