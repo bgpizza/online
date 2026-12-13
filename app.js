@@ -332,8 +332,9 @@ function renderMenuCategories(){
 }
 function renderShopHours(settings){
   const validTime=value=>typeof value==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-  const opensAt=validTime(settings.shopOpensAt)?settings.shopOpensAt:"10:00";
-  const closesAt=validTime(settings.shopClosesAt)?settings.shopClosesAt:"22:00";
+  const opensAt=validTime(settings.shopOpensAt)?settings.shopOpensAt:"11:00";
+  const wrongOvernight=opensAt==="11:00"&&settings.shopClosesAt==="09:00";
+  const closesAt=!wrongOvernight&&validTime(settings.shopClosesAt)?settings.shopClosesAt:"22:00";
   const formatTime=value=>{
     const [hour,minute]=value.split(":").map(Number);
     return (hour%12||12)+(minute?":"+String(minute).padStart(2,"0"):"")+(hour<12?" AM":" PM");

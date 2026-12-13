@@ -162,8 +162,10 @@
    el('showBalance').hidden=el('payment').hidden=!needQR;
    el('showBalance').disabled=!upi;
    el('payee').textContent=upi?'Customer enters the online amount in their UPI app.':'Waiting for shop UPI ID…';
-   el('verifyPay').hidden=finish.hidden=!p||(needQR&&!upi);
-   el('verifyText').textContent=needQR?'I checked the shop received '+money(p.onlinePaise)+' online'+(p.cashPaise?' and collected '+money(p.cashPaise)+' cash.':'.'):'I collected the full amount in cash.';
+   finish.hidden=!p||(needQR&&!upi);
+   el('verifyPay').hidden=finish.hidden||needQR;
+   el('verifyText').textContent='I collected the full amount in cash.';
+   finish.disabled=finish.hidden||!needQR;
  }
  function showQR(){
    const p=parts();
@@ -204,7 +206,7 @@
  let submitting=false;
  finish.onclick=async()=>{
    const p=parts();
-   if(!p||submitting||!received.checked||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
+   if(!p||submitting||(!p.onlinePaise&&!received.checked)||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
    if(!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert('Wait for fresh GPS and alerts.');
    if(!confirm('Mark #'+id.slice(-6)+' delivered? Cash '+money(p.cashPaise)+' + Online '+money(p.onlinePaise)))return;
    submitting=true;finish.disabled=true;finish.textContent='Syncing…';
