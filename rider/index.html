@@ -7,7 +7,7 @@
 #destination a.route{background:#ffbf43;color:#103a2b}
 #destination a.tel{padding:11px}#destination small{display:block;letter-spacing:.07em;margin:14px 0 6px}
 #stop{padding:8px;font-size:14px;width:auto;margin-left:auto}
-</style><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="stylesheet" href="/rider/partner.css?v=7"><link rel="stylesheet" href="/rider/v2.css?v=20"><style>
+</style><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="stylesheet" href="/rider/partner.css?v=7"><link rel="stylesheet" href="/rider/v2.css?v=google1"><style>
 #cashBox{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:14px}
 #cashBox label{grid-column:1/-1}#cashInput{min-width:0;font-size:18px;text-align:left}
 #breakdown{font-weight:700;font-size:16px}#verifyPay{display:flex;align-items:center;gap:10px;padding:14px 0;font-size:14px}
@@ -27,9 +27,9 @@
 <label class="upload"><span data-bn="এই ফোনে ছবি বদলান">Change photo on this device</span><input type="file" accept="image/*" id="photo" hidden></label>
 <p id="permissions"></p><p id="rate"></p>
 <button id="sound">Test alert</button><button id="mode">Dark mode</button><button id="lang">বাংলা</button>
-<p data-bn="পথের হিসাবের জন্য GPS পয়েন্ট OSRM-এ পাঠানো হয়।">Road estimates use OSRM with the rider and delivery coordinates. Maps use OpenStreetMap.</p></section>
+<p data-bn="ম্যাপ ও রাস্তার হিসাবের জন্য Google Maps ব্যবহার করা হয়।">Maps and road estimates use Google Maps.</p></section>
 <div id="routes"><div class="line"><h2><span data-bn="ডেলিভারি">Deliveries</span> <b id="count">0</b></h2><button id="refreshInbox" aria-label="Refresh inbox">↻ Refresh</button></div>
-<button id="sort" data-bn="কাছের অর্ডার আগে">Nearest first</button><p class="explain" data-bn="অর্ডার খুললে দোকান ও কাস্টমার GPS দেখবেন। রুটের জন্য OSRM ব্যবহার করা হয়।">Tap an order to share GPS with the shop and customer. Route estimates use OSRM.</p>
+<button id="sort" data-bn="কাছের অর্ডার আগে">Nearest first</button><p class="explain" data-bn="অর্ডার খুললে দোকান ও কাস্টমার GPS দেখবেন। রুটের জন্য Google Maps ব্যবহার করা হয়।">Tap an order to share GPS with the shop and customer. Route estimates use Google Maps.</p>
 <div id="jobs"></div><div id="upcoming"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
 <div hidden id="money"><h2 data-bn="আমার হিসাব">My collections</h2><div id="ledger"></div><p data-bn="সম্পূর্ণ ডেলিভারি · ভারতীয় সময়">Completed deliveries · India time</p></div></section>
 <p id="hint" hidden>GPS is shared with this customer and the shop during this delivery. Keep the app open.</p>
@@ -83,4 +83,4 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=20"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/rider/maps.js?v=20"></script><script defer src="/rider/dashboard.js?v=20"></script><script defer src="/rider.js?v=20"></script></body></html>
+<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=20"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=google1"></script><script defer src="/rider/dashboard.js?v=20"></script><script defer src="/rider.js?v=20"></script></body></html>
