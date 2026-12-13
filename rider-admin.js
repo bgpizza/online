@@ -21,6 +21,11 @@
    el('Pause').textContent=r?.active?'Pause':'Resume';
    el('Pause').disabled=el('Remove').disabled=!r;
    el('Auto').textContent='Auto rider • '+(auto||'Off');
+   if(r)el('Auto').textContent+=' • '+(r.lastAlert||'No alert sent yet');
+   const selected=p||auto;
+   if(selected)db.collection('riderDevices').doc(selected).get({source:'server'}).then(s=>{
+     if(el('Select').value===p)el('Auto').textContent+=s.data()?.token?' • Push registered':' • No device yet. Open /rider/ and enable alerts.';
+   }).catch(()=>{});
    off?.();el('Figures').replaceChildren();off=RiderLedger(el('Figures'),r?p:null);
  }
  async function refresh(choice){
@@ -32,6 +37,10 @@
    for(const r of rows)el('Select').add(new Option(r.name+' • '+r.id.slice(-10)+(r.active?'':' • Paused'),r.id));
    if(rows.some(r=>r.id===choice))el('Select').value=choice;
    select();
+   if(auto&&!rows.some(r=>r.id===auto)){
+     el('Phone').value=auto.slice(-10);
+     el('Auto').textContent+=' • Account missing. Confirm number and Save & auto-assign.';
+   }
  }
  el('Select').onchange=select;
  const run=fn=>async()=>{try{await fn()}catch(e){alert(e.message||'Update failed. Check connection.')}};

@@ -28,18 +28,19 @@
    try{
      if(!window.Notification||await Notification.requestPermission()!=='granted')throw Error();
      const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
-     const reg=await navigator.serviceWorker.ready;
+     const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
+     if(!reg)throw Error('Restart Chrome and open the rider site again.');
      const token=await firebase.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
      if(!token)throw Error();
      await device.set({token});
      await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:0,enableHighAccuracy:true}));
      alerts.hidden=true;ready=true;
      el('notice').textContent=profile.data().name+' • '+phone;
-     firebase.messaging().onMessage(p=>{if(p.data?.type==='RIDER_DISPATCH')reg.showNotification('New delivery • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider.html'}})});
+     firebase.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type))reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();
-   }catch{alerts.disabled=false;state.textContent='Allow notifications and precise location in site settings. Check GPS and internet, then retry.';}
+   }catch(e){alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
  }
  alerts.onclick=enter;
  if(window.Notification?.permission==='granted'&&(await navigator.permissions?.query({name:'geolocation'}).catch(()=>null))?.state==='granted')enter();
@@ -47,21 +48,33 @@
  if(!id){
    el('inbox').hidden=false;
    offLedger=RiderLedger(el('ledger'),phone);
-   let jobs=[];
+   el('refreshInbox').onclick=()=>location.reload();
+   let jobs=[],upcoming=[];
+   db.collection('riderUpcoming').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>{
+     upcoming=s.metadata.fromCache?[]:s.docs.map(d=>({id:d.id,...d.data()}));
+     draw();
+   },()=>{upcoming=[];draw()});
    function draw(){
      const active=jobs.filter(j=>Date.now()-j.started.toMillis()<7200000);
-     state.textContent=active.length?active.length+' assigned • Tap to open':'Waiting for deliveries';
+     const pending=upcoming.filter(o=>!active.some(j=>j.id===o.id));
+     state.textContent=active.length?active.length+' assigned • Tap to open':pending.length?'Waiting for dispatch':'Connected • Waiting for orders';
+     const queue=el('upcoming');queue.replaceChildren();
+     for(const o of pending){
+       const row=document.createElement('section');
+       row.textContent='Order #'+o.id.slice(-6)+' • '+o.status+' — opens at Out for Delivery';
+       queue.append(row);
+     }
      el('jobs').replaceChildren();
      for(const j of active){
        const link=document.createElement('a');
-       link.href='/rider.html?job='+encodeURIComponent(j.id);
+       link.href='/rider/?job='+encodeURIComponent(j.id);
        link.textContent='Order '+j.id.slice(-6)+' · '+j.started.toDate().toLocaleTimeString();
        el('jobs').append(link);
      }
    }
    const tick=setInterval(draw,30000);
    db.collection('riderJobs').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},snap=>{
-     if(snap.metadata.fromCache){jobs=[];draw();state.textContent='Reconnecting…';return;}
+     if(snap.metadata.fromCache){jobs=[];upcoming=[];draw();state.textContent='Reconnecting…';return;}
      jobs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
      draw();
    },()=>{clearInterval(tick);el('jobs').replaceChildren();state.textContent='Inbox unavailable. Refresh to retry.';});
@@ -114,7 +127,7 @@
    finish.disabled=true;
    try{
      await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,method,session,amount:total,upi});
-     done=true;end('Delivered');location.replace('/rider.html');
+     done=true;end('Delivered');location.replace('/rider/');
    }catch(e){alert(e.message||'Refresh and check the delivery before retrying.');finish.disabled=false;}
  };
  db.collection('riderStops').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
