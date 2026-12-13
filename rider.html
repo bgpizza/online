@@ -9,11 +9,25 @@
 <p id="hint" hidden>Share GPS with the shop and this customer during delivery. Keep this screen open. Pausing hides delivery controls.</p>
 <button id="start" class="primary" hidden disabled>Share GPS & open delivery</button>
 <section id="trip" hidden><div id="destination"></div><div id="collect" hidden>
-<h2 id="due"></h2><div class="period"><button id="cash">Cash</button><button id="online">Online</button></div>
+<h2 id="due"></h2><div class="period"><button id="cash">Cash</button><button id="online">Online · Show QR</button></div>
 <div id="payment" hidden><canvas id="code"></canvas><p id="payee"></p><p>Check the shop’s payment confirmation before completing. A QR scan alone does not confirm payment.</p></div>
 <button hidden class="primary" id="finish">Confirm collection & deliver</button></div></section>
 <button id="stop" class="danger" hidden disabled>Pause GPS</button><a id="back" href="/rider.html" hidden>All deliveries</a>
-</main>
+<dialog id="scan" aria-labelledby="scanTitle">
+<small>BAKE &amp; GRILL</small><h2 id="scanTitle">Scan to pay</h2>
+<strong id="scanAmount"></strong>
+<canvas id="scanCode" aria-label="UPI payment QR"></canvas>
+<b id="scanUpi"></b><p>Scan with any UPI app</p>
+<form method="dialog"><button class="primary">Back to delivery</button></form>
+</dialog>
+<style>
+#scan{border:0;padding:20px 12px;color:#103a2b;background:white;text-align:center;width:min(100vw,530px);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;box-sizing:border-box}
+#scan[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center}
+#scan::backdrop{background:#103a2b}
+#scan h2{margin:6px 0}#scanAmount{font-size:38px}
+#scan canvas{width:min(100%,55vh,460px);margin:0 auto;flex:none}
+#scan form{width:90%}#scanUpi{overflow-wrap:anywhere;max-width:100%}
+</style></main>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js?v=20261120-phase4-unified-app-shell-v1').catch(()=>{});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=document.querySelector('#install');b.hidden=false;b.onclick=async()=>{await e.prompt();b.hidden=true}});
@@ -27,4 +41,4 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=doc
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/rider.js?v=partner3"></script></body></html>
+<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/rider.js?v=pay4"></script></body></html>
