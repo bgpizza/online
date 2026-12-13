@@ -103,6 +103,10 @@ service cloud.firestore {
       allow get: if masterUser() || assignedRider(id);
       allow write: if masterUser();
     }
+    match /riderUpcoming/{id} {
+      allow read: if activeCourier(request.auth.token.phone_number)
+        && resource.data.phone == request.auth.token.phone_number;
+    }
     match /riderJobs/{id} {
       allow list: if masterUser() || (activeCourier(request.auth.token.phone_number) && resource.data.phone == request.auth.token.phone_number);
       allow get: if masterUser() || assignedRider(id);

@@ -62,9 +62,9 @@ if (typeof firebase !== 'undefined' && firebase.messaging) {
       const data = payload.data || {};
       const n = payload.notification || {};
       const orderId = data.orderId || '';
-      if(data.type==='RIDER_DISPATCH'){
-        return self.registration.showNotification('Bake & Grill • New delivery',{
-          body:'Open your rider inbox to see assigned orders.',icon:'./assets/icon-192.png',data:{url:'./rider.html'}
+      if(data.type==='RIDER_DISPATCH'||data.type==='RIDER_UPCOMING'){
+        return self.registration.showNotification(data.type==='RIDER_UPCOMING'?'Bake & Grill • New order':'Bake & Grill • Delivery assigned',{
+          body:'Open your rider inbox to see assigned orders.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
         });
       }
       if (data.type === 'OFFER_PUSH' && data.offerId && data.title) {
@@ -108,7 +108,7 @@ self.addEventListener('notificationclick', event => {
     const client=windows.find(item=>item.url===url) ||
       windows.find(item=>{
         const path=new URL(item.url).pathname;
-        if(targetPath==='/rider.html')return path==='/rider.html'&&!new URL(item.url).search&&!new URL(item.url).hash;
+        if(targetPath==='/rider/')return path==='/rider/'&&!new URL(item.url).search&&!new URL(item.url).hash;
         return targetIsMaster ? path==='/master.html' : ['/', '/index.html', '/track.html'].includes(path);
       });
     if(client && 'focus' in client){
