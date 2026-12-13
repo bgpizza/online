@@ -1203,6 +1203,16 @@ async function updateStatus(id,status){
     }
     if(order.orderType==="takeaway"&&status==="OUT FOR DELIVERY"){alert("Takeaway orders are collected in store.");return;}
     const trackingId=String(order.orderId||snap.id);
+    if(status==="DELIVERED" && current==="OUT FOR DELIVERY"){
+      const job=(await db.collection('riderJobs').doc(id).get({source:'server'})).data();
+      if(job){
+        const method=prompt('Confirm money received. Type CASH or ONLINE after checking the payment.')?.trim().toLowerCase();
+        if(!method)return;
+        if(!['cash','online'].includes(method))return alert('Choose CASH or ONLINE.');
+        await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,session:job.session,amount:Number(order.total),method});
+        return;
+      }
+    }
     if(status==="ACCEPTED"){
       const reason = phoneReviewReason(order);
       if (reason && !confirm(reason + "\n\nPress OK only after confirming the order by phone.")) return;
@@ -1232,7 +1242,11 @@ async function updateStatus(id,status){
     if(status==="OUT FOR DELIVERY" && current!==status && order.orderType!=="takeaway"){
       const config=await db.doc('dispatchConfig/defaultRider').get({source:'server'});
       const phone=config.data()?.phone;
-      if(phone)stageRider(batch,snap.id,order,phone);
+      if(phone){
+        const account=await db.collection('riderAccounts').doc(phone).get({source:'server'});
+        if(account.data()?.active)stageRider(batch,snap.id,order,phone);
+        else if(!confirm('Auto rider account unavailable. Dispatch without a rider?'))return;
+      }
     }else if(current==="OUT FOR DELIVERY" && status!==current){
       for(const name of ['riderJobs','riderLocations','riderStops'])batch.delete(db.collection(name).doc(snap.id));
     }
@@ -1559,19 +1573,3 @@ function stageRider(batch,id,order,phone){
     phone:String(order.phone||''),total:Number(order.total)||0
   });
 }
-document.querySelector('#defaultRider')?.addEventListener('click',async()=>{
-  try{
-    const config=db.doc('dispatchConfig/defaultRider');
-    const current=(await config.get({source:'server'})).data()?.phone;
-    const input=prompt('Automatic assignment at Out for Delivery. Enter the rider’s 10-digit phone or OFF to disable. Rider must open bakeandgrill.in/rider.html first.',current?.slice(-10)||'')?.trim();
-    if(!input)return;
-    if(input.toUpperCase()==='OFF'){await config.delete();return alert('Auto rider off. Existing deliveries unchanged.');}
-    if(!/^[6-9]\d{9}$/.test(input))return alert('Invalid mobile number.');
-    const phone='+91'+input;
-    const device=await db.collection('riderDevices').doc(phone).get({source:'server'});
-    if(!device.exists)return alert('Rider must sign in at bakeandgrill.in/rider.html and open the inbox first.');
-    if(!confirm('Share new delivery addresses and customer numbers with '+phone+' at dispatch?'))return;
-    await config.set({phone});
-    alert('Auto rider enabled • '+input+(device.data().token?' • Alerts registered':' • Inbox only. Enable alerts on the rider phone.'));
-  }catch{alert('Could not update rider settings. Check connection and permissions.');}
-});
