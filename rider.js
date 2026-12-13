@@ -59,13 +59,14 @@
  {
    let leave=null;
    const ui=BGUI.setup(phone,account,profile.data());
+   let advancing=false;
    function closeTrip(){
      if(!leave)return;
      leave();leave=null;
      el('inbox').hidden=false;el('duty').hidden=false;el('back').hidden=true;
      ui.show(1);draw();
    }
-   window.addEventListener('popstate',()=>{if(location.search)location.reload();else closeTrip()});
+   window.addEventListener('popstate',()=>{if(new URLSearchParams(location.search).has('job'))location.reload();else closeTrip()});
    el('inbox').hidden=false;
    const cards=new Map();
    function card(j){
@@ -78,12 +79,20 @@
        if(e.ctrlKey||e.metaKey)return;
        e.preventDefault();if(leave)return;
        try{sessionStorage.setItem('bgTrip:'+j.id,j.session)}catch{}
-       history.pushState({},'',link.href);
+       if(advancing)history.replaceState({},'',link.href);
+       else history.pushState({},'',link.href);
        el('inbox').hidden=true;el('duty').hidden=true;el('back').hidden=false;
        el('back').onclick=e=>{e.preventDefault();history.back()};
        document.querySelector('h1').textContent=tr('Delivery','ডেলিভারি')+' #'+j.id.slice(-6);
        window.scrollTo(0,0);
-       leave=openTrip(j.id,()=>history.back());
+       leave=openTrip(j.id,()=>{
+         const next=el('autoNext').checked&&[...el('jobs').children].find(n=>n.orderKey!==j.id&&Date.now()-n.started<7200000);
+         if(!next)return history.back();
+         closeTrip();
+         if(!next.isConnected)return history.back();
+         advancing=true;
+         try{next.querySelector('a').click()}finally{advancing=false}
+       });
      };
      link.innerHTML='<span class="initial"></span><span class="who"><strong></strong><span class="meta"><b></b><time></time></span><span class="area"></span><span class="estimate"></span><span class="seq"></span></span><span class="go" aria-hidden="true">›</span>';
      const text=(key,value)=>link.querySelector(key).textContent=value;
@@ -179,7 +188,6 @@
  stop.disabled=true;el('cashInput').value='';
  el('trip').hidden=el('collect').hidden=true;
  for(const key of ['cash','online'])el(key).classList.toggle('selected',false);
- el('slide').value=0;el('slideBox').hidden=true;
  let total,method='',upi='',fresh=0,done=false;
  const finish=el('finish'),collect=el('collect');
  const dest=el('destination');
@@ -196,7 +204,19 @@
    const onlinePaise=bill-cashPaise;
    return {cashPaise,onlinePaise,method:onlinePaise===0?'cash':cashPaise===0?'online':'split'};
  }
+ const tender=el('tender');
+ tender.value='';
+ function changeDue(){
+   const cash=parts()?.cashPaise||0;
+   el('calc').hidden=!cash;
+   const n=paise(tender.value)-cash;
+   el('change').textContent=!cash||!tender.value?'':!Number.isSafeInteger(n)||n<0?tr('Check amount','টাকা যাচাই করুন'):tr('Return ','ফেরত দিন ')+money(n);
+   return !cash||!tender.value||(Number.isSafeInteger(n)&&n>=0);
+ }
+ tender.oninput=changeDue;
+ for(const b of el('calc').querySelectorAll('button'))b.onclick=()=>{tender.value=b.textContent.slice(1);changeDue()};
  function redraw(){
+   changeDue();
    closeScan();received.checked=false;finish.disabled=true;
    const p=parts();
    el('cashBox').hidden=method!=='cash';
@@ -209,7 +229,7 @@
    el('verifyPay').hidden=finish.hidden||needQR;
    el('verifyText').textContent=tr('I collected the full amount in cash.','পুরো টাকা নগদ পেয়েছি।');
    finish.disabled=finish.hidden||!needQR;
-   el('slideBox').hidden=finish.disabled;
+   
  }
  function showQR(){
    const p=parts();
@@ -248,22 +268,48 @@
    redraw();
  });
  let submitting=false;
- el('slide').onchange=()=>{
-   const slide=el('slide');
-   if(Number(slide.value)>=95&&!finish.disabled)finish.click();
-   slide.value=0;
- };
  finish.textContent=tr('Delivered','ডেলিভারি সম্পূর্ণ');
  finish.onclick=async()=>{
    const p=parts();
    if(!p||submitting||(!p.onlinePaise&&!received.checked)||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
    if(!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert(tr('Wait for fresh GPS and alerts.','GPS আপডেট হওয়া পর্যন্ত অপেক্ষা করুন।'));
+   if(!changeDue()){tender.focus();return}
    if(!confirm(tr('Mark #','অর্ডার #')+id.slice(-6)+tr(' delivered? Cash ',' ডেলিভারি সম্পূর্ণ? নগদ ')+money(p.cashPaise)+tr(' + Online ',' + অনলাইন ')+money(p.onlinePaise)))return;
    submitting=true;finish.disabled=true;finish.textContent=tr('Syncing…','আপডেট হচ্ছে…');
    try{
      await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,...p,session,amount:total,upi});
      if(disposed)return;done=true;end('Delivered');returnList();
    }catch(e){if(disposed)return;alert(e.message||'Refresh and check the delivery before retrying.');submitting=false;finish.textContent='Delivered';redraw();}
+ };
+ let tripPin,arriving=false,arrived=false;
+ const sendEvent=data=>firebase.app().functions('us-central1').httpsCallable('riderEventV1')({id,session,...data});
+ const arrive=el('arrived');
+ arrive.disabled=false;arrive.textContent=tr('I’ve arrived','পৌঁছে গেছি');
+ async function arrival(manual){
+   if(arriving||arrived||disposed||paused||!session||done||submitting)return;
+   if(manual&&!confirm(tr('Notify customer you have arrived?','কাস্টমারকে জানাবেন?')))return;
+   arriving=true;arrive.disabled=true;
+   try{
+     await sendEvent({manual});
+     if(disposed||done)return;
+     arrived=true;arrive.textContent=tr('✓ Arrived','✓ পৌঁছেছি');
+     navigator.vibrate?.([120,80,120]);
+     if(!method&&!paused)collect.scrollIntoView({block:'nearest'});
+   }catch{if(!disposed){arrive.disabled=false;if(manual)alert(tr('Could not sync. Retry.','আবার চেষ্টা করুন।'))}}
+   finally{arriving=false}
+ }
+ arrive.onclick=()=>arrival(true);
+ const issues=el('issues'),reason=el('reason'),report=el('report');
+ issues.hidden=true;report.disabled=false;el('issueStatus').textContent='';
+ reason.replaceChildren();
+ ['No answer','Incorrect address','Customer unavailable','Order refused','Payment problem','Vehicle problem','Traffic delay'].forEach((r,i)=>reason.add(new Option(tr(r,['ফোন ধরছেন না','ভুল ঠিকানা','কাস্টমার নেই','অর্ডার নেননি','পেমেন্ট সমস্যা','গাড়ির সমস্যা','যানজট'][i]),r)));
+ el('help').onclick=()=>issues.hidden=!issues.hidden;
+ report.onclick=async()=>{
+   if(!session||done||disposed||report.disabled)return;
+   report.disabled=true;
+   try{await sendEvent({reason:reason.value});if(!disposed){issues.hidden=true;el('issueStatus').textContent=tr('✓ Sent to shop','✓ দোকানে জানানো হয়েছে')}}
+   catch(e){if(!disposed)el('issueStatus').textContent=e.message||'Retry'}
+   finally{if(!disposed)report.disabled=false}
  };
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
@@ -275,7 +321,7 @@
    total=Number(d.total);collect.hidden=!fresh||!Number.isFinite(total);
    el('due').textContent=tr('Collect ₹','আদায়যোগ্য ₹')+total.toFixed(2);
    redraw();
-   const pin=d.pin||BGRiderStop.pin(d);
+   const pin=tripPin=d.pin||BGRiderStop.pin(d);
    function line(tag,value,style=''){
      const node=document.createElement(tag);node.textContent=value;node.className=style;dest.append(node);return node;
    }
@@ -362,6 +408,7 @@
        try{
          await point.set({session,fix:new Date(pos.timestamp),lat:pos.coords.latitude,lng:pos.coords.longitude,at:firebase.firestore.FieldValue.serverTimestamp()});
          if(run===key&&Notification.permission==='granted'&&Date.now()-pos.timestamp<55000){
+           if(pos.coords.accuracy<=35&&tripPin&&BGMaps.distance(tripPin,{lat:pos.coords.latitude,lon:pos.coords.longitude})<=.05)arrival(false);
            BGMaps.update({lat:pos.coords.latitude,lon:pos.coords.longitude});fresh=pos.timestamp;el('trip').hidden=!hasStop;collect.hidden=!Number.isFinite(total);state.textContent=tr('Sharing • ','GPS চালু • ')+new Date().toLocaleTimeString();
          }
        }catch(err){if(run===key){if(err.code==='permission-denied')end('Check assignment and permissions.');else reconnect();}}

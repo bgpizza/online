@@ -6,7 +6,7 @@
   root.lang='bn';document.querySelectorAll('[data-bn]').forEach(n=>n.textContent=n.dataset.bn);
   for(const [key,val] of Object.entries({install:'অ্যাপ ইনস্টল',alerts:'নোটিফিকেশন ও GPS চালু করুন',start:'GPS চালু করুন',stop:'GPS বন্ধ রাখুন',back:'সব ডেলিভারি',cash:'নগদ',online:'অনলাইন · QR',fullCash:'পুরো নগদ',showBalance:'QR দেখান',finish:'ডেলিভারি সম্পূর্ণ',refreshInbox:'রিফ্রেশ',sound:'অ্যালার্ট পরীক্ষা',lang:'English',empty:'নতুন অর্ডার এখানে দেখাবে।'}))el(key).textContent=val;
   el('cashInput').placeholder='নগদ টাকার পরিমাণ';
-  document.querySelector('[for="cashInput"]').textContent='নগদ পেয়েছি (₹)';
+  document.querySelector('[for="cashInput"]').textContent='বিলের নগদ অংশ (₹)';
   el('hint').textContent='ডেলিভারি চলাকালীন GPS শেয়ার হচ্ছে। অ্যাপ খোলা রাখুন।';
  }
  let audio;
@@ -87,7 +87,53 @@
      navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};render()},()=>{el('state').textContent=tr('Location unavailable','GPS পাওয়া যায়নি')},{maximumAge:15000,timeout:10000,enableHighAccuracy:true});
    }
    el('locate').onclick=locate;
-   el('sort').onclick=()=>{nearest=!nearest;el('sort').textContent=nearest?tr('Newest first','নতুন আগে'):tr('Nearest first','কাছের অর্ডার আগে');if(nearest)locate();else render()};
+   const auto=el('autoNext'),pref='bgNext:'+phone;
+   auto.checked=localStorage.getItem(pref)==='1';
+   auto.onchange=()=>localStorage.setItem(pref,auto.checked?'1':'0');
+   let plan=[],revision=0;
+   const smart=el('smart'),info=el('routeInfo'),multi=el('multi');
+   const key=p=>JSON.stringify([p.id,p.pin?.lat,p.pin?.lon]);
+   function reset(){
+     revision++;plan=[];info.textContent='';multi.hidden=true;smart.disabled=false;
+   }
+   smart.onclick=async()=>{
+     reset();
+     const rev=revision;
+     smart.disabled=true;info.textContent=tr('Planning stops…','রুট সাজানো হচ্ছে…');
+     try{
+       const {coords}=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{maximumAge:15000,timeout:10000,enableHighAccuracy:true}));
+       if(rev!==revision)return;
+       here={lat:coords.latitude,lon:coords.longitude};
+       const pool=points.filter(p=>p.pin),ordered=[];
+       let from=here;
+       while(pool.length){
+         pool.sort((a,b)=>BGMaps.distance(from,a.pin)-BGMaps.distance(from,b.pin));
+         ordered.push(pool.shift());from=ordered.at(-1).pin;
+       }
+       if(ordered.length<2){info.textContent=tr('Need two pinned stops','দুটি পিন প্রয়োজন');return}
+       const xy=p=>({lat:p.lat,lng:p.lon});
+       let route=ordered,source=tr('Direct distance','সরাসরি দূরত্ব');
+       if(ordered.length<=26)try{
+         await BGGoogle.ready();
+         const {Route}=await google.maps.importLibrary('routes');
+         const via=ordered.slice(0,-1);
+         const {routes}=await Route.computeRoutes({origin:xy(here),destination:xy(ordered.at(-1).pin),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',
+           intermediates:via.map(p=>({location:xy(p.pin)})),optimizeWaypointOrder:true,fields:['optimizedIntermediateWaypointIndices','distanceMeters','durationMillis']});
+         const r=routes[0],indices=r.optimizedIntermediateWaypointIndices??(via.length===1?[0]:[]);
+         if(indices.length===via.length&&new Set(indices).size===via.length&&indices.every(i=>via[i])&&r.distanceMeters){
+           route=[...indices.map(i=>via[i]),ordered.at(-1)];
+           source='Google Maps · '+(r.distanceMeters/1000).toFixed(1)+' km';
+         }
+       }catch{}
+       if(rev!==revision)return;
+       plan=route.map(key);nearest=false;
+       el('sort').textContent=tr('Newest first','নতুন আগে');
+       info.textContent=source+' · '+route.length+tr(' stops · Unpinned orders last','টি স্টপ · পিন ছাড়া অর্ডার শেষে');
+       render();
+     }catch{if(rev===revision)info.textContent=tr('Check GPS and retry','GPS দেখে আবার চেষ্টা করুন')}
+     finally{if(rev===revision)smart.disabled=false}
+   };
+   el('sort').onclick=()=>{if(plan.length){reset();render();return}nearest=!nearest;el('sort').textContent=nearest?tr('Newest first','নতুন আগে'):tr('Nearest first','কাছের অর্ডার আগে');if(nearest)locate();else render()};
    function render(){
      const list=el('jobs');
      const items=[...list.children];
@@ -100,15 +146,31 @@
        label.classList.toggle('late',minutes<=0);
        if(minutes<=0&&!link.warned){link.warned=true;ring()}
      }
-     items.sort((a,b)=>nearest?a.km-b.km||b.started-a.started:b.started-a.started);
+     const rank=a=>{const i=plan.indexOf(key({...a.stopData,id:a.orderKey}));return i<0?Infinity:i};
+     items.sort((a,b)=>plan.length?rank(a)-rank(b):nearest?a.km-b.km||b.started-a.started:b.started-a.started);
      points=items.map((a,i)=>{
        if(list.children[i]!==a)list.insertBefore(a,list.children[i]||null);
        a.querySelector('.seq').textContent=i+1;
        return {...a.stopData,id:a.orderKey};
      });
+     const pins=points.filter(p=>p.pin);
+     smart.hidden=pins.length<2;
+     multi.hidden=true;
+     if(plan.length){
+       const valid=pins.filter(p=>plan.includes(key(p)));
+       if(valid.length!==pins.length||valid.length<2)reset();
+       else{
+         if(valid.length!==plan.length)info.textContent=tr('Remaining stops · ','বাকি স্টপ · ')+valid.length;
+         const stops=valid.slice(0,4).map(p=>p.pin.lat+','+p.pin.lon);
+         multi.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(stops.pop())+'&waypoints='+encodeURIComponent(stops.join('|'));
+         multi.hidden=false;
+         multi.textContent='Google Maps · '+Math.min(4,valid.length)+tr(' stops ↗','টি স্টপ ↗');
+       }
+     }
      drawMap();
    }
-   show(0);locate();
+   const tab=Number(new URLSearchParams(location.search).get('tab'));
+   show([1,2,3].includes(tab)?tab:0);locate();
    RiderLedger(el('ledger'),phone,s=>{
      for(const [key,value] of Object.entries({completed:s.count,dailyCash:s.cash,dailyOnline:s.online,dueShop:s.due}))el(key).textContent=value;
    });

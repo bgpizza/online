@@ -1521,8 +1521,36 @@ async function init(){
   renderStock();
   $("#purchaseMasterSearch")?.addEventListener("input",renderNeededItems);
 
+  let offIssues;
+  const helpBox=document.createElement('details');
+  helpBox.style.cssText='position:fixed;bottom:5rem;right:12px;z-index:9000;max-height:55vh;overflow:auto;width:min(330px,90vw);background:#fff7e1;color:#482400;border:1px solid #eeb565;border-radius:14px;box-shadow:0 5px 24px #0002;padding:14px';
+  helpBox.hidden=true;
+  document.body.append(helpBox);
   auth.onAuthStateChanged(user=>{
+    offIssues?.();helpBox.hidden=true;helpBox.replaceChildren();
     if(user && !user.isAnonymous && user.uid === MASTER_UID){
+      offIssues=firebase.firestore().collection('riderIssues').where('resolved','==',false).onSnapshot({includeMetadataChanges:true},s=>{
+        if(auth.currentUser?.uid!==MASTER_UID||s.metadata.fromCache)return; // Only show confirmed reports.
+        helpBox.hidden=s.empty;
+        const label=document.createElement('summary');
+        label.textContent='Rider help · '+s.size;label.style.cssText='cursor:pointer;font-weight:bold';
+        helpBox.replaceChildren(label);
+        if(s.docChanges().some(c=>c.type==='added'))helpBox.open=true;
+        for(const d of s.docs){
+          const row=document.createElement('p'),v=d.data(),call=document.createElement('a'),resolve=document.createElement('button');
+          call.href='tel:'+v.phone;call.textContent=v.phone;
+          resolve.textContent='Resolve';resolve.style.marginLeft='8px';
+          resolve.onclick=async()=>{
+            try{await firebase.firestore().runTransaction(async t=>{
+              const latest=(await t.get(d.ref)).data();
+              if(!latest.at.isEqual(v.at))throw Error('Issue changed');
+              t.update(d.ref,{resolved:true});
+            })}catch{alert('Check the latest report and retry.')}
+          };
+          row.append('#'+d.id.slice(-6)+' · '+v.reason+' · '+v.at.toDate().toLocaleTimeString(),document.createElement('br'),call,resolve);
+          helpBox.append(row);
+        }
+      },()=>{helpBox.hidden=true});
       showMasterApp();startRealtime();startNeededItems();
       if(window.BakeGrillMasterPush?.init) window.BakeGrillMasterPush.init();
     }else{
