@@ -69,9 +69,24 @@ service cloud.firestore {
       let order = get(/databases/$(database)/documents/orders/$(id)).data;
       return order.status == 'OUT FOR DELIVERY' && order.get('orderType','delivery') != 'takeaway';
     }
+    function activeCourier(phone) {
+      return signedIn() && request.auth.token.phone_number == phone
+        && get(/databases/$(database)/documents/riderAccounts/$(phone)).data.active == true;
+    }
+    match /riderAccounts/{phone} {
+      allow get: if masterUser() || (signedIn() && request.auth.token.phone_number == phone);
+      allow list, write: if masterUser();
+    }
+    match /dispatchConfig/payment {
+      allow get: if masterUser() || activeCourier(request.auth.token.phone_number);
+      allow write: if masterUser();
+    }
+    match /riderReceipts/{id} {
+      allow read: if masterUser() || (activeCourier(request.auth.token.phone_number) && resource.data.phone == request.auth.token.phone_number);
+    }
     function assignedRider(id) {
       let job = get(/databases/$(database)/documents/riderJobs/$(id)).data;
-      return signedIn() && request.auth.token.phone_number == job.phone
+      return activeCourier(job.phone)
         && request.time < job.started + duration.value(2,'h') && onRoad(id);
     }
     match /dispatchConfig/defaultRider {
@@ -79,7 +94,8 @@ service cloud.firestore {
     }
     match /riderDevices/{phone} {
       allow get: if masterUser();
-      allow create, update: if signedIn() && request.auth.token.phone_number == phone
+      allow delete: if masterUser();
+      allow create, update: if activeCourier(phone)
         && request.resource.data.keys().hasOnly(['token'])
         && request.resource.data.token is string && request.resource.data.token.size() < 4096;
     }
@@ -88,9 +104,10 @@ service cloud.firestore {
       allow write: if masterUser();
     }
     match /riderJobs/{id} {
-      allow list: if signedIn() && resource.data.phone == request.auth.token.phone_number;
+      allow list: if masterUser() || (activeCourier(request.auth.token.phone_number) && resource.data.phone == request.auth.token.phone_number);
       allow get: if masterUser() || assignedRider(id);
       allow create, update: if masterUser() && getAfter(/databases/$(database)/documents/orders/$(id)).data.status == "OUT FOR DELIVERY"
+        && get(/databases/$(database)/documents/riderAccounts/$(request.resource.data.phone)).data.active == true
         && request.resource.data.started == request.time
         && request.resource.data.phone.matches('^[+]91[6-9][0-9]{9}$');
       allow delete: if masterUser();

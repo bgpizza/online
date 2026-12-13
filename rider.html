@@ -1,11 +1,23 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Rider • Bake & Grill</title>
-<style>body{background:#faf5e9;color:#103a2b;font:17px/1.5 system-ui;margin:7vh auto;padding:18px;max-width:440px}main{background:white;padding:24px;border-radius:24px;box-shadow:0 10px 40px #103a2b12}button,a{display:block;padding:16px;border:0;border-radius:14px;background:#103a2b;color:white;font:bold 17px system-ui;text-align:center;width:100%;box-sizing:border-box;margin:12px 0}button:disabled{opacity:.4}#stop{background:#a33223}[hidden]{display:none}small{letter-spacing:2px}strong{display:block;background:#fff1cd;padding:16px;border-radius:12px}</style>
-<main><small>BAKE &amp; GRILL / RIDER</small><h1>Delivery</h1><section id="inbox" hidden><button id="alerts">Enable delivery alerts</button><p id="notice"></p><div id="jobs"></div></section>
-<section id="trip" hidden><div id="destination"></div></section><strong id="state" role="status">Checking assignment…</strong>
-<p id="hint">Start to share your GPS position with the customer and shop during delivery. Keep this page open and screen awake. Stop when you arrive.</p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#103a2b"><meta name="robots" content="noindex"><title>BG Rider • Bake & Grill</title>
+<link rel="manifest" href="/rider.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/rider.css?v=3">
+</head><body style="margin:0;background:#faf7ef"><main class="bgRide">
+<small>BAKE &amp; GRILL / DELIVERY PARTNER</small><button hidden id="install" class="accent">Install BG Rider</button>
+<h1>My deliveries</h1><strong id="state" role="status">Connecting to dispatch…</strong>
 <a href="/account/" target="_blank" rel="noopener" hidden>Sign in with rider phone</a>
-<button id="start" disabled>Start sharing</button><button id="stop" disabled>Stop sharing</button></main>
+<button hidden id="alerts" class="primary">Enable notifications & GPS</button>
+<p id="notice"></p><section id="inbox" hidden><h2>Assigned orders</h2><div id="jobs"></div><h2>My collections</h2><div id="ledger"></div><p>Completed deliveries • India time</p></section>
+<p id="hint" hidden>Share GPS with the shop and this customer during delivery. Keep this screen open. Pausing hides delivery controls.</p>
+<button id="start" class="primary" hidden disabled>Share GPS & open delivery</button>
+<section id="trip" hidden><div id="destination"></div><div id="collect" hidden>
+<h2 id="due"></h2><div class="period"><button id="cash">Cash</button><button id="online">Online</button></div>
+<div id="payment" hidden><canvas id="code"></canvas><p id="payee"></p><p>Check the shop’s payment confirmation before completing. A QR scan alone does not confirm payment.</p></div>
+<button hidden class="primary" id="finish">Confirm collection & deliver</button></div></section>
+<button id="stop" class="danger" hidden disabled>Pause GPS</button><a id="back" href="/rider.html" hidden>All deliveries</a>
+</main>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js?v=20261120-phase4-unified-app-shell-v1').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=document.querySelector('#install');b.hidden=false;b.onclick=async()=>{await e.prompt();b.hidden=true}});
+</script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
@@ -13,4 +25,6 @@
 <script src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
 <script src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
-<script src="rider.js?v=auto2"></script></html>
+
+<script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
+<script src="/rider-qr.js"></script><script src="/rider-ledger.js?v=3"></script><script src="/rider.js?v=partner3"></script></body></html>

@@ -1,0 +1,69 @@
+(()=>{
+ const panel=document.createElement('dialog');panel.className='bgRide';
+ panel.innerHTML=`<button id="rClose">Close</button><small>BAKE & GRILL / DISPATCH</small><h2>Riders & collections</h2>
+ <select id="rSelect" aria-label="Rider account"></select><p id="rAuto"></p><div id="rFigures"></div>
+ <section><label>Rider name<input maxlength="50" id="rName"></label><label>Mobile number<input id="rPhone" type="tel" maxlength="10" placeholder="10 digits"></label>
+ <button class="primary" id="rSave">Save & auto-assign</button><button id="rEdit">Save without changing default</button>
+ <div class="period"><button id="rPause">Pause</button><button class="danger" id="rRemove">Remove</button></div>
+ <button id="rOff">Turn off auto-assignment</button></section>
+ <details><summary>Shop payment QR</summary><input aria-label="Shop UPI ID" id="rUpi"><button id="rPay">Update UPI ID</button></details>
+ <p>Totals include completed rider collections recorded here. Online payments are manually confirmed. History stays after removal.</p>`;
+ document.body.append(panel);
+ const el=id=>panel.querySelector('#r'+id);
+ const config=()=>db.doc('dispatchConfig/defaultRider'),pay=()=>db.doc('dispatchConfig/payment');
+ const account=p=>db.collection('riderAccounts').doc(p);
+ let rows=[],off,auto;
+ el('Close').onclick=()=>panel.close();
+ panel.onclose=()=>{off?.();panel.querySelector('#rFigures').replaceChildren()};
+ function select(){
+   const p=el('Select').value,r=rows.find(x=>x.id===p);
+   el('Phone').disabled=!!r;el('Phone').value=r?p.slice(-10):'';el('Name').value=r?.name||'';
+   el('Pause').textContent=r?.active?'Pause':'Resume';
+   el('Pause').disabled=el('Remove').disabled=!r;
+   el('Auto').textContent='Auto rider • '+(auto||'Off');
+   off?.();el('Figures').replaceChildren();off=RiderLedger(el('Figures'),r?p:null);
+ }
+ async function refresh(choice){
+   const [list,cfg,qr]=await Promise.all([db.collection('riderAccounts').get({source:'server'}),config().get({source:'server'}),pay().get({source:'server'})]);
+   if(!panel.open)return;
+   rows=list.docs.map(d=>({...d.data(),id:d.id}));auto=cfg.data()?.phone;
+   el('Upi').value=qr.data()?.upi||'8240266267@okbizaxis';
+   el('Select').replaceChildren(new Option('All riders / Add rider',''));
+   for(const r of rows)el('Select').add(new Option(r.name+' • '+r.id.slice(-10)+(r.active?'':' • Paused'),r.id));
+   if(rows.some(r=>r.id===choice))el('Select').value=choice;
+   select();
+ }
+ el('Select').onchange=select;
+ const run=fn=>async()=>{try{await fn()}catch(e){alert(e.message||'Update failed. Check connection.')}};
+ document.querySelector('#defaultRider').onclick=run(async()=>{panel.showModal();await refresh()});
+ async function save(assign){
+   const n=el('Phone').value.trim(),phone='+91'+n,name=el('Name').value.trim()||'Rider '+n.slice(-4);
+   if(!/^[6-9]\d{9}$/.test(n))return alert('Enter a valid mobile number.');
+   if(!confirm('Enable '+phone+(assign?' for automatic delivery assignment?':' as a rider?')))return;
+   const b=db.batch();b.set(account(phone),{name,active:true});
+   if(assign)b.set(config(),{phone});
+   await b.commit();await refresh(phone);
+ }
+ el('Save').onclick=run(()=>save(true));el('Edit').onclick=run(()=>save(false));
+ el('Off').onclick=run(async()=>{await config().delete();await refresh()});
+ for(const action of ['Pause','Remove'])el(action).onclick=run(async()=>{
+   const p=el('Select').value,r=rows.find(x=>x.id===p);
+   if(!r||!confirm(el(action).textContent+' '+p+'?'))return;
+   const remove=action==='Remove',disable=remove||r.active;
+   const jobs=disable?await db.collection('riderJobs').where('phone','==',p).get({source:'server'}):null;
+   if(jobs?.size&&!confirm('Unassign '+jobs.size+' open deliveries? Reassign these from Orders.'))return;
+   const b=db.batch();
+   if(remove)b.delete(account(p));else b.update(account(p),{active:!r.active});
+   if(disable){
+     if(auto===p)b.delete(config());
+     b.delete(db.collection('riderDevices').doc(p));
+     jobs.forEach(j=>{for(const n of ['riderJobs','riderLocations','riderStops'])b.delete(db.collection(n).doc(j.id))});
+   }
+   await b.commit();await refresh(p);
+ });
+ el('Pay').onclick=run(async()=>{
+   const upi=el('Upi').value.trim();
+   if(!/^[a-zA-Z0-9._-]{2,100}@[a-zA-Z0-9.-]{2,60}$/.test(upi))return alert('Invalid UPI ID');
+   if(confirm('Use '+upi+' for delivery payments?')){await pay().set({upi});alert('UPI ID saved.');}
+ });
+})();
