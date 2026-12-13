@@ -25,8 +25,8 @@ body{background:#f1f5f3!important}main.bgRide{padding-bottom:calc(110px + env(sa
 .bgPin{background:#ffcd50;display:grid;place-items:center;color:#152e27;font:bold 15px system-ui;border:3px solid white;border-radius:50%;box-shadow:0 1px 8px #102e2844}
 .bgPin.me{background:#1461ce;color:white}
 .bgRide .balance,.eta{padding:14px;background:#123f34;color:#fff;border-radius:14px;font-weight:650}
-#slideBox{display:block;text-align:center;background:#e1f2e9;padding:12px;border-radius:18px;color:#123f34}#slide{padding:0;accent-color:#136549;height:38px;margin:0}
-#slide::-webkit-slider-thumb{transform:scale(1.6)}#slideBox+button{margin:10px 0}
+
+
 #money .figures div{background:#eff5f1;color:#103a2b}#money .figures div:nth-child(2){background:#103a2b;color:white}
 .night body,.night main.bgRide{background:#0c1c19!important;color:#e6f5ee}
 .night .bgRide h2,.night #routes p,.night #sort,.night .stats span,.night .eyebrow,.night #jobs .area,.night #jobs .meta,.night #jobs .estimate{color:#c7e9d9}
@@ -46,3 +46,17 @@ body{background:#f1f5f3!important}main.bgRide{padding-bottom:calc(110px + env(sa
 
 .bgRide .gm-style a,.bgRide .gm-style button{width:auto;display:inline-block;margin:0;padding:0;border:none;border-radius:0;background:transparent;color:inherit;font:inherit}
 .rideMap:fullscreen{width:100vw;height:100vh;border-radius:0}
+
+.tripTools,.nextSetting{display:flex;align-items:center;gap:8px;margin:12px 0}
+.tripTools>*{flex:1;min-width:0;margin:0;font-size:15px;text-align:center}
+.tripTools a{color:inherit;font-weight:700}
+#arrived,#finish{background:#106247;color:white}
+#finish{margin:12px 0;min-height:56px}
+#help{background:#fff0d6;color:#744310}
+#reason,#tender{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:13px;border:1px solid #98afaa;border-radius:12px}
+#calc{margin:12px 0;padding:14px;background:#78b89a22;border-radius:16px}
+#change{font-size:21px}
+#autoNext{width:22px;height:22px;accent-color:#106247;flex:none}
+.nextSetting{font-size:14px;line-height:1.4}
+#issueStatus,#routeInfo{display:block;line-height:1.5}
+.tripTools [hidden],#issues[hidden],#calc[hidden]{display:none!important}

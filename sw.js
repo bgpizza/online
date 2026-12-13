@@ -62,6 +62,9 @@ if (typeof firebase !== 'undefined' && firebase.messaging) {
       const data = payload.data || {};
       const n = payload.notification || {};
       const orderId = data.orderId || '';
+      if(data.type==='RIDER_ISSUE')return self.registration.showNotification('Bake & Grill · Rider needs help',{
+        body:data.body,tag:'rider-help-'+data.orderId,icon:'./assets/icon-192.png',data:{url:'./master.html'}
+      });
       if(data.type==='RIDER_DISPATCH'||data.type==='RIDER_UPCOMING'){
         return self.registration.showNotification(data.type==='RIDER_UPCOMING'?'Bake & Grill • New order':'Bake & Grill • Delivery assigned',{
           body:'Open your rider inbox to see assigned orders.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
