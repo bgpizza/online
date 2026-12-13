@@ -79,3 +79,43 @@ exports.riderRefreshStopV1=onCall(async req=>{
   });
   return {ok:true};
 });
+
+exports.riderEventV1=onCall(async req=>{
+  const {id,session,reason,manual}=req.data||{},phone=req.auth?.token?.phone_number;
+  const issue=reason!==undefined;
+  if(!phone||typeof id!=='string'||!id||id.includes('/')||!session||
+    (issue&&!['No answer','Incorrect address','Customer unavailable','Order refused','Payment problem','Vehicle problem','Traffic delay'].includes(reason)))
+    throw new HttpsError('invalid-argument','Check delivery details.');
+  const db=getFirestore();
+  const orderId=await db.runTransaction(async t=>{
+    const read=async path=>(await t.get(db.doc(path))).data();
+    const job=await read('riderJobs/'+id);
+    if(job?.phone!==phone||job.session!==session||Date.now()-job.started.toMillis()>=7200000||!(await read('riderAccounts/'+phone))?.active)
+      throw new HttpsError('permission-denied','Assignment unavailable.');
+    const order=await read('orders/'+id);
+    if(order?.status!=='OUT FOR DELIVERY'||order.orderType==='takeaway')throw new HttpsError('failed-precondition','Order closed.');
+    const ref=db.doc((issue?'riderIssues/':'deliveryArrivals/')+id);
+    const old=(await t.get(ref)).data();
+    if(old?.session===session){
+      if(!issue||(!old.resolved&&old.reason===reason))return null;
+      if(Date.now()-old.at.toMillis()<30000)throw new HttpsError('resource-exhausted','Wait 30 seconds to report again.');
+    }
+    if(!issue&&manual!==true){
+      const loc=await read('riderLocations/'+id),pin=stop(order).pin;
+      if(!pin||loc?.session!==session||!loc.fix||Math.abs(Date.now()-loc.fix.toMillis())>45000||
+        !(111195*Math.hypot(loc.lat-pin.lat,(loc.lng-pin.lon)*Math.cos(pin.lat*Math.PI/180))<=50))
+        throw new HttpsError('failed-precondition','Check GPS.');
+    }
+    t.set(ref,{session,at:FieldValue.serverTimestamp(),...(issue?{phone,reason,resolved:false}:{})});
+    return String(order.orderId||id);
+  });
+  if(orderId)try{
+    const snap=await (issue?db.collection('masterPushTokens').where('enabled','==',true):db.collection('pushTokens').where('orderId','==',orderId)).get();
+    const tokens=[...new Set(snap.docs.map(d=>d.data().token).filter(Boolean))];
+    if(tokens.length)await getMessaging().sendEachForMulticast({tokens,data:issue?
+      {type:'RIDER_ISSUE',orderId,title:'Rider needs help',body:'#'+orderId.slice(-6)+' · '+reason}:
+      {status:'OUT FOR DELIVERY',orderId,title:'Bake & Grill',body:'Your rider is near the delivery address.'},
+      webpush:{headers:{Urgency:'high',TTL:'120'}}});
+  }catch(e){console.warn('Delivery alert',e.code);}
+  return {ok:true};
+});
