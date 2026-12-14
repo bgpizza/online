@@ -306,7 +306,24 @@ function posReceiptSummary(order){
   }
   return '';
 }
-function nextAction(status,takeaway=false){if(takeaway&&status==="READY")return ["DELIVERED","Mark collected","ready"];if(status==="NEW")return ["ACCEPTED","Accept Order","accept"];if(status==="ACCEPTED")return ["PREPARING","Start Preparing",""];if(status==="PREPARING")return ["READY","Order Ready","ready"];if(status==="READY")return ["OUT FOR DELIVERY","Out for Delivery","out"];if(status==="OUT FOR DELIVERY")return ["DELIVERED","Mark Delivered",""];return null;}
+let pickupPhones=new Map();
+function pickupLabel(id){
+  const phone=pickupPhones.get(id);
+  return phone?'Waiting for rider · '+phone+' · Reassign':'Assign rider · Awaiting pickup';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pickup]');
+  if(!b||b.disabled)return;
+  const id=b.dataset.pickup;
+  const number=prompt('Assign to an on-duty rider (10 digits)',pickupPhones.get(id)?.slice(-10)||'')?.trim();
+  if(!number)return;
+  if(!/^[6-9]\d{9}$/.test(number))return alert('Check the mobile number.');
+  b.disabled=true;
+  try{await firebase.app().functions('us-central1').httpsCallable('riderPickupV1')({id,assign:'+91'+number})}
+  catch(err){alert(err.message||'Could not assign rider.')}
+  finally{b.disabled=false}
+});
+function nextAction(status,takeaway=false){if(takeaway&&status==="READY")return ["DELIVERED","Mark collected","ready"];if(status==="NEW")return ["ACCEPTED","Accept Order","accept"];if(status==="ACCEPTED")return ["PREPARING","Start Preparing",""];if(status==="PREPARING")return ["READY","Order Ready","ready"];if(status==="READY")return null;if(status==="OUT FOR DELIVERY")return ["DELIVERED","Mark Delivered",""];return null;}
 function orderDeliveryAddress(order) {
   const location=order.addressDetails??order.customerLocation?.addressDetails??{};
   const details=[location.houseNumber||location.house,location.building,location.area||location.village||location.locality||location.suburb,
@@ -760,6 +777,7 @@ function orderCardHtml(order) {
           </div>
           <div class="desk-order-buttons">
             ${reviewReason ? phoneReviewControls(order) : ""}
+            ${!takeaway && order.status==="READY" ? `<button type="button" class="desk-button" data-pickup="${id}">${esc(pickupLabel(order.orderDocId||order.orderId))}</button>` : ""}
             ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${scheduled&&order.status==="NEW"?"Accept scheduled delivery":action[1]}</button>` : ""}
             ${!takeaway && order.status==="OUT FOR DELIVERY" ? `<button type="button" class="desk-button" data-rider="${id}">Assign / stop rider</button>` : ""}
             <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
@@ -797,7 +815,7 @@ function orderCardHtml(order) {
             ${order.status === "DELIVERED" && reviewSettings.googleEnabled ? `<button type="button" class="desk-button review-wa" data-id="${id}">Request Google review</button>` : ""}
             ${fraudPhone(order) ? `<button type="button" class="desk-button desk-danger fraud-flag-toggle" data-id="${id}">${fraudFlags.has(fraudPhone(order)) ? "Remove fake-order flag" : "Mark confirmed fake"}</button>` : ""}
             ${closed ? "" : `<label class="desk-status-control">Change status<select class="order-status" data-id="${id}">
-              ${STATUS_LIST.filter(value => !takeaway || value !== "OUT FOR DELIVERY").map(value =>
+              ${STATUS_LIST.filter(value => takeaway ? value!=="OUT FOR DELIVERY" : (!["OUT FOR DELIVERY","DELIVERED"].includes(value)||order.status==="OUT FOR DELIVERY")).map(value =>
                 `<option value="${value}" ${order.status === value ? "selected" : ""}>${takeaway && value === "DELIVERED" ? "COLLECTED" : value}</option>`).join("")}
             </select></label>`}
           </div>
@@ -1202,7 +1220,7 @@ async function updateStatus(id,status){
       alert("This order is closed. Delivered/CANCELLED status cannot be changed.");
       renderOrders(await db.collection("orders").get());return;
     }
-    if(order.orderType==="takeaway"&&status==="OUT FOR DELIVERY"){alert("Takeaway orders are collected in store.");return;}
+    if(status==="OUT FOR DELIVERY"||(order.orderType!=="takeaway"&&status==="DELIVERED"&&current!=="OUT FOR DELIVERY")){alert("Mark the order Ready. The assigned rider starts delivery.");return;}
     const trackingId=String(order.orderId||snap.id);
     if(status==="DELIVERED" && current==="OUT FOR DELIVERY"){
       const job=(await db.collection('riderJobs').doc(id).get({source:'server'})).data();
@@ -1245,20 +1263,8 @@ async function updateStatus(id,status){
     const now=Date.now();
     const update={status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),statusHistory:firebase.firestore.FieldValue.arrayUnion({status,at:now,by:auth.currentUser?.uid||null,...(reason?{reason}:{})})};
     const publicUpdate={orderId:trackingId,customerId:order.customerId||null,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-    if(status==="OUT FOR DELIVERY"){
-      update.outForDeliveryAt=now;update.estimatedDeliveryMin=20;update.estimatedDeliveryMax=20;update.expectedDeliveryMinutes=20;
-      publicUpdate.outForDeliveryAt=now;publicUpdate.estimatedDeliveryMin=20;publicUpdate.estimatedDeliveryMax=20;publicUpdate.expectedDeliveryMinutes=20;
-    }
     const batch=db.batch();
-    if(status==="OUT FOR DELIVERY" && current!==status && order.orderType!=="takeaway"){
-      const config=await db.doc('dispatchConfig/defaultRider').get({source:'server'});
-      const phone=config.data()?.phone;
-      if(phone){
-        const account=await db.collection('riderAccounts').doc(phone).get({source:'server'});
-        if(account.data()?.active&&account.data()?.onDuty!==false)stageRider(batch,snap.id,order,phone);
-        else if(!confirm('Auto rider account unavailable. Dispatch without a rider?'))return;
-      }
-    }else if(current==="OUT FOR DELIVERY" && status!==current){
+    if(current==="OUT FOR DELIVERY" && status!==current){
       for(const name of ['riderJobs','riderLocations','riderStops'])batch.delete(db.collection(name).doc(snap.id));
     }
     batch.update(ref,update);
@@ -1521,7 +1527,7 @@ async function init(){
   renderStock();
   $("#purchaseMasterSearch")?.addEventListener("input",renderNeededItems);
 
-  let offIssues;
+  let offIssues,offPickups;
   const issueSeen=new Map();
   function newIssue(d){
     const at=d.data().at.toMillis(),key='bgHelpAlert:'+d.id;
@@ -1552,8 +1558,14 @@ async function init(){
   helpBox.hidden=true;
   document.body.append(helpBox);
   auth.onAuthStateChanged(user=>{
+    offPickups?.();pickupPhones.clear();
     offIssues?.();helpBox.hidden=true;helpBox.replaceChildren();
     if(user && !user.isAnonymous && user.uid === MASTER_UID){
+      offPickups=db.collection('riderUpcoming').where('status','==','READY').onSnapshot(s=>{
+        if(auth.currentUser?.uid!==MASTER_UID)return;
+        pickupPhones=new Map(s.docs.map(d=>[d.id,d.data().phone]));
+        document.querySelectorAll('[data-pickup]').forEach(b=>b.textContent=pickupLabel(b.dataset.pickup));
+      },err=>console.warn('Pickup list unavailable',err.code));
       offIssues=firebase.firestore().collection('riderIssues').where('resolved','==',false).onSnapshot({includeMetadataChanges:true},s=>{
         if(auth.currentUser?.uid!==MASTER_UID||s.metadata.fromCache)return; // Only show confirmed reports.
         helpBox.hidden=s.empty;
