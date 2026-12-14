@@ -29,10 +29,11 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
     const order=await read('orders/'+id);
     const prior=(await t.get(queue)).data();
     const status=order?.status;
-    if(!order||order.orderType==='takeaway'||!['NEW','ACCEPTED','PREPARING','READY','OUT FOR DELIVERY'].includes(status)){
+    if(!order||order.orderType==='takeaway'||!['READY','OUT FOR DELIVERY'].includes(status)){
       if(prior)t.delete(queue);
       return;
     }
+    if(status==='READY'&&prior?.status==='READY'&&prior.assignment)return;
     const phone=(await read('dispatchConfig/defaultRider'))?.phone;
     const rider=phone?await read('riderAccounts/'+phone):null;
     if(!rider?.active||rider.onDuty===false){
@@ -50,15 +51,15 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
       t.set(db.doc('riderStops/'+id),stop(order));
       return;
     }
-    t.set(queue,{phone,status,updated:FieldValue.serverTimestamp()});
-    if(prior?.phone!==phone)return phone;
+    t.set(queue,readyCard(order,phone));
+    return phone;
   });
-  if(notify)await alertRider(db,notify,'RIDER_UPCOMING');
+  if(notify)await alertRider(db,notify,'RIDER_READY');
 });
 
 exports.riderAssignedAlertV1=onDocumentWritten('riderJobs/{orderId}',async event=>{
   const job=event.data.after.data();
-  if(!job||job.session===event.data.before.data()?.session)return;
+  if(!job||job.pickup||job.session===event.data.before.data()?.session)return;
   const db=getFirestore();
   if((await event.data.after.ref.get()).data()?.session===job.session)await alertRider(db,job.phone,'RIDER_DISPATCH');
 });
@@ -118,4 +119,45 @@ exports.riderEventV1=onCall(async req=>{
       webpush:{headers:{Urgency:'high',TTL:'120'}}});
   }catch(e){console.warn('Delivery alert',e.code);}
   return {ok:true};
+});
+
+function readyCard(order,phone){
+  const {name,total}=stop(order);
+  return {phone,status:'READY',name,total,assignment:randomUUID(),updated:FieldValue.serverTimestamp()};
+}
+exports.createRiderPickup=master=>onCall(async req=>{
+  const {id,assign,assignment}=req.data||{};
+  const phone=req.auth?.token?.phone_number;
+  const manager=req.auth?.uid===master&&req.auth?.token?.firebase?.sign_in_provider==='password';
+  if(typeof id!=='string'||!id||id.includes('/')||(!manager&&!phone))
+    throw new HttpsError('permission-denied','Sign in again.');
+  const db=getFirestore(),queue=db.doc('riderUpcoming/'+id),ref=db.doc('orders/'+id);
+  const result=await db.runTransaction(async t=>{
+    const order=(await t.get(ref)).data(),card=(await t.get(queue)).data();
+    if(order?.status!=='READY'||order.orderType==='takeaway')
+      throw new HttpsError('failed-precondition','This order is no longer ready for pickup.');
+    if(manager){
+      if(typeof assign!=='string'||!/^\+91[6-9]\d{9}$/.test(assign))throw new HttpsError('invalid-argument','Check rider number.');
+      const rider=(await t.get(db.doc('riderAccounts/'+assign))).data();
+      if(!rider?.active||rider.onDuty===false)throw new HttpsError('failed-precondition','Select an active rider on duty.');
+      t.set(queue,readyCard(order,assign));return {notify:assign};
+    }
+    if(card?.phone!==phone||card.status!=='READY'||(card.assignment||'')!==assignment)
+      throw new HttpsError('permission-denied','Assignment changed. Refresh orders.');
+    const account=(await t.get(db.doc('riderAccounts/'+phone))).data();
+    const device=(await t.get(db.doc('riderDevices/'+phone))).data();
+    if(!account?.active||!device?.token)throw new HttpsError('permission-denied','Check rider account and notifications.');
+    const session=randomUUID(),now=Date.now(),status='OUT FOR DELIVERY';
+    const orderId=String(order.orderId||id);
+    const change={status,updatedAt:FieldValue.serverTimestamp(),outForDeliveryAt:now,estimatedDeliveryMin:20,estimatedDeliveryMax:20,expectedDeliveryMinutes:20};
+    t.update(ref,{...change,statusHistory:FieldValue.arrayUnion({status,at:now,by:req.auth.uid})});
+    t.set(db.doc('publicStatuses/'+orderId),{...change,orderId,customerId:order.customerId||null},{merge:true});
+    t.set(db.doc('riderJobs/'+id),{phone,session,started:FieldValue.serverTimestamp(),pickup:true});
+    t.set(db.doc('riderLocations/'+id),{session});
+    t.set(db.doc('riderStops/'+id),stop(order));
+    t.delete(queue);
+    return {session};
+  });
+  if(result.notify){await alertRider(db,result.notify,'RIDER_READY');return {ok:true}}
+  return result;
 });
