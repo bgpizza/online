@@ -1522,6 +1522,31 @@ async function init(){
   $("#purchaseMasterSearch")?.addEventListener("input",renderNeededItems);
 
   let offIssues;
+  const issueSeen=new Map();
+  function newIssue(d){
+    const at=d.data().at.toMillis(),key='bgHelpAlert:'+d.id;
+    if(issueSeen.get(d.id)===at)return false;
+    issueSeen.set(d.id,at);
+    try{
+      if(localStorage.getItem(key)===String(at))return false;
+      localStorage.setItem(key,String(at));
+    }catch{}
+    return true;
+  }
+  function helpChime(){
+    const ctx=sirenContext;
+    if(ctx?.state!=='running')return false;
+    const base=ctx.currentTime+.03;
+    [740,988,1245,740,988,1245].forEach((hz,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain(),t=base+i*.18+(i>2 ? .28 : 0);
+      osc.type='sine';osc.frequency.value=hz;
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(.32,t+.016);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.26);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.28);
+    });
+    return true;
+  }
   const helpBox=document.createElement('details');
   helpBox.style.cssText='position:fixed;bottom:5rem;right:12px;z-index:9000;max-height:55vh;overflow:auto;width:min(330px,90vw);background:#fff7e1;color:#482400;border:1px solid #eeb565;border-radius:14px;box-shadow:0 5px 24px #0002;padding:14px';
   helpBox.hidden=true;
@@ -1535,11 +1560,27 @@ async function init(){
         const label=document.createElement('summary');
         label.textContent='Rider help · '+s.size;label.style.cssText='cursor:pointer;font-weight:bold';
         helpBox.replaceChildren(label);
-        if(s.docChanges().some(c=>c.type==='added'))helpBox.open=true;
-        for(const d of s.docs){
+        const reports=[...s.docs].sort((a,b)=>b.data().at.toMillis()-a.data().at.toMillis());
+        const incoming=reports.filter(newIssue);
+        if(incoming.length){
+          helpBox.open=true;
+          try{helpChime()}catch(e){console.warn('Rider alert unavailable',e)}
+        }
+        if(reports.length&&sirenContext?.state!=='running'){
+          const enable=document.createElement('button');
+          enable.textContent='Enable sound';enable.type='button';
+          enable.style.cssText='margin-top:10px;padding:9px;border-radius:10px;background:#ffe09a;border:0;color:#462900;cursor:pointer';
+          enable.onclick=async()=>{
+            try{if(await unlockMasterAudio()&&helpChime())enable.remove()}
+            catch{enable.textContent='Check sound settings · Retry'}
+          };
+          helpBox.append(enable);
+        }
+        for(const d of reports){
           const row=document.createElement('p'),v=d.data(),call=document.createElement('a'),resolve=document.createElement('button');
-          call.href='tel:'+v.phone;call.textContent=v.phone;
-          resolve.textContent='Resolve';resolve.style.marginLeft='8px';
+          row.style.cssText='border-top:1px solid #e9d5ad;padding-top:12px;margin:12px 0 0;line-height:1.6';
+          call.href='tel:'+v.phone;call.textContent=v.phone;call.style.cssText='color:#14553e;font-weight:650';
+          resolve.textContent='Resolve';resolve.type='button';resolve.style.cssText='margin:8px 0 0 12px;border:0;border-radius:10px;background:#104b37;color:white;padding:10px 16px;font-weight:700;cursor:pointer';
           resolve.onclick=async()=>{
             try{await firebase.firestore().runTransaction(async t=>{
               const latest=(await t.get(d.ref)).data();
@@ -1547,7 +1588,9 @@ async function init(){
               t.update(d.ref,{resolved:true});
             })}catch{alert('Check the latest report and retry.')}
           };
-          row.append('#'+d.id.slice(-6)+' · '+v.reason+' · '+v.at.toDate().toLocaleTimeString(),document.createElement('br'),call,resolve);
+          const reason=document.createElement('strong');
+          reason.textContent=v.reason;reason.style.cssText='display:block;color:#9e3315;font-size:16px';
+          row.append(reason,'#'+d.id+' · '+v.at.toDate().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}),document.createElement('br'),call,resolve);
           helpBox.append(row);
         }
       },()=>{helpBox.hidden=true});
