@@ -7,15 +7,24 @@
 #destination a.route{background:#ffbf43;color:#103a2b}
 #destination a.tel{padding:11px}#destination small{display:block;letter-spacing:.07em;margin:14px 0 6px}
 #stop{padding:8px;font-size:14px;width:auto;margin-left:auto}
-</style><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="stylesheet" href="/rider/partner.css?v=7"><link rel="stylesheet" href="/rider/v2.css?v=trip31"><style>
+</style><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="stylesheet" href="/rider/partner.css?v=7"><link rel="stylesheet" href="/rider/v2.css?v=32"><style>
 #cashBox{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:14px}
 #cashBox label{grid-column:1/-1}#cashInput{min-width:0;font-size:18px;text-align:left}
 #breakdown{font-weight:700;font-size:16px}#verifyPay{display:flex;align-items:center;gap:10px;padding:14px 0;font-size:14px}
 #received{width:22px;height:22px;flex:none;accent-color:#103a2b}#showBalance{background:#ffce68}#finish{font-size:18px}
 </style></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
-<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#ffd16a"/><path d="M20 32C17 28 10 21 10 16a10 10 0 1 1 20 0c0 5-7 12-10 16Z" stroke="#103a2b" stroke-width="2.7"/><circle cx="20" cy="16" r="4" fill="#103a2b"/></svg><div>Bake &amp; Grill<small>RIDER 2.0</small></div><button id="install" class="accent">Install BG Rider</button></div><section id="installHelp" hidden></section>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#ffd16a"/><path d="M20 32C17 28 10 21 10 16a10 10 0 1 1 20 0c0 5-7 12-10 16Z" stroke="#103a2b" stroke-width="2.7"/><circle cx="20" cy="16" r="4" fill="#103a2b"/></svg><div>Bake &amp; Grill<small>DELIVERY PARTNER</small></div><button id="install" class="accent">Install BG Rider</button></div><section id="installHelp" hidden></section>
 <h1>My deliveries</h1><button hidden id="duty"></button><p id="notice"></p><strong id="state" role="status">Connecting to dispatch…</strong></header>
-<a href="/account/" target="_blank" rel="noopener" hidden>Sign in with rider phone</a>
+<form id="riderLogin" hidden novalidate>
+<label for="mobile" data-bn="রাইডারের মোবাইল নম্বর">Rider mobile number</label>
+<div class="mobileField"><span>+91</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="10-digit number" required></div>
+<div hidden id="otpStep"><label for="otp" data-bn="SMS কোড">SMS code</label><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+<div id="riderCaptcha"></div><p id="loginMsg" role="status"></p>
+<button type="submit" class="primary" id="sendCode" data-bn="OTP পাঠান">Send OTP</button>
+<div class="tripTools"><button type="button" hidden id="changeNumber" data-bn="নম্বর বদলান">Edit number</button><button type="button" hidden id="resend">Resend OTP</button></div>
+<small data-bn="দোকানে রেজিস্টার করা নম্বর ব্যবহার করুন। SMS চার্জ প্রযোজ্য হতে পারে।">Use the number registered by your shop. SMS charges may apply.</small>
+</form>
+<button hidden id="switchRider" data-bn="অন্য নম্বরে লগইন">Use another number</button>
 <button hidden id="alerts" class="primary">Enable notifications & GPS</button>
 <div id="network" hidden role="alert"></div><section id="inbox" hidden>
 <nav id="dock"><button data-tab="0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg><span>Home</span></button><button data-tab="1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v14H4ZM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Orders</span></button><button data-tab="2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15"/></svg><span>Map</span></button><button data-tab="3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v13a2 2 0 0 0 2 2h16V8M21 12h-6v5h6"/></svg><span>Wallet</span></button><button data-tab="4"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
@@ -25,7 +34,7 @@
 <section hidden id="mapPage"><button id="locate" data-bn="আমার অবস্থান দেখান">Show my location</button><div id="overviewMap"></div><p id="mapKey"></p></section>
 <section hidden id="profilePage"><div id="portrait"></div><h2 id="myName"></h2><p id="myPhone"></p>
 <label class="upload"><span data-bn="এই ফোনে ছবি বদলান">Change photo on this device</span><input type="file" accept="image/*" id="photo" hidden></label>
-<p id="permissions"></p><p id="rate"></p>
+<p id="permissions"></p><p id="rate"></p><button id="logoutRider" data-bn="লগ আউট">Sign out of BG Rider</button>
 <button id="sound">Test alert</button><button id="mode">Dark mode</button><button id="lang">বাংলা</button>
 <p data-bn="ম্যাপ ও রাস্তার হিসাবের জন্য Google Maps ব্যবহার করা হয়।">Maps and road estimates use Google Maps.</p></section>
 <div id="routes"><div class="line"><h2><span data-bn="ডেলিভারি">Deliveries</span> <b id="count">0</b></h2><button id="refreshInbox" aria-label="Refresh inbox">↻ Refresh</button></div>
@@ -88,8 +97,8 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-auth-compat.js"></script>
 <script defer src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
-<script defer src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
+<script defer src="/rider/init.js?v=32"></script>
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=20"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=google1"></script><script defer src="/rider/dashboard.js?v=trip31"></script><script defer src="/rider.js?v=trip31"></script></body></html>
+<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=20"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=google1"></script><script defer src="/rider/dashboard.js?v=trip31"></script><script defer src="/rider.js?v=32"></script></body></html>
