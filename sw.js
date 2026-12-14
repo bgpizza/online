@@ -14,6 +14,22 @@ self.addEventListener('fetch', event => {
   const req=event.request;
   if(req.method!=='GET') return;
   const url=new URL(req.url);
+  // Immutable Firebase SDK distribution files only. API responses stay network-only.
+  if(req.destination==='script'&&req.mode==='cors'&&url.origin==='https://www.gstatic.com'&&
+    /^\/firebasejs\/12\.2\.1\/firebase-(app|app-check|auth|firestore|functions|messaging)-compat\.js$/.test(url.pathname)&&!url.search){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE).catch(()=>null);
+      if(!cache)return fetch(req);
+      const hit=await cache.match(req);
+      if(hit)return hit;
+      const response=await fetch(req);
+      if(response.ok&&response.type==='cors'&&response.headers.get('content-type')?.includes('javascript')){
+        event.waitUntil(cache.put(req,response.clone()).catch(()=>{}));
+      }
+      return response;
+    })());
+    return;
+  }
   if(url.origin!==self.location.origin) return;
   const path=url.pathname;
   // Only the public rider shell is reusable. Never cache order data or auth responses.
@@ -33,7 +49,8 @@ self.addEventListener('fetch', event => {
       const cache=await cachePromise;
       const cached=await cache.match(shell)||await cache.match(req,{ignoreSearch:true});
       if(!cached||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
-      return Promise.race([fresh.catch(()=>cached),new Promise(resolve=>setTimeout(()=>resolve(cached),350))]);
+      if(req.cache==='reload'||req.cache==='no-cache')return fresh.catch(()=>cached);
+      return cached;
     })());
     return;
   }

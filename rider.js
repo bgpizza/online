@@ -56,6 +56,16 @@
    resend.onclick=()=>submit(true);
    return;
  }
+ let qrTask;
+ function loadQR(){
+   if(typeof RiderQR==='function')return Promise.resolve();
+   if(!qrTask)qrTask=new Promise((resolve,reject)=>{
+     const script=document.createElement('script');
+     script.src='/rider-qr.js?v=1';script.onload=()=>typeof RiderQR==='function'?resolve():reject(Error());
+     script.onerror=reject;document.head.append(script);
+   }).catch(err=>{qrTask=null;throw err});
+   return qrTask;
+ }
  const phone=auth.currentUser.phoneNumber;
  const device=db.collection('riderDevices').doc(phone);
  auth.onAuthStateChanged(u=>{if(u?.phoneNumber!==phone)location.reload();});
@@ -83,13 +93,39 @@
      (ok?onData:onError)(value);
    }
  }
+ let pushTask;
+ function notifications(){
+   if(!pushTask)pushTask=(async()=>{
+     const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
+     const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
+     if(!reg)throw Error('Restart Chrome and open the rider site again.');
+
+     const token=await window.riderApp.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
+     if(!token)throw Error();
+
+     return {reg,token};
+   })().catch(err=>{pushTask=null;throw err});
+   return pushTask;
+ }
  const gpsPermission=navigator.permissions?.query({name:'geolocation'}).catch(()=>null);
  el('switchRider').hidden=false;
- let profile;
- try{profile=await account.get({source:'server'})}catch{state.textContent=tr('Could not check rider account. Refresh to retry.','অ্যাকাউন্ট যাচাই হয়নি। রিফ্রেশ করুন।');return}
+ let profile,profileReady=false;
+ const verified=new Promise((resolve,reject)=>{
+   const warning=setTimeout(()=>{if(!profileReady)state.textContent=tr('Still connecting. Check internet and refresh.','সংযোগ হচ্ছে। ইন্টারনেট দেখে রিফ্রেশ করুন।')},10000);
+   account.onSnapshot({includeMetadataChanges:true},snap=>{
+     if(snap.metadata.fromCache)return;
+     if(profileReady&&!snap.data()?.active){location.reload();return}
+     clearTimeout(warning);profile=snap;profileReady=true;resolve(snap);
+   },err=>{clearTimeout(warning);if(profileReady)location.reload();else reject(err)});
+ });
+ if(window.Notification?.permission==='granted'){
+   notifications().catch(()=>{});
+   if(!id)warmInbox();
+ }
+ function stopFeeds(){for(const feed of feeds.values())feed.stop();feeds.clear()}
+ try{await verified}catch{stopFeeds();state.textContent=tr('Could not check rider account. Refresh to retry.','অ্যাকাউন্ট যাচাই হয়নি। রিফ্রেশ করুন।');return}
  if(profile.data()?.active)el('switchRider').hidden=true;
- if(!profile.data()?.active)return state.textContent='Ask Master to enable this rider account • '+phone;
- account.onSnapshot(s=>{if(!s.data()?.active)location.reload()});
+ if(!profile.data()?.active){stopFeeds();state.textContent='Ask Master to enable this rider account • '+phone;return}
  const alerts=el('alerts');
  state.textContent=tr('Notifications and GPS are required to work. Location is shared only during an active trip.','নোটিফিকেশন ও GPS চালু করুন। শুধু চলতি ডেলিভারির সময় অবস্থান শেয়ার হবে।');
  alerts.hidden=false;
@@ -98,12 +134,8 @@
    try{
      if(!window.Notification||(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'))throw Error();
      warmInbox();
-     const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
-     const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
-     if(!reg)throw Error('Restart Chrome and open the rider site again.');
+     const {reg,token}=await notifications();
      const register=async()=>{
-     const token=await window.riderApp.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
-     if(!token)throw Error();
      let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
      if(known!==token||!id){
        if(known===token){device.set({token}).catch(()=>{el('notice').textContent='Push registration failed • Refresh to retry'});return;}
@@ -119,7 +151,7 @@
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();
-    }catch(e){for(const feed of feeds.values())feed.stop();feeds.clear();alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
+    }catch(e){stopFeeds();pushTask=null;alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
  }
  alerts.onclick=enter;
  if(window.Notification?.permission==='granted'&&(await gpsPermission)?.state==='granted')enter();
@@ -148,6 +180,7 @@
      const item=document.createElement('div'),actions=document.createElement('div');
      actions.className='callRow';item.append(link,actions);
      item.started=j.started.toMillis();item.orderKey=j.id;
+     link.onpointerdown=()=>{if(item.stopData?.pin)window.BGGoogle?.ready().catch(()=>{})};
      link.onclick=e=>{
        if(e.ctrlKey||e.metaKey)return;
        e.preventDefault();if(leave)return;
@@ -338,7 +371,16 @@
    finish.disabled=finish.hidden;
    
  }
+ let waitingQR=false;
  function showQR(){
+   if(disposed||waitingQR||scan.open)return;
+   if(typeof RiderQR!=='function'){
+     waitingQR=true;
+     loadQR().then(()=>{waitingQR=false;if(!disposed&&!paused&&!done&&parts()?.onlinePaise)showQR()},()=>{
+       waitingQR=false;if(!disposed)alert(tr('QR unavailable. Retry online.','QR লোড হয়নি। আবার চেষ্টা করুন।'));
+     });
+     return;
+   }
    const p=parts();
    if(!p?.onlinePaise||!upi||!fresh||Date.now()-fresh>55000||collect.hidden)return;
    const show=true;
@@ -374,6 +416,7 @@
  el('showBalance').onclick=showQR;
 
  el('online').disabled=true;
+ loadQR().catch(()=>{});
  const offPay=db.doc('dispatchConfig/payment').onSnapshot({includeMetadataChanges:true},s=>{
    upi=s.metadata.fromCache?'':s.data()?.upi||'8240266267@okbizaxis';
    el('online').disabled=!upi;
