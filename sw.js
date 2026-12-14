@@ -48,7 +48,10 @@ self.addEventListener('fetch', event => {
     event.respondWith((async()=>{
       const cache=await cachePromise;
       const cached=await cache.match(shell)||await cache.match(req,{ignoreSearch:true});
-      if(!cached||url.searchParams.get('source')==='android'||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
+      if(cached&&url.searchParams.get('source')==='android'&&!url.searchParams.has('v')){
+        return Promise.race([fresh.catch(()=>cached),new Promise(resolve=>setTimeout(()=>resolve(cached),1100))]);
+      }
+      if(!cached||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
       if(req.cache==='reload'||req.cache==='no-cache')return fresh.catch(()=>cached);
       return cached;
     })());
@@ -149,6 +152,15 @@ self.addEventListener('notificationclick', event => {
     const targetPath=new URL(url).pathname;
     const targetIsMaster=targetPath==='/master.html';
     const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
+    if(targetPath==='/rider/'){
+      const rider=windows.find(item=>{
+        const u=new URL(item.url);
+        return ['/rider/','/rider/index.html'].includes(u.pathname)&&u.searchParams.get('source')==='android'&&!u.searchParams.has('job')&&!u.hash;
+      });
+      if(rider){
+        try{await rider.focus();rider.postMessage({type:'BG_OPEN_RIDER_ORDERS'});return}catch{}
+      }
+    }
     const client=windows.find(item=>item.url===url) ||
       windows.find(item=>{
         const path=new URL(item.url).pathname;
