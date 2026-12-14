@@ -16,7 +16,7 @@
 #upcoming section strong{font-size:18px}
 #upcoming section p{font-weight:600;margin:6px 0 14px}
 #upcoming button.primary{min-height:50px;font-size:16px;margin:0}
-</style></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
+</style><link rel="stylesheet" href="/rider/shift.css?v=41"></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
 <header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#ffd16a"/><path d="M20 32C17 28 10 21 10 16a10 10 0 1 1 20 0c0 5-7 12-10 16Z" stroke="#103a2b" stroke-width="2.7"/><circle cx="20" cy="16" r="4" fill="#103a2b"/></svg><div>Bake &amp; Grill<small>DELIVERY PARTNER</small></div><button id="install" class="accent">Install BG Rider</button></div><section id="installHelp" hidden></section>
 <svg class="loginRoute" aria-hidden="true" viewBox="0 0 118 88" fill="none">
 <path d="M10 70h63c26 0 26-27 6-27H45c-22 0-22-23-2-23h32" stroke="#9de2c6" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>
@@ -36,8 +36,9 @@
 <button hidden id="alerts" class="primary">Enable notifications & GPS</button>
 <div id="network" hidden role="alert"></div><section id="inbox" hidden>
 <nav id="dock"><button data-tab="0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg><span>Home</span></button><button data-tab="1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v14H4ZM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Orders</span></button><button data-tab="2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15"/></svg><span>Map</span></button><button data-tab="3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v13a2 2 0 0 0 2 2h16V8M21 12h-6v5h6"/></svg><span>Wallet</span></button><button data-tab="4"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
+<div id="health" role="status"><span id="netChip"></span><span id="gpsChip"></span><span id="pushChip"></span></div>
 <div id="summary">
-<div class="dash"><div class="eyebrow" data-bn="আজকের হিসাব">TODAY</div><div class="stats"><div><strong id="completed">—</strong><span data-bn="ডেলিভারি">Delivered</span></div><div><strong id="dailyCash">—</strong><span data-bn="নগদ">Cash</span></div><div><strong id="dailyOnline">—</strong><span data-bn="অনলাইন">Online</span></div></div>
+<div class="dash"><div class="eyebrow" data-bn="আজকের হিসাব">TODAY</div><div class="totalLine"><div><span data-bn="মোট আদায়">Total collected</span><strong id="dailyTotal">—</strong></div><div><span data-bn="কমিশন">Commission</span><b id="earned">—</b></div></div><div class="stats"><div><strong id="completed">—</strong><span data-bn="ডেলিভারি">Delivered</span></div><div><strong id="dailyCash">—</strong><span data-bn="নগদ">Cash</span></div><div><strong id="dailyOnline">—</strong><span data-bn="অনলাইন">Online</span></div></div>
 <button id="openWallet"><span data-bn="দোকানে জমা বাকি">Cash due to shop</span><b id="dueShop">—</b> ›</button></div></div>
 <section hidden id="mapPage"><button id="locate" data-bn="আমার অবস্থান দেখান">Show my location</button><div id="overviewMap"></div><p id="mapKey"></p></section>
 <section hidden id="profilePage"><div id="portrait"></div><h2 id="myName"></h2><p id="myPhone"></p>
@@ -46,11 +47,11 @@
 <button id="sound">Test alert</button><button id="mode">Dark mode</button><button id="lang">বাংলা</button>
 <p data-bn="ম্যাপ ও রাস্তার হিসাবের জন্য Google Maps ব্যবহার করা হয়।">Maps and road estimates use Google Maps.</p></section>
 <div id="routes"><div class="line"><h2><span data-bn="ডেলিভারি">Deliveries</span> <b id="count">0</b></h2><button id="refreshInbox" aria-label="Refresh inbox">↻ Refresh</button></div>
-<button id="sort" data-bn="কাছের অর্ডার আগে">Nearest first</button><p class="explain" data-bn="খাবার নিয়ে ডেলিভারি শুরু করুন চাপলে দোকান ও কাস্টমার GPS দেখবেন।">After pickup, tap Out for Delivery to start sharing GPS with the shop and customer.</p>
+<details id="planning"><summary data-bn="রুট ও পরের অর্ডার">Route &amp; next order</summary><button id="sort" data-bn="কাছের অর্ডার আগে">Nearest first</button><p class="explain" data-bn="খাবার নিয়ে ডেলিভারি শুরু করুন চাপলে দোকান ও কাস্টমার GPS দেখবেন।">After pickup, tap Out for Delivery to start sharing GPS with the shop and customer.</p>
 <div class="tripTools"><button id="smart" data-bn="রুট সাজান">Plan stops</button><a id="multi" hidden target="_blank" rel="noopener" data-bn="Google Maps খুলুন">Open Google Maps</a></div>
 <small id="routeInfo" role="status"></small>
 <label class="nextSetting"><input type="checkbox" id="autoNext"><span data-bn="পরের অর্ডার নিজে থেকে খুলে GPS শেয়ার করুন">Auto-open next order and share GPS</span></label>
-<div id="upcoming"></div><div id="jobs"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
+</details><div id="loadingCards" aria-label="Loading"></div><div id="jobs"></div><div id="upcoming"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
 <div hidden id="money"><h2 data-bn="আমার হিসাব">My collections</h2><div id="ledger"></div><p data-bn="সম্পূর্ণ ডেলিভারি · ভারতীয় সময়">Completed deliveries · India time</p></div></section>
 <p id="hint" hidden>GPS is shared with this customer and the shop during this delivery. Keep the app open.</p>
 <button id="start" class="primary" hidden disabled>Start GPS sharing</button>
@@ -58,7 +59,7 @@
 <section id="trip" hidden><div id="destination"></div><div class="tripTools"><button id="arrived"></button><button id="help" data-bn="সমস্যা জানান">Report issue</button></div>
 <div id="issues" hidden><select id="reason" aria-label="Delivery issue"></select><button id="report" data-bn="দোকানে জানান">Notify shop</button></div><small id="issueStatus" role="status"></small>
 <div id="collect" hidden>
-<h2 id="due"></h2><div class="period"><button id="cash">Cash</button><button id="online">Online · Show QR</button></div>
+<h2 id="due"></h2><div class="period" id="methods"><button id="cash">Cash</button><button id="online">UPI QR</button><button id="split" data-bn="ভাগ করুন">Split</button></div>
 <div id="cashBox" hidden><label for="cashInput">Cash toward bill (₹)</label>
 <input id="cashInput" inputmode="decimal" autocomplete="off" placeholder="Enter cash amount">
 <button id="fullCash">Full cash</button></div>
@@ -109,4 +110,4 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script defer src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=20"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=google1"></script><script defer src="/rider/dashboard.js?v=trip31"></script><script defer src="/rider.js?v=pickup36"></script></body></html>
+<script defer src="/rider-qr.js"></script><script defer src="/rider-ledger.js?v=41"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=41"></script><script defer src="/rider/dashboard.js?v=41"></script><script defer src="/rider.js?v=41"></script></body></html>

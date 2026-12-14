@@ -18,7 +18,7 @@ window.RiderLedger=(host,phone,onStats)=>{
     const cash=sum(list,'cash'),online=sum(list,'online'),commission=sum(list,'commission');
     const due=sum(rows,'cash')-deposits.reduce((s,r)=>s+r.paise,0);
     const current=rows.filter(r=>day(r.time)===today);
-    onStats?.({count:current.length,cash:money(sum(current,'cash')),online:money(sum(current,'online')),due:money(due),commission:money(sum(current,'commission'))});
+    onStats?.({count:current.length,total:money(sum(current,'cash')+sum(current,'online')),cash:money(sum(current,'cash')),online:money(sum(current,'online')),due:money(due),commission:money(sum(current,'commission'))});
     const grid=host.querySelector('.figures');grid.replaceChildren();
     for(const [label,value] of [[tr('Delivered','ডেলিভারি'),list.length],[tr('Total','মোট'),money(cash+online)],[tr('Cash','নগদ'),money(cash)],[tr('Online','অনলাইন'),money(online)],[tr('Commission','কমিশন'),money(commission)],[tr('Deposited','জমা'),money(deposits.filter(r=>day(r.time)>=from).reduce((s,r)=>s+r.paise,0))]]){
       const cell=document.createElement('div'),b=document.createElement('b');

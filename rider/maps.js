@@ -7,7 +7,7 @@
  const xy=p=>({lat:p.lat,lng:p.lon});
  function mark(map,p,label,kind,title){
    const el=document.createElement('div');el.className='bgPin '+kind;
-   el.style.width=el.style.height='32px';el.textContent=label;el.title=title;
+   el.style.width=el.style.height='32px';el.textContent=kind==="me"?"🏍️":label;el.title=title;
    el.setAttribute('aria-label',title);
    return BGGoogle.pin(map,xy(p),el);
  }
