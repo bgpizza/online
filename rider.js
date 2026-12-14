@@ -93,7 +93,7 @@
      await Promise.all([register(),gps?.state==='granted'?Promise.resolve():new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
      alerts.hidden=true;ready=true;
      el('notice').textContent=profile.data().name||'Delivery partner';
-     window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})}});
+     window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING','RIDER_READY'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_READY'?'Ready for pickup • Bake & Grill':p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})}});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();
@@ -182,22 +182,44 @@
        upcoming=next.docs.map(d=>({id:d.id,...d.data()}));draw();
      }catch{state.textContent='Could not refresh • Check connection'}finally{button.disabled=false}
    };
-   let jobs=[],upcoming=[];
+   let jobs=[],upcoming=[],pickupBusy='',opening=null;
+   function openPickup(){
+     if(!opening||leave)return;
+     const card=cards.get(opening.id);
+     if(card&&card.session===opening.session){
+       opening=null;card.link.querySelector('a').click();
+     }
+   }
+   async function depart(o){
+     if(pickupBusy||leave||!confirm(tr('Picked up #','অর্ডার #')+o.id.slice(-6)+tr('? Start delivery and share GPS?',' নিয়েছেন? ডেলিভারি ও GPS চালু করবেন?')))return;
+     pickupBusy=o.id;draw();
+     try{
+       const {data}=await window.riderApp.functions('us-central1').httpsCallable('riderPickupV1')({id:o.id,assignment:o.assignment||''});
+       if(!leave&&data.session){opening={id:o.id,session:data.session};openPickup()}
+     }catch(e){alert(e.message||tr('Refresh your orders','অর্ডার রিফ্রেশ করুন'))}
+     finally{pickupBusy='';draw()}
+   }
    db.collection('riderUpcoming').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>{
      upcoming=s.metadata.fromCache?[]:s.docs.map(d=>({id:d.id,...d.data()}));
      draw();
    },()=>{upcoming=[];draw()});
    function draw(){
      const active=jobs.filter(j=>Date.now()-j.started.toMillis()<7200000);
-     const pending=upcoming.filter(o=>!active.some(j=>j.id===o.id));
-     if(!leave)state.textContent=active.length?active.length+tr(' ready for delivery','টি ডেলিভারি প্রস্তুত'):pending.length?tr('Waiting for dispatch','ডিসপ্যাচের অপেক্ষা'):tr('Connected • Waiting for orders','সংযুক্ত • অর্ডারের অপেক্ষা');
+     const pending=upcoming.filter(o=>o.status==='READY'&&!active.some(j=>j.id===o.id));
+     if(!leave)state.textContent=pending.length?pending.length+tr(' ready for pickup','টি পিকআপের জন্য প্রস্তুত'):active.length?active.length+tr(' out for delivery','টি ডেলিভারি চলছে'):tr('Connected • Waiting for orders','সংযুক্ত • অর্ডারের অপেক্ষা');
      const queue=el('upcoming');queue.replaceChildren();
      for(const o of pending){
        const row=document.createElement('section');
-       row.textContent='Order #'+o.id.slice(-6)+' • '+o.status+tr(' — opens at Out for Delivery',' — দোকান থেকে পাঠালে খুলবে');
+       const title=document.createElement('strong'),info=document.createElement('p'),go=document.createElement('button');
+       title.textContent=(o.name||tr('Customer','কাস্টমার'))+' · #'+o.id.slice(-6);
+       info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total:'');
+       go.className='primary';go.disabled=!!pickupBusy;
+       go.textContent=pickupBusy===o.id?tr('Starting…','শুরু হচ্ছে…'):tr('Out for Delivery','ডেলিভারি শুরু করুন');
+       go.onclick=()=>depart(o);
+       row.append(title,info,go);
        queue.append(row);
      }
-     el('count').textContent=active.length;
+     el('count').textContent=active.length+pending.length;
      for(const [key,c] of cards)if(!active.some(j=>j.id===key&&j.session===c.session)){
        c.off();c.link.remove();cards.delete(key);
      }
@@ -207,7 +229,7 @@
        const link=cards.get(j.id).link;
        if(list.children[i]!==link)list.insertBefore(link,list.children[i]||null);
      });
-     ui.render();
+     ui.render();openPickup();
      el('empty').hidden=active.length>0||pending.length>0;
    }
    const tick=setInterval(draw,30000);

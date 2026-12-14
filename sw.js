@@ -65,6 +65,9 @@ if (typeof firebase !== 'undefined' && firebase.messaging) {
       if(data.type==='RIDER_ISSUE')return self.registration.showNotification('Bake & Grill · Rider needs help',{
         body:data.body,tag:'rider-help-'+data.orderId,icon:'./assets/icon-192.png',data:{url:'./master.html'}
       });
+      if(data.type==='RIDER_READY')return self.registration.showNotification('Bake & Grill • Ready for pickup',{
+        body:'Collect the order, then tap Out for Delivery.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
+      });
       if(data.type==='RIDER_DISPATCH'||data.type==='RIDER_UPCOMING'){
         return self.registration.showNotification(data.type==='RIDER_UPCOMING'?'Bake & Grill • New order':'Bake & Grill • Delivery assigned',{
           body:'Open your rider inbox to see assigned orders.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
