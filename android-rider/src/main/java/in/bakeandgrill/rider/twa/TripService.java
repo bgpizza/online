@@ -23,8 +23,9 @@ public final class TripService extends Service implements LocationListener {
  public IBinder onBind(Intent i){return null;}
  Notification notice(String label){
    PendingIntent stop=PendingIntent.getService(this,0,new Intent(this,TripService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
+   PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,Main.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),PendingIntent.FLAG_IMMUTABLE);
    return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_mylocation)
-     .setContentTitle("BG Rider • Background GPS").setContentText(label).setOngoing(true).setOnlyAlertOnce(true)
+     .setContentIntent(open).setContentTitle("BG Rider • Background GPS").setContentText(label).setOngoing(true).setOnlyAlertOnce(true)
      .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,"Stop GPS",stop).build()).build();
  }
  public int onStartCommand(Intent intent,int flags,int id){
