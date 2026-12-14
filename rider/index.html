@@ -28,7 +28,8 @@
 <circle cx="10" cy="70" r="6" fill="#fff" stroke="#80c9ad" stroke-width="4"/>
 <path d="M87 42C82 36 71 26 71 17a16 16 0 1 1 32 0c0 9-11 19-16 25Z" fill="#ffcf67"/><circle cx="87" cy="17" r="6" fill="#105040"/></svg>
 <h1>My deliveries</h1><button hidden id="duty"></button><p id="notice"></p><strong id="state" role="status">Connecting to dispatch…</strong></header><a href="/rider/android.html" id="apkLink" style="color:#105441;text-align:center;padding:14px;font-weight:700;display:block">Download BG Rider for Android ↓</a>
-<script>if(new URLSearchParams(location.search).get('source')==='android'||document.referrer.startsWith('android-app://in.bakeandgrill.rider.twa')){document.querySelector('#apkLink').style.display='none';document.querySelector('#install').style.display='none'}</script>
+<script>window.bgRiderAndroid=new URLSearchParams(location.search).get('source')==='android'||document.referrer.startsWith('android-app://in.bakeandgrill.rider.twa');
+if(window.bgRiderAndroid){document.querySelector('#apkLink').style.display='none';document.querySelector('#install').style.display='none'}</script>
 <form id="riderLogin" hidden novalidate>
 <label for="mobile" data-bn="রাইডারের মোবাইল নম্বর">Rider mobile number</label>
 <div class="mobileField"><span dir="ltr">+91</span><input id="mobile" aria-label="Rider mobile number, India +91" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="10-digit number" required></div>
@@ -49,7 +50,7 @@
 <section hidden id="mapPage"><button id="locate" data-bn="আমার অবস্থান দেখান">Show my location</button><div id="overviewMap"></div><p id="mapKey"></p></section>
 <section hidden id="profilePage"><div id="portrait"></div><h2 id="myName"></h2><p id="myPhone"></p>
 <label class="upload"><span data-bn="এই ফোনে ছবি বদলান">Change photo on this device</span><input type="file" accept="image/*" id="photo" hidden></label>
-<p id="permissions"></p><p id="rate"></p><button id="logoutRider" data-bn="লগ আউট">Sign out of BG Rider</button>
+<a hidden id="androidUpdate" href="/rider/android.html" data-bn="Android অ্যাপ আপডেট">Android app updates</a><p id="permissions"></p><p id="rate"></p><button id="logoutRider" data-bn="লগ আউট">Sign out of BG Rider</button>
 <button id="sound">Test alert</button><button id="mode">Dark mode</button><button id="lang">বাংলা</button>
 <p data-bn="ম্যাপ ও রাস্তার হিসাবের জন্য Google Maps ব্যবহার করা হয়।">Maps and road estimates use Google Maps.</p></section>
 <div id="routes"><div class="line"><h2><span data-bn="ডেলিভারি">Deliveries</span> <b id="count">0</b></h2><button id="refreshInbox" aria-label="Refresh inbox">↻ Refresh</button></div>
@@ -90,6 +91,7 @@
 #scan form{width:90%}#scanUpi{overflow-wrap:anywhere;max-width:100%}
 </style></main>
 <script>
+if(window.bgRiderAndroid)document.getElementById('androidUpdate').hidden=false;
 const install=document.querySelector('#install'),help=document.querySelector('#installHelp');
 let promptEvent;
 install.hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -116,4 +118,4 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script defer fetchpriority="low" crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script defer src="/rider-ledger.js?v=44"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=42"></script><script defer src="/rider/dashboard.js?v=41"></script><script defer fetchpriority="high" src="/rider.js?v=46"></script></body></html>
+<script defer src="/rider-ledger.js?v=44"></script><script defer src="/functions/rider-stop.js?v=2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=42"></script><script defer src="/rider/dashboard.js?v=47"></script><script defer fetchpriority="high" src="/rider.js?v=47"></script></body></html>

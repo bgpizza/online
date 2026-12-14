@@ -10,7 +10,7 @@
  if(!window.auth||!window.db){state.textContent=tr('Could not connect. Refresh to retry.','সংযোগ হয়নি। রিফ্রেশ করুন।');return}
  const exitRider=async()=>{
    if(!confirm(tr('Sign out of BG Rider?','লগ আউট করবেন?')))return;
-   await auth.signOut();location.replace('/rider/');
+   await auth.signOut();location.replace(window.bgRiderAndroid?'/rider/?source=android':'/rider/');
  };
  el('logoutRider').onclick=el('switchRider').onclick=exitRider;
  if(!auth.currentUser?.phoneNumber){
@@ -210,7 +210,12 @@
  alerts.onclick=enter;
  if(window.Notification?.permission==='granted'&&(await gpsPermission)?.state==='granted')enter();
  function openWork(){
- if(id)return openTrip(id,()=>location.replace('/rider/'));
+ if(id){
+   const home=window.bgRiderAndroid?'/rider/?source=android':'/rider/';
+   el('back').href=home;
+   el('back').hidden=false;
+   return openTrip(id,()=>location.replace(home));
+ }
  {
    let leave=null;
    const ui=BGUI.setup(phone,account,profile.data());
@@ -230,7 +235,7 @@
    }
    function card(j){
      const link=document.createElement('a');
-     link.href='/rider/?job='+encodeURIComponent(j.id);
+     link.href=(window.bgRiderAndroid?'/rider/?source=android&job=':'/rider/?job=')+encodeURIComponent(j.id);
      const item=document.createElement('div'),actions=document.createElement('div');
      actions.className='callRow';item.append(link,actions);
      item.started=j.started.toMillis();item.orderKey=j.id;

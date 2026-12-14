@@ -181,6 +181,9 @@
      }
      drawMap();
    }
+   navigator.serviceWorker?.addEventListener?.('message',event=>{
+     if(event.data?.type==='BG_OPEN_RIDER_ORDERS'&&!el('inbox').hidden&&!root.classList.contains('onTrip'))show(1);
+   });
    const tab=Number(new URLSearchParams(location.search).get('tab'));
    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el('inbox').hidden)locate()});
    setInterval(()=>{if(!document.hidden&&!el('inbox').hidden)health()},30000);
