@@ -41,6 +41,7 @@ window.RiderLedger=(host,phone,onStats)=>{
     for(const r of all.slice(offset,offset+40)){
       const line=document.createElement('p');
       line.textContent=r.date+' · '+(r.paise?tr('Deposited ','জমা ')+money(r.paise):'#'+r.id.slice(-6)+' · '+(r.method==='split'?'Cash '+money(part(r,'cash'))+' + Online '+money(part(r,'online')):r.method+' '+money(Math.round(r.amount*100))));
+      if(part(r,'online')>0&&r.upiReview?.verified)line.textContent+=tr(' · Checked by shop',' · দোকান যাচাই করেছে');
       fragment.append(line);
     }
     offset+=40;

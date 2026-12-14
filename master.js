@@ -306,10 +306,10 @@ function posReceiptSummary(order){
   }
   return '';
 }
-let pickupPhones=new Map();
+let pickupPhones=new Map(),acknowledged=new Set();
 function pickupLabel(id){
   const phone=pickupPhones.get(id);
-  return phone?'Waiting for rider · '+phone+' · Reassign':'Assign rider · Awaiting pickup';
+  return phone?(acknowledged.has(id)?'Rider acknowledged · ':'Awaiting acknowledgement · ')+phone+' · Reassign':'Assign rider · Awaiting pickup';
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pickup]');
@@ -1527,7 +1527,69 @@ async function init(){
   renderStock();
   $("#purchaseMasterSearch")?.addEventListener("input",renderNeededItems);
 
-  let offIssues,offPickups;
+  let offIssues,offPickups,stopReviews;
+  function monitorReviews(){
+    const host=document.getElementById('dispatchReviews');
+    let checks=[],jobs=[],waiting=[],errors=new Set();
+    const warned=new Set();
+    function render(){
+      if(auth.currentUser?.uid!==MASTER_UID)return;
+      host.replaceChildren();
+      function panel(label,list,kind){
+        if(!list.length)return;
+        const box=document.createElement('details'),summary=document.createElement('summary');
+        box.style.cssText='padding:14px 18px;border-radius:15px;border:1px solid #fac36e;background:#fff5dc;color:#50330c';
+        summary.textContent=label+' · '+list.length;
+        summary.style.cssText='font-weight:750;cursor:pointer';
+        box.open=kind==='renew'||host.dataset[kind]==='open';
+        box.ontoggle=()=>{if(box.isConnected)host.dataset[kind]=box.open?'open':'closed'};
+        box.append(summary);
+        for(const doc of list){
+          const d=doc.data(),row=document.createElement('div'),btn=document.createElement('button');
+          row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:10px';
+          const verify=kind==='verify',amount='₹'+(d.onlinePaise/100).toFixed(2);
+          const label='#'+(d.orderId||doc.id)+' · '+d.phone;
+          row.append(label+' · '+(verify?amount+' UPI · '+d.at.toDate().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):Date.now()-d.started.toMillis()>=7200000?'Expired':'Expires soon'));
+          btn.type='button';btn.className='desk-button';btn.textContent=verify?'Confirm bank credit':'Renew for 2 hours';
+          btn.onclick=async()=>{
+            if(!confirm(label+'\n'+(verify?'Have you matched the '+amount+' credit in the shop bank account to this order?':'Extend access for this rider for two hours?')))return;
+            btn.disabled=true;
+            try{
+              await firebase.app().functions('us-central1').httpsCallable('riderPickupV1')({id:doc.id,action:kind,...(verify?{onlinePaise:d.onlinePaise}:{session:d.session})});
+            }catch(err){alert(err.message||'Check the latest order before retrying.')}
+            finally{btn.disabled=false}
+          };
+          row.append(btn);box.append(row);
+        }
+        host.append(box);
+      }
+      if(errors.size)host.append('Refresh to reconnect · '+[...errors].join(', '));
+      const late=waiting.filter(d=>!d.data().ackAt&&d.data().updated&&Date.now()-d.data().updated.toMillis()>120000);
+      if(late.length){
+        const box=document.createElement('div');
+        box.style.cssText='background:#ffe7df;color:#772804;padding:12px;border-radius:14px';
+        box.textContent='No rider confirmation after 2 min · ';
+        for(const d of late){
+          const link=document.createElement('a'),v=d.data();
+          link.href='tel:'+v.phone;link.textContent='#'+d.id+' · Call '+v.phone;link.style.cssText='display:inline-block;padding:8px;color:inherit;font-weight:700';
+          box.append(link);
+          const key=d.id+':'+v.assignment;
+          if(!warned.has(key)&&helpChime())warned.add(key);
+        }
+        host.append(box);
+      }
+      panel('Rider sessions needing renewal',jobs.filter(j=>j.data().started&&Date.now()-j.data().started.toMillis()>=6600000),'renew');
+      panel('UPI collections awaiting bank check',checks,'verify');
+    }
+    const failed=key=>()=>{errors.add(key);render()};
+    const a=db.collection('riderChecks').where('verified','==',false).onSnapshot(s=>{checks=s.docs;render()},failed('UPI checks'));
+    const b=db.collection('riderJobs').onSnapshot(s=>{jobs=s.docs;render()},failed('Sessions'));
+    const c=db.collection('riderUpcoming').where('status','==','READY').onSnapshot({includeMetadataChanges:true},s=>{
+      waiting=s.metadata.fromCache?[]:s.docs;render()
+    },failed('Ready assignments'));
+    const timer=setInterval(()=>{if(jobs.length||waiting.length)render()},15000);
+    return ()=>{a();b();c();clearInterval(timer);host.replaceChildren()};
+  }
   const issueSeen=new Map();
   function newIssue(d){
     const at=d.data().at.toMillis(),key='bgHelpAlert:'+d.id;
@@ -1558,11 +1620,13 @@ async function init(){
   helpBox.hidden=true;
   document.body.append(helpBox);
   auth.onAuthStateChanged(user=>{
-    offPickups?.();pickupPhones.clear();
+    stopReviews?.();offPickups?.();pickupPhones.clear();acknowledged.clear();
     offIssues?.();helpBox.hidden=true;helpBox.replaceChildren();
     if(user && !user.isAnonymous && user.uid === MASTER_UID){
+      stopReviews=monitorReviews();
       offPickups=db.collection('riderUpcoming').where('status','==','READY').onSnapshot(s=>{
         if(auth.currentUser?.uid!==MASTER_UID)return;
+        acknowledged=new Set(s.docs.filter(d=>d.data().ackAt).map(d=>d.id));
         pickupPhones=new Map(s.docs.map(d=>[d.id,d.data().phone]));
         document.querySelectorAll('[data-pickup]').forEach(b=>b.textContent=pickupLabel(b.dataset.pickup));
       },err=>console.warn('Pickup list unavailable',err.code));
