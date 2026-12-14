@@ -141,7 +141,7 @@
          try{next.querySelector('a').click()}finally{advancing=false}
        });
      };
-     link.innerHTML='<span class="initial"></span><span class="who"><strong></strong><span class="meta"><b></b><time></time></span><span class="area"></span><span class="estimate"></span><span class="seq"></span></span><span class="go" aria-hidden="true">›</span>';
+     link.innerHTML='<span class="initial"></span><span class="who"><strong></strong><span class="meta"><b></b><time></time></span><span class="area"></span><span class="stage">'+tr('On the way','পথে')+'</span><span class="estimate"></span><span class="seq"></span></span><span class="go" aria-hidden="true">›</span>';
      const text=(key,value)=>link.querySelector(key).textContent=value;
      text('b','#'+j.id.slice(-6));
      text('time',j.started.toDate().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}));
@@ -154,13 +154,13 @@
          if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}
          actions.append(a);
        };
-       if(call.length===10)quick(tr('Call','ফোন করুন'),'tel:+91'+call);
+       if(call.length===10){quick(tr('Call','ফোন'),'tel:+91'+call);quick('WhatsApp','https://wa.me/91'+call)}
        if(item.stopData.pin)quick(tr('Directions','রাস্তা দেখুন'),'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(item.stopData.pin.lat+','+item.stopData.pin.lon));
        actions.hidden=!actions.children.length;
        const name=String(d.name||'').trim();
        text('strong',name||'Order #'+j.id.slice(-6));
        text('.initial',name?name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase():'•');
-       text('.area',d.address||tr('Open delivery','ডেলিভারি খুলুন'));
+       text('.area',[d.address,d.landmark].filter(Boolean).join(' · ')||tr('Open delivery','ডেলিভারি খুলুন'));
      }
      fill({});
      let asked=false;
@@ -235,9 +235,10 @@
    const tick=setInterval(draw,30000);
    db.collection('riderJobs').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},snap=>{
      if(snap.metadata.fromCache){jobs=[];upcoming=[];draw();if(!leave)state.textContent=tr('Reconnecting…','সংযোগ হচ্ছে…');return;}
+     el('loadingCards').hidden=true;
      jobs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
      draw();
-   },()=>{clearInterval(tick);jobs=[];draw();state.textContent='Inbox unavailable. Refresh to retry.';});
+   },()=>{clearInterval(tick);el('loadingCards').hidden=true;jobs=[];draw();state.textContent='Inbox unavailable. Refresh to retry.';});
    return;
  }
 
@@ -256,10 +257,14 @@
  start.disabled=true;start.hidden=stop.hidden=el('hint').hidden=false;
  stop.disabled=true;el('cashInput').value='';
  el('trip').hidden=el('collect').hidden=true;
- for(const key of ['cash','online'])el(key).classList.toggle('selected',false);
+ for(const key of ['cash','online','split'])el(key).classList.toggle('selected',false);
  let total,method='',upi='',fresh=0,done=false;
  const finish=el('finish'),collect=el('collect');
  const dest=el('destination');
+
+ const activeBar=document.createElement('div');activeBar.id='activeBar';
+ el('trip').before(activeBar);activeBar.append(el('back'),el('stop'));
+ document.documentElement.classList.add('onTrip');
  const scan=el('scan'),input=el('cashInput');
  function closeScan(){if(scan.open)scan.close()}
  function paise(raw){
@@ -288,7 +293,7 @@
    changeDue();
    closeScan();finish.disabled=true;
    const p=parts();
-   el('cashBox').hidden=method!=='cash';
+   el('cashBox').hidden=method!=='cash'&&method!=='split';
    el('breakdown').textContent=!method?'':!p?tr('Enter cash from ₹0 to ₹','নগদ টাকার সীমা ₹০ থেকে ₹')+total.toFixed(2):tr('Cash ','নগদ ')+money(p.cashPaise)+tr('  ·  Online ','  ·  অনলাইন ')+money(p.onlinePaise);
    const needQR=!!p?.onlinePaise;
    el('showBalance').hidden=el('payment').hidden=!needQR;
@@ -320,11 +325,12 @@
 
  }
  function choose(key){
-   method=key;
-   for(const k of ['cash','online'])el(k).classList.toggle('selected',k===key);
+   method=key;tender.value='';
+   for(const k of ['cash','online','split'])el(k).classList.toggle('selected',k===key);
    redraw();
  }
- el('cash').onclick=()=>{choose('cash');input.focus();input.select()};
+ el('cash').onclick=()=>{input.value=total.toFixed(2);choose('cash')};
+ el('split').onclick=()=>{input.value='';choose('split');input.focus()};
  el('online').onclick=()=>{choose('online');showQR()};
  el('fullCash').onclick=()=>{input.value=total.toFixed(2);redraw()};
  input.oninput=redraw;
@@ -421,6 +427,29 @@
      line('p',tr('No GPS pin available. Confirm the address by phone.','পিন নেই। ফোনে ঠিকানা যাচাই করুন।'),'note');
      if(d.address)route('Search address ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address+', India'));
    }
+   const sheet=document.createElement('div'),handle=document.createElement('button'),bar=document.createElement('div');
+   sheet.className='dropSheet';bar.className='tripBar';handle.className='grip';
+   const mapNode=dest.querySelector('.rideMap');
+   const details=document.createElement('div');details.className='dropInfo';
+   for(const node of [...dest.children]){
+     if(node===mapNode)continue;
+     if(node.tagName==='SMALL'&&mapNode){node.remove();continue}
+     if(node.matches('a.tel')&&!bar.querySelector('a.tel')){const phoneLine=document.createElement('p');phoneLine.textContent=node.textContent;details.append(phoneLine);node.textContent=tr('Call','ফোন');bar.append(node)}
+     else if(node.matches('a.route')){node.textContent=tr('Navigate','রাস্তা');bar.append(node)}
+     else if(node.tagName==='H2'||node.matches('.eta'))sheet.append(node);
+     else details.append(node)
+   }
+   const pay=document.createElement('button');pay.textContent=tr('Payment','পেমেন্ট');pay.onclick=()=>collect.scrollIntoView({block:'start'});
+   bar.append(pay);
+   const setOpen=open=>{
+     details.hidden=!open;handle.setAttribute('aria-expanded',String(open));
+     handle.textContent=open?tr('Hide details ⌄','তথ্য লুকান ⌄'):tr('Show address & details ⌃','ঠিকানা দেখুন ⌃');
+   };
+   let y;
+   handle.onclick=()=>setOpen(details.hidden);
+   handle.ontouchstart=e=>{y=e.touches[0].clientY};
+   handle.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientY-y;if(Math.abs(delta)>24){e.preventDefault();setOpen(delta<0)}},{passive:false});
+   setOpen(true);sheet.prepend(handle);sheet.append(details);dest.append(sheet,bar);
    if(!requested&&d.version!==2){
      requested=true;
      window.riderApp.functions('us-central1').httpsCallable('riderRefreshStopV1')({id}).catch(()=>{});
@@ -499,6 +528,8 @@
  listen(window,'pagehide',()=>end('Sharing paused.',true));
  listen(window,'offline',()=>end('Offline. GPS will resume when connected.',true));
  return ()=>{
+   document.documentElement.classList.remove('onTrip');
+   el('trip').before(el('stop'));el('trip').after(el('back'));activeBar.remove();
    disposed=true;events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
    end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
    start.hidden=stop.hidden=el('hint').hidden=true;

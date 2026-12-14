@@ -1,10 +1,13 @@
 (()=>{
  const el=id=>document.getElementById(id),bn=localStorage.getItem('bgLang')==='bn',tr=(en,b)=>bn?b:en;
  const root=document.documentElement;
- root.classList.toggle('night',localStorage.getItem('bgNight')==='1');
+ const dark=matchMedia('(prefers-color-scheme: dark)');
+ function theme(){const v=localStorage.getItem('bgNight');root.classList.toggle('night',v===null?dark.matches:v==='1')}
+ theme();dark.addEventListener?.('change',theme);
+ document.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)'))navigator.vibrate?.(12)});
  if(bn){
   root.lang='bn';document.querySelectorAll('[data-bn]').forEach(n=>n.textContent=n.dataset.bn);
-  for(const [key,val] of Object.entries({install:'অ্যাপ ইনস্টল',alerts:'নোটিফিকেশন ও GPS চালু করুন',start:'GPS চালু করুন',stop:'GPS বন্ধ রাখুন',back:'সব ডেলিভারি',cash:'নগদ',online:'অনলাইন · QR',fullCash:'পুরো নগদ',showBalance:'QR দেখান',finish:'ডেলিভারি সম্পূর্ণ',refreshInbox:'রিফ্রেশ',sound:'অ্যালার্ট পরীক্ষা',lang:'English',empty:'নতুন অর্ডার এখানে দেখাবে।'}))el(key).textContent=val;
+  for(const [key,val] of Object.entries({install:'অ্যাপ ইনস্টল',alerts:'নোটিফিকেশন ও GPS চালু করুন',start:'GPS চালু করুন',stop:'GPS বন্ধ রাখুন',back:'সব ডেলিভারি',cash:'নগদ',online:'UPI QR',fullCash:'পুরো নগদ',showBalance:'QR দেখান',finish:'ডেলিভারি সম্পূর্ণ',refreshInbox:'রিফ্রেশ',sound:'অ্যালার্ট পরীক্ষা',lang:'English',empty:'নতুন অর্ডার এখানে দেখাবে।'}))el(key).textContent=val;
   el('cashInput').placeholder='নগদ টাকার পরিমাণ';
   document.querySelector('[for="cashInput"]').textContent='বিলের নগদ অংশ (₹)';
   el('hint').textContent='ডেলিভারি চলাকালীন GPS শেয়ার হচ্ছে। অ্যাপ খোলা রাখুন।';
@@ -29,16 +32,25 @@
  function setup(phone,account,profile){
    const titles=bn?['হোম','অর্ডার','ম্যাপ','ওয়ালেট','প্রোফাইল']:['Home','Orders','Map','Wallet','Profile'];
    const tabs=[...document.querySelectorAll('#dock button')];
-   let page=0,points=[],here=null,onDuty=true,nearest=false;
+   root.classList.add('onShift');
+   const face=document.createElement('span');face.id='shiftFace';el('notice').before(face);
+   function chip(id,label,ok){const n=el(id);n.textContent=label;n.classList.toggle('ok',ok)}
+   function health(){
+     chip('netChip',navigator.onLine?tr('Online','ইন্টারনেট'):tr('Offline','অফলাইন'),navigator.onLine);
+     chip('pushChip',tr('Alerts','অ্যালার্ট'),Notification.permission==='granted');
+     chip('gpsChip','GPS',!!here&&Date.now()-lastFix<90000);
+   }
+   for(const event of ['online','offline','focus'])window.addEventListener(event,health);
+   let lastFix=0,page=0,points=[],here=null,onDuty=true,nearest=false;
    const heading=document.querySelector('h1');
    const name=profile.name||'Rider';
    el('myName').textContent=name;el('myPhone').textContent=phone;
    const pic='bgPic:'+phone;
    function avatar(){
      const src=localStorage.getItem(pic);
-     el('portrait').textContent=name.slice(0,1).toUpperCase();
+     face.textContent=el('portrait').textContent=name.slice(0,1).toUpperCase();
      if(src?.startsWith('data:image/jpeg;base64,')){
-       const img=new Image();img.src=src;el('portrait').replaceChildren(img);
+       const img=new Image();img.src=src;el('portrait').replaceChildren(img);face.replaceChildren(img.cloneNode());
      }
    }
    avatar();
@@ -69,7 +81,7 @@
      BGMaps.plot(points,here).catch(()=>{el('mapKey').textContent='Map unavailable'});
    }
    function show(i){
-     page=i;
+     page=i;root.dataset.page=i;
      heading.textContent=i?titles[i]:tr('My deliveries','আমার ডেলিভারি');
      tabs.forEach((b,k)=>{b.classList.toggle('selected',k===i);b.setAttribute('aria-current',k===i?'page':'false')});
      el('summary').hidden=i!==0;el('routes').hidden=i>2;el('mapPage').hidden=i!==2;
@@ -80,11 +92,11 @@
    tabs.forEach((b,i)=>{b.onclick=()=>show(i);b.querySelector('span').textContent=titles[i]});
    el('openWallet').onclick=()=>show(3);
    el('lang').onclick=()=>{localStorage.setItem('bgLang',bn?'en':'bn');location.reload()};
-   function mode(){el('mode').textContent=root.classList.contains('night')?tr('Light mode','লাইট মোড'):tr('Dark mode','ডার্ক মোড')}
-   mode();el('mode').onclick=()=>{localStorage.setItem('bgNight',root.classList.toggle('night')?'1':'0');mode()};
+   function mode(){const v=localStorage.getItem('bgNight');el('mode').textContent=tr('Theme · ','থিম · ')+(v===null?tr('Auto','অটো'):v==='1'?tr('Dark','গাঢ়'):tr('Light','হালকা'))}
+   mode();el('mode').onclick=()=>{const v=localStorage.getItem('bgNight');if(v==='0')localStorage.removeItem('bgNight');else localStorage.setItem('bgNight',v===null?'1':'0');theme();mode()};
    el('sound').onclick=()=>{unlock();setTimeout(ring,100)};
    function locate(){
-     navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};render()},()=>{el('state').textContent=tr('Location unavailable','GPS পাওয়া যায়নি')},{maximumAge:15000,timeout:10000,enableHighAccuracy:true});
+     navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};lastFix=p.timestamp||Date.now();health();render()},()=>{chip('gpsChip','GPS',false);el('state').textContent=tr('Location unavailable','GPS পাওয়া যায়নি')},{maximumAge:15000,timeout:10000,enableHighAccuracy:true});
    }
    el('locate').onclick=locate;
    const auto=el('autoNext'),pref='bgNext:'+phone;
@@ -103,7 +115,7 @@
      try{
        const {coords}=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{maximumAge:15000,timeout:10000,enableHighAccuracy:true}));
        if(rev!==revision)return;
-       here={lat:coords.latitude,lon:coords.longitude};
+       here={lat:coords.latitude,lon:coords.longitude};lastFix=Date.now();health();
        const pool=points.filter(p=>p.pin),ordered=[];
        let from=here;
        while(pool.length){
@@ -170,9 +182,11 @@
      drawMap();
    }
    const tab=Number(new URLSearchParams(location.search).get('tab'));
-   show([1,2,3].includes(tab)?tab:0);locate();
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el('inbox').hidden)locate()});
+   setInterval(()=>{if(!document.hidden&&!el('inbox').hidden)health()},30000);
+   health();show([1,2,3].includes(tab)?tab:0);locate();
    RiderLedger(el('ledger'),phone,s=>{
-     for(const [key,value] of Object.entries({completed:s.count,dailyCash:s.cash,dailyOnline:s.online,dueShop:s.due}))el(key).textContent=value;
+     for(const [key,value] of Object.entries({dailyTotal:s.total,earned:s.commission,completed:s.count,dailyCash:s.cash,dailyOnline:s.online,dueShop:s.due}))el(key).textContent=value;
    });
    return {render,show};
  }
