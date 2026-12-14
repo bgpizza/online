@@ -1,30 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+sdk=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+root="$PWD"
 cd "$RUNNER_TEMP"
-endpoint='https://firestore.googleapis.com/v1/projects/bake-grill/databases/(default)/documents/androidReleaseKeys'
-auth="Authorization: Bearer $(gcloud auth print-access-token)"
-readkey(){
-  curl -sS -H "$auth" -o result.json -w '%{http_code}' "$endpoint/rider-v1"
-}
-code=$(readkey)
-if [[ $code == 404 ]]; then
+if [[ -n "${RIDER_STORE:-}" ]]; then
+  printf '%s' "$RIDER_STORE" | base64 -d > rider.p12
+  printf '%s' "$RIDER_PASSWORD" > password
+else
+  if grep -q 'in.bakeandgrill.rider.twa' "$root/.well-known/assetlinks.json"; then echo "Restore original signing key before update"; exit 1; fi
   openssl rand -hex 32 > password
   keytool -genkeypair -keystore rider.p12 -storepass:file password -storetype PKCS12 -alias rider -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Bake and Grill Rider,O=Bake and Grill,C=IN"
-  python3 - <<'PY'
-import json,base64
-with open("new.json","w") as f:
- json.dump({"fields":{k:{"bytesValue":base64.b64encode(open(k,"rb").read()).decode()} for k in ["rider.p12","password"]}},f)
-PY
-  curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' --data-binary @new.json -o /dev/null "$endpoint?documentId=rider-v1"
-  code=$(readkey)
 fi
-if [[ $code != 200 ]]; then echo "Key store response $code"; exit 1; fi
-python3 - <<'PY'
-import json,base64
-d=json.load(open('result.json'))['fields']
-for key in ['rider.p12','password']:
- open(key,'wb').write(base64.b64decode(d[key]['bytesValue']))
-PY
-rm -f result.json new.json
-keytool -list -v -keystore rider.p12 -alias rider -storepass:file password | grep 'SHA256:'
+tar cf - rider.p12 password | openssl cms -encrypt -binary -aes256 -outform DER -out "$root/BG-Rider-Keys.cms" "$root/android-rider/recovery.crt"
+"$sdk/apksigner" sign --ks rider.p12 --ks-key-alias rider --ks-pass file:password --out "$root/BG-Rider.apk" "$root/unsigned.apk"
+"$sdk/apksigner" verify --verbose --print-certs "$root/BG-Rider.apk"
+rm -f rider.p12 password
+cd "$root"
+sha256sum BG-Rider.apk > BG-Rider.apk.sha256
+cat BG-Rider.apk.sha256
