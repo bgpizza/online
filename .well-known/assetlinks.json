@@ -22,5 +22,17 @@
         "35:F8:37:DA:B8:2A:1E:13:70:D1:44:9C:65:C0:B7:2B:89:A8:B8:C6:26:5C:94:D7:FC:48:9D:5B:0E:DE:E5:9A"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.bakeandgrill.rider.twa",
+      "sha256_cert_fingerprints": [
+        "52:A6:A2:DE:A7:BF:05:A0:23:CA:C2:85:09:4E:D7:1E:DC:A3:26:48:86:C1:30:6D:6F:CB:BC:1B:8A:EC:B7:A3"
+      ]
+    }
   }
 ]
