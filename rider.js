@@ -537,6 +537,47 @@
  };
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
+ let nativeActive=false,stopNative=()=>{};
+ if(/Android/i.test(navigator.userAgent||'')&&el('nativePanel')){
+   const panel=el('nativePanel'),prepare=el('nativePrepare'),launch=el('nativeLaunch'),stop=el('nativeRevoke'),message=el('nativeStatus');
+   const call=payload=>window.riderApp.functions('us-central1').httpsCallable('riderNativeGrantV1')(payload);
+   let cycle=0;
+   panel.hidden=false;
+   function reset(){
+     launch.hidden=true;launch.removeAttribute('href');prepare.disabled=false;
+   }
+   reset();stop.hidden=false;
+   message.textContent=tr('Requires BG Rider APK. Only for this delivery.','এই ডেলিভারির জন্য BG Rider APK লাগবে।');
+   prepare.textContent=tr('Background GPS','ব্যাকগ্রাউন্ড GPS');
+   stop.textContent=tr('Stop background GPS','ব্যাকগ্রাউন্ড GPS বন্ধ করুন');
+   stopNative=async()=>{
+     const current=++cycle;
+     reset();
+     if(!session)return;
+     nativeActive=false;
+     try{
+       await call({id,session,stop:true});
+       if(!disposed&&current===cycle)message.textContent=tr('Background access revoked.','ব্যাকগ্রাউন্ড লোকেশন বন্ধ করা হয়েছে।');
+     }catch{if(!disposed&&current===cycle)message.textContent=tr('Stop from the phone notification.','ফোনের নোটিফিকেশন থেকে বন্ধ করুন।')}
+   };
+   stop.onclick=stopNative;
+   prepare.onclick=async()=>{
+     if(!session||paused||done)return message.textContent=tr('Start GPS first.','আগে GPS চালু করুন।');
+     const original=session,current=++cycle;
+     reset();prepare.disabled=true;message.textContent='…';
+     nativeActive=true;
+     try{
+       const {data}=await call({id,session});
+       if(disposed||current!==cycle||original!==session||paused||done)return;
+       if(!/^[\w-]{43}$/.test(data.code))throw Error();
+       launch.href='intent://gps#Intent;scheme=bgrider;package=in.bakeandgrill.rider.twa;S.code='+data.code+';end';
+       launch.textContent=tr('Open BG Rider to confirm →','BG Rider খুলে অনুমতি দিন →');
+       launch.hidden=false;
+       message.textContent=tr('Tap the link within 2 minutes. Check the tracking notification.','২ মিনিটের মধ্যে লিঙ্কে চাপুন। ট্র্যাকিং নোটিফিকেশন দেখুন।');
+       setTimeout(()=>{if(current===cycle&&!disposed)reset()},115000);
+     }catch{if(!disposed&&current===cycle){reset();message.textContent=tr('Check connection and try again.','সংযোগ দেখে আবার চেষ্টা করুন।')}}
+   };
+ }
  const offStop=db.collection('riderStops').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
    if(snap.metadata.fromCache&&hasStop)return;
    BGMaps.clear();closeScan();dest.replaceChildren();
@@ -668,7 +709,7 @@
    locate();
  };
  function pause(){
-   paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
+   stopNative();paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
    end(tr('GPS paused. Tap Resume to share again.','GPS বন্ধ আছে। আবার চালু করতে নিচে চাপুন।'),true);start.textContent=tr('Resume GPS','আবার GPS চালু করুন');
  }
  start.onclick=begin;
@@ -684,7 +725,7 @@
      resume();keepAwake();
    }
  });
- listen(window,'pagehide',()=>end('Sharing paused.',true));
+ listen(window,'pagehide',()=>end('Sharing paused.',!nativeActive));
  listen(window,'offline',()=>{
    if(!fresh||paused||!session)return end('Offline. Resume GPS when connected.',true);
    run++;clearTimeout(timer);if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
@@ -694,7 +735,7 @@
    document.documentElement.classList.remove('onTrip');
    el('trip').before(el('stop'));el('trip').after(el('back'));activeBar.remove();
    tripResult=null;disposed=true;events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
-   end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
+   if(!done)stopNative();end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
    start.hidden=stop.hidden=el('hint').hidden=true;
  };
  }

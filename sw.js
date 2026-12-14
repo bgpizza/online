@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async()=>{
       const cache=await cachePromise;
       const cached=await cache.match(shell)||await cache.match(req,{ignoreSearch:true});
-      if(!cached||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
+      if(!cached||url.searchParams.get('source')==='android'||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
       if(req.cache==='reload'||req.cache==='no-cache')return fresh.catch(()=>cached);
       return cached;
     })());
