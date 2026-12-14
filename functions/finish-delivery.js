@@ -11,6 +11,12 @@ exports.finishDelivery=master=>onCall(async req=>{
     const read=async path=>(await t.get(db.doc(path))).data();
     const job=await read('riderJobs/'+id);
     const order=await read('orders/'+id);
+    const attempt=req.data.attempt;
+    if(attempt!==undefined&&(typeof attempt!=='string'||!/^[a-f0-9-]{36}$/i.test(attempt)))throw new HttpsError('invalid-argument','Invalid attempt.');
+    if(attempt&&order?.status==='DELIVERED'){
+      const prior=await read('riderReceipts/'+id);
+      if(prior?.attempt===attempt&&prior.phone===req.auth.token.phone_number&&prior.amount===amount&&prior.method===method&&prior.cashPaise===req.data.cashPaise&&prior.onlinePaise===req.data.onlinePaise)return {ok:true,replayed:true};
+    }
     if(!job||!order||order.status!=='OUT FOR DELIVERY'||order.orderType==='takeaway'||job.session!==session)
       throw new HttpsError('failed-precondition','Delivery closed or reassigned. Refresh.');
     if(!isMaster){
@@ -19,7 +25,7 @@ exports.finishDelivery=master=>onCall(async req=>{
       const profile=await read('riderAccounts/'+job.phone);
       const loc=await read('riderLocations/'+id);
       const device=await read('riderDevices/'+job.phone);
-      if(!profile?.active||!device?.token||!loc?.fix||loc.session!==session||Date.now()-loc.fix.toMillis()>60000)
+      if(!profile?.active||!device?.token||!loc?.fix||loc.session!==session||Math.abs(Date.now()-loc.fix.toMillis())>60000)
         throw new HttpsError('permission-denied','Check account, alerts and fresh GPS.');
     }
     const total=Number(order.total);
@@ -38,7 +44,8 @@ exports.finishDelivery=master=>onCall(async req=>{
     const rate=(await read('riderAccounts/'+job.phone))?.commissionPaise;
     const commissionPaise=Number.isSafeInteger(rate)&&rate>0?rate:0;
     const now=FieldValue.serverTimestamp();
-    t.create(db.doc('riderReceipts/'+id),{phone:job.phone,method,amount:total,commissionPaise,cashPaise,onlinePaise,completed:now,recordedBy:isMaster?'master':'rider',...(onlinePaise>0&&upi&&!isMaster?{upi}:{})});
+    if(onlinePaise>0)t.create(db.doc('riderChecks/'+id),{phone:job.phone,orderId:order.orderId||id,onlinePaise,at:now,verified:false});
+    t.create(db.doc('riderReceipts/'+id),{...(attempt?{attempt}:{}),phone:job.phone,method,amount:total,commissionPaise,cashPaise,onlinePaise,completed:now,recordedBy:isMaster?'master':'rider',...(onlinePaise>0&&upi&&!isMaster?{upi}:{})});
     t.update(db.doc('orders/'+id),{status:'DELIVERED',updatedAt:now,deliveredAt:Date.now(),deliveryCollection:{cashPaise,onlinePaise},paymentMethod:method==='split'?'Cash + UPI':method==='online'?'UPI':'Cash',statusHistory:FieldValue.arrayUnion({status:'DELIVERED',at:Date.now(),by:req.auth.uid})});
     t.set(db.doc('publicStatuses/'+(order.orderId||id)),{status:'DELIVERED',customerId:order.customerId||null,orderId:order.orderId||id,updatedAt:now},{merge:true});
     for(const name of ['riderJobs','riderLocations','riderStops'])t.delete(db.doc(name+'/'+id));

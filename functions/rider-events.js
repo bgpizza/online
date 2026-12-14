@@ -134,6 +134,24 @@ exports.createRiderPickup=master=>onCall(async req=>{
   const db=getFirestore(),queue=db.doc('riderUpcoming/'+id),ref=db.doc('orders/'+id);
   const result=await db.runTransaction(async t=>{
     const order=(await t.get(ref)).data(),card=(await t.get(queue)).data();
+    if(manager&&req.data.action==='verify'){
+      const check=db.doc('riderChecks/'+id),pending=(await t.get(check)).data();
+      if(!pending||pending.verified||pending.onlinePaise!==req.data.onlinePaise||order?.status!=='DELIVERED'||order.deliveryCollection?.onlinePaise!==pending.onlinePaise)
+        throw new HttpsError('failed-precondition','Recheck the order and bank credit.');
+      const audit={verified:true,verifiedAt:FieldValue.serverTimestamp(),verifiedBy:req.auth.uid};
+      t.update(check,audit);
+      t.update(ref,{upiReview:audit});
+      t.update(db.doc('riderReceipts/'+id),{upiReview:audit});
+      return {ok:true};
+    }
+    if(manager&&req.data.action==='renew'){
+      const refJob=db.doc('riderJobs/'+id),job=(await t.get(refJob)).data();
+      if(!job||job.session!==req.data.session||order?.status!=='OUT FOR DELIVERY'||order.orderType==='takeaway'||!(await t.get(db.doc('riderAccounts/'+job.phone))).data()?.active)
+        throw new HttpsError('failed-precondition','Assignment changed or inactive.');
+      if(Date.now()-job.started.toMillis()<6600000)throw new HttpsError('failed-precondition','Renew during the last 10 minutes or after expiry.');
+      t.update(refJob,{started:FieldValue.serverTimestamp(),renewedBy:req.auth.uid,originalStart:job.originalStart||job.started});
+      return {notify:job.phone,renewed:true};
+    }
     if(order?.status!=='READY'||order.orderType==='takeaway')
       throw new HttpsError('failed-precondition','This order is no longer ready for pickup.');
     if(manager){
@@ -147,6 +165,11 @@ exports.createRiderPickup=master=>onCall(async req=>{
     const account=(await t.get(db.doc('riderAccounts/'+phone))).data();
     const device=(await t.get(db.doc('riderDevices/'+phone))).data();
     if(!account?.active||!device?.token)throw new HttpsError('permission-denied','Check rider account and notifications.');
+    if(req.data.action==='ack'){
+      if(!card.ackAt)t.update(queue,{ackAt:FieldValue.serverTimestamp()});
+      return {ok:true};
+    }
+    if(req.data.action)throw new HttpsError('invalid-argument','Invalid pickup action.');
     const session=randomUUID(),now=Date.now(),status='OUT FOR DELIVERY';
     const orderId=String(order.orderId||id);
     const change={status,updatedAt:FieldValue.serverTimestamp(),outForDeliveryAt:now,estimatedDeliveryMin:20,estimatedDeliveryMax:20,expectedDeliveryMinutes:20};
@@ -158,6 +181,6 @@ exports.createRiderPickup=master=>onCall(async req=>{
     t.delete(queue);
     return {session};
   });
-  if(result.notify){await alertRider(db,result.notify,'RIDER_READY');return {ok:true}}
+  if(result.notify){await alertRider(db,result.notify,result.renewed?'RIDER_DISPATCH':'RIDER_READY');return {ok:true}}
   return result;
 });
