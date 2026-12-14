@@ -10,6 +10,7 @@
   <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
   <activity android:name=".Main" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
   </activity>
   <activity android:name=".Consent" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar">
    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="bgrider" android:host="gps"/></intent-filter>

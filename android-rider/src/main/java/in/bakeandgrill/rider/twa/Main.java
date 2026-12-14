@@ -7,6 +7,7 @@ import androidx.browser.customtabs.*;
 import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
 public final class Main extends Activity {
  static final Uri HOME=Uri.parse("https://bakeandgrill.in/rider/?source=android");
+ Uri target=HOME;
  boolean launched,bound;
  final CustomTabsServiceConnection connection=new CustomTabsServiceConnection(){
    public void onCustomTabsServiceConnected(ComponentName n,CustomTabsClient client){
@@ -14,7 +15,7 @@ public final class Main extends Activity {
      try{
        CustomTabsSession session=client.newSession(null);
        if(session==null){fallback();return;}
-       new TrustedWebActivityIntentBuilder(HOME).build(session).launchTrustedWebActivity(Main.this);
+       new TrustedWebActivityIntentBuilder(target).build(session).launchTrustedWebActivity(Main.this);
        launched=true;
      }catch(RuntimeException e){fallback();}
    }
@@ -22,6 +23,9 @@ public final class Main extends Activity {
  };
  protected void onCreate(Bundle state){
    super.onCreate(state);
+   String action=getIntent().getAction();
+   for(int tab=1;tab<=3;tab++)if(("in.bakeandgrill.rider.twa.TAB"+tab).equals(action))
+     target=HOME.buildUpon().appendQueryParameter("tab",String.valueOf(tab)).build();
    getWindow().getDecorView().setBackgroundColor(0xff103a2b);
    String provider=CustomTabsClient.getPackageName(this,null);
    if(provider!=null)bound=CustomTabsClient.bindCustomTabsService(this,provider,connection);
@@ -31,7 +35,7 @@ public final class Main extends Activity {
  void fallback(){
    if(launched||isFinishing()||isDestroyed())return;
    launched=true;
-   try{startActivity(new Intent(Intent.ACTION_VIEW,HOME));}
+   try{startActivity(new Intent(Intent.ACTION_VIEW,target));}
    catch(ActivityNotFoundException e){android.widget.Toast.makeText(this,"Install Chrome to open BG Rider",1).show();finish();}
  }
  protected void onResume(){super.onResume();if(launched)finish();}
