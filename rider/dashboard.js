@@ -10,7 +10,7 @@
   for(const [key,val] of Object.entries({install:'অ্যাপ ইনস্টল',alerts:'নোটিফিকেশন ও GPS চালু করুন',start:'GPS চালু করুন',stop:'GPS বন্ধ রাখুন',back:'সব ডেলিভারি',cash:'নগদ',online:'UPI QR',fullCash:'পুরো নগদ',showBalance:'QR দেখান',finish:'ডেলিভারি সম্পূর্ণ',refreshInbox:'রিফ্রেশ',sound:'অ্যালার্ট পরীক্ষা',lang:'English',empty:'নতুন অর্ডার এখানে দেখাবে।'}))el(key).textContent=val;
   el('cashInput').placeholder='নগদ টাকার পরিমাণ';
   document.querySelector('[for="cashInput"]').textContent='বিলের নগদ অংশ (₹)';
-  el('hint').textContent='ডেলিভারি চলাকালীন GPS শেয়ার হচ্ছে। অ্যাপ খোলা রাখুন।';
+  el('hint').textContent='ডেলিভারি চলাকালীন GPS শেয়ার হচ্ছে। স্ক্রিন চালু রাখুন। ফোন লক করলে GPS থামতে পারে।';
  }
  let audio;
  function unlock(){if(window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}}
@@ -184,10 +184,32 @@
    navigator.serviceWorker?.addEventListener?.('message',event=>{
      if(event.data?.type==='BG_OPEN_RIDER_ORDERS'&&!el('inbox').hidden&&!root.classList.contains('onTrip'))show(1);
    });
+   const check=el('checkPwa');
+   if(check){
+     const version=48;
+     el('pwaInfo').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?tr('Installed','ইনস্টল করা আছে'):tr('Browser','ব্রাউজার'))+' · BG Rider '+version;
+     check.onclick=async()=>{
+       if(check.disabled)return;
+       const msg=el('updateResult');
+       check.disabled=true;msg.textContent=tr('Checking…','দেখছি…');
+       try{
+         const r=await fetch('/rider/index.html?v='+Date.now(),{cache:'no-store'});
+         const next=Number((await r.text()).match(/\/rider\.js\?v=(\d+)/)?.[1]);
+         if(!r.ok||!next)throw Error();
+         if(next<=version)msg.textContent=tr('Up to date','সর্বশেষ ভার্সন চলছে');
+         else{
+           msg.textContent=tr('Update available. Reload when ready.','নতুন ভার্সন এসেছে। সুবিধামতো রিলোড করুন।');
+           check.textContent=tr('Reload app','রিলোড করুন');
+           check.onclick=()=>{if(!el('inbox').hidden&&navigator.onLine!==false)location.replace('/rider/?v='+next+'&tab=4')};
+         }
+       }catch{msg.textContent=tr('Check internet and retry','ইন্টারনেট দেখে আবার চেষ্টা করুন')}
+       finally{check.disabled=false}
+     };
+   }
    const tab=Number(new URLSearchParams(location.search).get('tab'));
    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el('inbox').hidden)locate()});
    setInterval(()=>{if(!document.hidden&&!el('inbox').hidden)health()},30000);
-   health();show([1,2,3].includes(tab)?tab:0);locate();
+   health();show([1,2,3,4].includes(tab)?tab:0);locate();
    RiderLedger(el('ledger'),phone,s=>{
      for(const [key,value] of Object.entries({dailyTotal:s.total,earned:s.commission,completed:s.count,dailyCash:s.cash,dailyOnline:s.online,dueShop:s.due}))el(key).textContent=value;
    });
