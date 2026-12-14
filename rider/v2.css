@@ -60,3 +60,38 @@ body{background:#f1f5f3!important}main.bgRide{padding-bottom:calc(110px + env(sa
 .nextSetting{font-size:14px;line-height:1.4}
 #issueStatus,#routeInfo{display:block;line-height:1.5}
 .tripTools [hidden],#issues[hidden],#calc[hidden]{display:none!important}
+
+.bgRide [hidden]{display:none!important}
+#riderLogin{padding:clamp(16px,5vw,26px);border-radius:22px;background:white;color:#103a2b;box-shadow:0 8px 32px #0b392810;border:1px solid #dfe8e4}
+#riderLogin label{display:block;font-size:15px;margin:0 0 8px}
+#riderLogin small{display:block;letter-spacing:0;line-height:1.55;color:#51675e;font-weight:500;font-size:13px}
+#riderLogin .mobileField{display:flex;align-items:center;gap:12px;border:1px solid #afc7bb;border-radius:14px;padding-left:14px;background:#f5faf7;font-weight:700}
+#riderLogin .mobileField:focus-within{outline:2px solid #17825a}
+#riderLogin input{background:#f5faf7;color:#123a2c;min-width:0;font-size:18px;cursor:text}
+#riderLogin #mobile{border:0;border-radius:0 14px 14px 0;text-align:left;margin:0;outline:none;padding-left:0}
+#otpStep{margin-top:18px}
+#riderLogin #otp{letter-spacing:.28em;font-size:22px}
+#riderLogin #sendCode{min-height:54px;font-size:17px;background:#105842;color:white}
+#riderLogin #loginMsg{font-weight:600;color:#965019}
+#riderLogin .tripTools:has(button[hidden]){margin:0;height:10px}
+.bgRide button,.bgRide a{touch-action:manipulation;min-height:44px}
+.bgRide input:not([type=checkbox]){font-size:16px}
+.bgRide .tripTools>*{width:auto;padding:12px 6px;overflow-wrap:anywhere}
+.bgRide #scan{max-width:95vw;max-height:92dvh;overflow:auto}
+.bgRide #scanCode{max-width:100%;height:auto}
+@media(max-width:480px){
+ main.bgRide{width:100%;padding-inline:12px;padding-top:calc(12px + env(safe-area-inset-top))}
+ .bgRide header{padding:15px;margin:0 0 12px;border-radius:20px}
+ .bgRide .brand{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .bgRide .brand small{font-size:10px;letter-spacing:.09em}
+ .bgRide #install{font-size:12px;padding:8px 10px;width:auto;margin-left:auto}
+ .bgRide header h1{max-width:none;font-size:24px;margin-top:14px}
+ .bgRide #duty{position:static;margin:6px 0}
+ .bgRide #trip,.bgRide #routes,.bgRide #collect,.bgRide #inbox{padding:10px;min-width:0}
+ .bgRide #dock button{padding-inline:2px;min-width:0}
+ .bgRide #destination h2{font-size:21px}
+ .bgRide #destination .rideMap:not(:fullscreen){height:clamp(185px,31dvh,310px)}
+ .bgRide #jobs a{padding:12px}
+ .bgRide #cashBox{grid-template-columns:minmax(0,1fr) auto}
+ .bgRide #fullCash{padding-inline:8px}
+}

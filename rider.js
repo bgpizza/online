@@ -6,10 +6,54 @@
  if(id.includes('/'))return state.textContent='Invalid link';
  el('back').hidden=!id;
  document.querySelector('h1').textContent=id?'Delivery • '+id.slice(-6):'My deliveries';
- await window.customerAuthReady;
- if(!window.auth?.currentUser?.phoneNumber){
-   document.querySelector('a[href="/account/"]').hidden=false;
-   state.textContent=tr('After signing in, return here and refresh.','লগইন করে এখানে ফিরে রিফ্রেশ করুন।');
+ await window.riderAuthReady;
+ if(!window.auth||!window.db){state.textContent=tr('Could not connect. Refresh to retry.','সংযোগ হয়নি। রিফ্রেশ করুন।');return}
+ const exitRider=async()=>{
+   if(!confirm(tr('Sign out of BG Rider?','লগ আউট করবেন?')))return;
+   await auth.signOut();location.replace('/rider/');
+ };
+ el('logoutRider').onclick=el('switchRider').onclick=exitRider;
+ if(!auth.currentUser?.phoneNumber){
+   el('back').hidden=true;
+   document.querySelector('h1').textContent=tr('Rider sign in','রাইডার লগইন');
+   state.textContent=tr('Access your deliveries and wallet','ডেলিভারি ও হিসাব দেখুন');
+   const form=el('riderLogin'),mobile=el('mobile'),otp=el('otp'),msg=el('loginMsg'),send=el('sendCode'),edit=el('changeNumber'),resend=el('resend');
+   form.hidden=false;
+   let pending=null,busy=false,until=0,clock;
+   function update(){
+     const seconds=Math.max(0,Math.ceil((until-Date.now())/1000));
+     mobile.readOnly=!!pending||busy;otp.readOnly=busy;
+     edit.hidden=resend.hidden=el('otpStep').hidden=!pending;
+     edit.disabled=busy;resend.disabled=busy||!!seconds;send.disabled=busy||(!pending&&!!seconds);
+     const again=tr('Resend','আবার পাঠান')+(seconds?' · '+seconds+'s':'');
+     resend.textContent=again;
+     send.textContent=busy?tr('Please wait…','অপেক্ষা করুন…'):pending?tr('Verify & sign in','যাচাই করে লগইন'):seconds?again:tr('Send OTP','OTP পাঠান');
+     if(!seconds)clearInterval(clock);
+   }
+   edit.onclick=()=>{pending=null;otp.value='';msg.textContent='';update();mobile.focus()};
+   async function submit(retry){
+     if(busy)return;
+     const number=mobile.value.replace(/\D/g,'').replace(/^(?:91|0)(?=\d{10}$)/,'');
+     const verify=pending&&!retry;
+     if(!/^[6-9]\d{9}$/.test(number)){msg.textContent=tr('Enter a valid mobile number.','সঠিক নম্বর দিন।');return}
+     if(verify&&!/^\d{6}$/.test(otp.value)){msg.textContent=tr('Enter the six-digit OTP.','৬ সংখ্যার OTP দিন।');return}
+     if(!verify&&Date.now()<until)return;
+     busy=true;msg.textContent='';update();
+     let captcha;
+     try{
+       if(verify){await pending.confirm(otp.value);location.reload();return}
+       captcha=new firebase.auth.RecaptchaVerifier('riderCaptcha',{size:'invisible'},window.riderApp);
+       pending=await auth.signInWithPhoneNumber('+91'+number,captcha);
+       until=Date.now()+45000;clearInterval(clock);clock=setInterval(update,1000);
+       otp.value='';msg.textContent=tr('OTP sent by SMS.','SMS-এ OTP পাঠানো হয়েছে।');
+     }catch(err){
+       msg.textContent=err.code==='auth/too-many-requests'?tr('Too many attempts. Try later.','কিছুক্ষণ পরে চেষ্টা করুন।'):verify?tr('Check the OTP or request another.','OTP যাচাই করুন বা আবার পাঠান।'):tr('SMS failed. Check your connection and retry.','SMS যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।');
+     }finally{
+       captcha?.clear();busy=false;update();if(pending)otp.focus();
+     }
+   }
+   form.onsubmit=e=>{e.preventDefault();submit(false)};
+   resend.onclick=()=>submit(true);
    return;
  }
  const phone=auth.currentUser.phoneNumber;
@@ -19,7 +63,10 @@
  const account=db.collection('riderAccounts').doc(phone);
  let ready=false,offLedger;
  const gpsPermission=navigator.permissions?.query({name:'geolocation'}).catch(()=>null);
- const profile=await account.get({source:'server'});
+ el('switchRider').hidden=false;
+ let profile;
+ try{profile=await account.get({source:'server'})}catch{state.textContent=tr('Could not check rider account. Refresh to retry.','অ্যাকাউন্ট যাচাই হয়নি। রিফ্রেশ করুন।');return}
+ if(profile.data()?.active)el('switchRider').hidden=true;
  if(!profile.data()?.active)return state.textContent='Ask Master to enable this rider account • '+phone;
  account.onSnapshot(s=>{if(!s.data()?.active)location.reload()});
  const alerts=el('alerts');
@@ -33,7 +80,7 @@
      const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
      if(!reg)throw Error('Restart Chrome and open the rider site again.');
      const register=async()=>{
-     const token=await firebase.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
+     const token=await window.riderApp.messaging().getToken({serviceWorkerRegistration:reg,vapidKey:VAPID_KEY});
      if(!token)throw Error();
      let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
      if(known!==token||!id){
@@ -46,7 +93,7 @@
      await Promise.all([register(),gps?.state==='granted'?Promise.resolve():new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
      alerts.hidden=true;ready=true;
      el('notice').textContent=profile.data().name||'Delivery partner';
-     firebase.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})}});
+     window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})}});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();
@@ -122,7 +169,7 @@
        const d=s.data()||{};fill(d);ui.render();
        if(!asked&&!d.name&&d.version!==2){
          asked=true;
-         firebase.app().functions('us-central1').httpsCallable('riderRefreshStopV1')({id:j.id}).catch(()=>{});
+         window.riderApp.functions('us-central1').httpsCallable('riderRefreshStopV1')({id:j.id}).catch(()=>{});
        }
      },()=>{fill({});ui.render()});
      return {link:item,off,session:j.session};
@@ -277,12 +324,12 @@
    if(!confirm(tr('Mark #','অর্ডার #')+id.slice(-6)+tr(' delivered? Cash ',' ডেলিভারি সম্পূর্ণ? নগদ ')+money(p.cashPaise)+tr(' + Online ',' + অনলাইন ')+money(p.onlinePaise)))return;
    submitting=true;finish.disabled=true;finish.textContent=tr('Syncing…','আপডেট হচ্ছে…');
    try{
-     await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,...p,session,amount:total,upi});
+     await window.riderApp.functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,...p,session,amount:total,upi});
      if(disposed)return;done=true;end('Delivered');returnList();
    }catch(e){if(disposed)return;alert(e.message||'Refresh and check the delivery before retrying.');submitting=false;finish.textContent='Delivered';redraw();}
  };
  let tripPin,arriving=false,arrived=false;
- const sendEvent=data=>firebase.app().functions('us-central1').httpsCallable('riderEventV1')({id,session,...data});
+ const sendEvent=data=>window.riderApp.functions('us-central1').httpsCallable('riderEventV1')({id,session,...data});
  const arrive=el('arrived');
  arrive.disabled=false;arrive.textContent=tr('I’ve arrived','পৌঁছে গেছি');
  async function arrival(manual){
@@ -354,7 +401,7 @@
    }
    if(!requested&&d.version!==2){
      requested=true;
-     firebase.app().functions('us-central1').httpsCallable('riderRefreshStopV1')({id}).catch(()=>{});
+     window.riderApp.functions('us-central1').httpsCallable('riderRefreshStopV1')({id}).catch(()=>{});
    }
    if(session&&!paused)el('trip').hidden=false;
  },()=>{hasStop=false;dest.replaceChildren();collect.hidden=true;});
