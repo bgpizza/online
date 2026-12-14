@@ -16,6 +16,27 @@ self.addEventListener('fetch', event => {
   const url=new URL(req.url);
   if(url.origin!==self.location.origin) return;
   const path=url.pathname;
+  // Only the public rider shell is reusable. Never cache order data or auth responses.
+  if(req.mode==='navigate'&&(path==='/rider/'||path==='/rider/index.html')){
+    const shell=new URL('/rider/index.html',url.origin).href;
+    const cachePromise=caches.open(CACHE);
+    let save;
+    const fresh=fetch(req).then(response=>{
+      if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('text/html')){
+        const copy=response.clone();
+        save=cachePromise.then(c=>c.put(shell,copy)).catch(()=>{});
+      }
+      return response;
+    });
+    event.waitUntil(fresh.then(()=>save,()=>{}));
+    event.respondWith((async()=>{
+      const cache=await cachePromise;
+      const cached=await cache.match(shell)||await cache.match(req,{ignoreSearch:true});
+      if(!cached||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
+      return Promise.race([fresh.catch(()=>cached),new Promise(resolve=>setTimeout(()=>resolve(cached),350))]);
+    })());
+    return;
+  }
   const isStatic=/\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(path);
   if(isStatic){
     const versioned = url.searchParams.has('v');

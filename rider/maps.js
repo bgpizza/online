@@ -19,10 +19,12 @@
    google.maps.event.addListenerOnce(map,'idle',()=>{if(map.getZoom()>17)map.setZoom(17)});
    map.fitBounds(bounds,38);
  }
- let overview,markers=[],version=0;
+ let overview,markers=[],version=0,plotted;
  async function plot(stops,here){
    const node=document.getElementById('overviewMap'),v=++version;
    if(!node||!node.offsetWidth)return;
+   const key=JSON.stringify([here,stops.map(s=>[s.id,s.name,s.pin]),node.offsetWidth,node.offsetHeight]);
+   if(overview&&key===plotted)return;
    await BGGoogle.ready();
    if(v!==version||!node.offsetWidth)return;
    overview??=BGGoogle.create(node,{lat:22.3908125,lng:88.2189375},13);
@@ -33,7 +35,7 @@
      points.push(xy(s.pin));markers.push(mark(overview,s.pin,String(i+1),'drop',s.name||s.id.slice(-6)));
    });
    if(here){points.push(xy(here));markers.push(mark(overview,here,'●','me','Rider'))}
-   fit(overview,points);
+   fit(overview,points);plotted=key;
  }
  let active,tripView,canvas;
  function clear(){
