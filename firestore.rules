@@ -110,7 +110,7 @@ service cloud.firestore {
       allow write: if masterUser();
     }
     match /riderUpcoming/{id} {
-      allow read: if activeCourier(request.auth.token.phone_number)
+      allow read: if masterUser() || activeCourier(request.auth.token.phone_number)
         && resource.data.phone == request.auth.token.phone_number;
     }
     match /riderIssues/{id} {
