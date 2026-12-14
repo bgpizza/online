@@ -1,0 +1,23 @@
+name: Rider Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-rider/**', '.github/workflows/rider-android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: rider-android-release
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BAKE_GRILL }}
+      - name: Prepare protected Android signing key
+        run: bash android-rider/key.sh
