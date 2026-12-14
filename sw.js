@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
   const path=url.pathname;
   // Only the public rider shell is reusable. Never cache order data or auth responses.
   if(req.mode==='navigate'&&(path==='/rider/'||path==='/rider/index.html')){
-    const shell=new URL('/rider/index.html',url.origin).href;
+    const shell=new URL('/rider/index.html?release=48',url.origin).href;
     const cachePromise=caches.open(CACHE);
     let save;
     const fresh=fetch(req).then(response=>{
@@ -47,8 +47,8 @@ self.addEventListener('fetch', event => {
     event.waitUntil(fresh.then(()=>save,()=>{}));
     event.respondWith((async()=>{
       const cache=await cachePromise;
-      const cached=await cache.match(shell)||await cache.match(req,{ignoreSearch:true});
-      if(cached&&url.searchParams.get('source')==='android'&&!url.searchParams.has('v')){
+      const cached=await cache.match(shell)||await cache.match(new URL("/rider/index.html",url.origin).href,{ignoreSearch:true});
+      if(cached&&!url.searchParams.has('v')&&!url.searchParams.has('job')&&req.cache!=='reload'&&req.cache!=='no-cache'){
         return Promise.race([fresh.catch(()=>cached),new Promise(resolve=>setTimeout(()=>resolve(cached),1100))]);
       }
       if(!cached||url.searchParams.has('v'))return fresh.catch(()=>cached||Response.error());
@@ -155,7 +155,7 @@ self.addEventListener('notificationclick', event => {
     if(targetPath==='/rider/'){
       const rider=windows.find(item=>{
         const u=new URL(item.url);
-        return ['/rider/','/rider/index.html'].includes(u.pathname)&&u.searchParams.get('source')==='android'&&!u.searchParams.has('job')&&!u.hash;
+        return ['/rider/','/rider/index.html'].includes(u.pathname)&&!u.searchParams.has('job')&&!u.hash;
       });
       if(rider){
         try{await rider.focus();rider.postMessage({type:'BG_OPEN_RIDER_ORDERS'});return}catch{}

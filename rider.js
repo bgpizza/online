@@ -10,7 +10,7 @@
  if(!window.auth||!window.db){state.textContent=tr('Could not connect. Refresh to retry.','সংযোগ হয়নি। রিফ্রেশ করুন।');return}
  const exitRider=async()=>{
    if(!confirm(tr('Sign out of BG Rider?','লগ আউট করবেন?')))return;
-   await auth.signOut();location.replace(window.bgRiderAndroid?'/rider/?source=android':'/rider/');
+   await auth.signOut();location.replace('/rider/');
  };
  el('logoutRider').onclick=el('switchRider').onclick=exitRider;
  if(!auth.currentUser?.phoneNumber){
@@ -211,7 +211,7 @@
  if(window.Notification?.permission==='granted'&&(await gpsPermission)?.state==='granted')enter();
  function openWork(){
  if(id){
-   const home=window.bgRiderAndroid?'/rider/?source=android':'/rider/';
+   const home='/rider/';
    el('back').href=home;
    el('back').hidden=false;
    return openTrip(id,()=>location.replace(home));
@@ -235,7 +235,7 @@
    }
    function card(j){
      const link=document.createElement('a');
-     link.href=(window.bgRiderAndroid?'/rider/?source=android&job=':'/rider/?job=')+encodeURIComponent(j.id);
+     link.href='/rider/?job='+encodeURIComponent(j.id);
      const item=document.createElement('div'),actions=document.createElement('div');
      actions.className='callRow';item.append(link,actions);
      item.started=j.started.toMillis();item.orderKey=j.id;
@@ -378,11 +378,20 @@
  }
  function openTrip(id,returnList){
  const events=new AbortController();
- let wake,disposed=false;
+ let wake,disposed=false,accuracyM=null;
+ const health=el('tripHealth');
+ function healthUpdate(){
+   if(!health||disposed)return;
+   health.hidden=paused||!session||done;
+   if(health.hidden)return;
+   const age=fresh?Math.max(0,Math.floor((Date.now()-fresh)/1000)):null;
+   const gps=age===null?tr('Awaiting GPS sync','GPS সিঙ্কের অপেক্ষা'):tr('Synced ','সিঙ্ক ')+age+tr('s ago',' সেকেন্ড আগে')+(accuracyM!=null?' · ±'+accuracyM+tr(' m',' মি'):'');
+   health.textContent=gps+' · '+(wake&&!wake.released?tr('Screen awake','স্ক্রিন চালু'):tr('Keep screen on','স্ক্রিন চালু রাখুন'));
+ }
  function keepAwake(){
    if(!document.hidden&&!wake&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{
-     if(disposed||paused||done){w.release();return}
-     wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null});
+     if(disposed||paused||done||document.hidden){w.release();return}
+     wake=w;healthUpdate();w.addEventListener('release',()=>{if(wake===w){wake=null;healthUpdate()}});
    }).catch(()=>{});
  }
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal});
@@ -543,47 +552,6 @@
  let backupTimer,warningTimer,jobTimer;
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
- let nativeActive=false,stopNative=()=>{};
- if(/Android/i.test(navigator.userAgent||'')&&el('nativePanel')){
-   const panel=el('nativePanel'),prepare=el('nativePrepare'),launch=el('nativeLaunch'),stop=el('nativeRevoke'),message=el('nativeStatus');
-   const call=payload=>window.riderApp.functions('us-central1').httpsCallable('riderNativeGrantV1')(payload);
-   let cycle=0;
-   panel.hidden=false;
-   function reset(){
-     launch.hidden=true;launch.removeAttribute('href');prepare.disabled=false;
-   }
-   reset();stop.hidden=false;
-   message.textContent=tr('Requires BG Rider APK. Only for this delivery.','এই ডেলিভারির জন্য BG Rider APK লাগবে।');
-   prepare.textContent=tr('Background GPS','ব্যাকগ্রাউন্ড GPS');
-   stop.textContent=tr('Stop background GPS','ব্যাকগ্রাউন্ড GPS বন্ধ করুন');
-   stopNative=async()=>{
-     const current=++cycle;
-     reset();
-     if(!session)return;
-     nativeActive=false;
-     try{
-       await call({id,session,stop:true});
-       if(!disposed&&current===cycle)message.textContent=tr('Background access revoked.','ব্যাকগ্রাউন্ড লোকেশন বন্ধ করা হয়েছে।');
-     }catch{if(!disposed&&current===cycle)message.textContent=tr('Stop from the phone notification.','ফোনের নোটিফিকেশন থেকে বন্ধ করুন।')}
-   };
-   stop.onclick=stopNative;
-   prepare.onclick=async()=>{
-     if(!session||paused||done)return message.textContent=tr('Start GPS first.','আগে GPS চালু করুন।');
-     const original=session,current=++cycle;
-     reset();prepare.disabled=true;message.textContent='…';
-     nativeActive=true;
-     try{
-       const {data}=await call({id,session});
-       if(disposed||current!==cycle||original!==session||paused||done)return;
-       if(!/^[\w-]{43}$/.test(data.code))throw Error();
-       launch.href='intent://gps#Intent;scheme=bgrider;package=in.bakeandgrill.rider.twa;S.code='+data.code+';end';
-       launch.textContent=tr('Open BG Rider to confirm →','BG Rider খুলে অনুমতি দিন →');
-       launch.hidden=false;
-       message.textContent=tr('Tap the link within 2 minutes. Check the tracking notification.','২ মিনিটের মধ্যে লিঙ্কে চাপুন। ট্র্যাকিং নোটিফিকেশন দেখুন।');
-       setTimeout(()=>{if(current===cycle&&!disposed)reset()},115000);
-     }catch{if(!disposed&&current===cycle){reset();message.textContent=tr('Check connection and try again.','সংযোগ দেখে আবার চেষ্টা করুন।')}}
-   };
- }
  const offStop=db.collection('riderStops').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
    if(snap.metadata.fromCache&&hasStop)return;
    BGMaps.clear();closeScan();dest.replaceChildren();
@@ -661,7 +629,7 @@
    clearTimeout(timer);
    if(watch!==null)navigator.geolocation.clearWatch(watch);
    watch=null;stop.disabled=true;start.disabled=!session;
-   state.textContent=message;
+   healthUpdate();state.textContent=message;
    if(clear&&session)point.set({session,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
  }
  jobTimer=setTimeout(()=>{if(!disposed&&!session)state.textContent=tr('Waiting for assignment sync. Check internet.','অর্ডার সিঙ্ক হচ্ছে। ইন্টারনেট দেখুন।')},10000);
@@ -682,7 +650,7 @@
    end(tr('Reconnecting GPS…','GPS আবার চালু হচ্ছে…'));
    retry=setTimeout(()=>{if(navigator.onLine!==false&&!paused&&session)begin()},4000);
  }
- const clock=setInterval(()=>{if(navigator.onLine!==false&&fresh&&Date.now()-fresh>55000)reconnect()},3000);
+ const clock=setInterval(()=>{healthUpdate();if(navigator.onLine!==false&&fresh&&Date.now()-fresh>55000)reconnect()},3000);
  function begin(){
    if(!session||watch!==null||done||navigator.onLine===false)return;
    clearTimeout(retry);
@@ -724,7 +692,7 @@
          clearTimeout(warningTimer);pending=false;
          if(Notification.permission==='granted'&&Date.now()-pos.timestamp<55000){
            start.hidden=true;
-           fresh=pos.timestamp;
+           fresh=pos.timestamp;accuracyM=Number.isFinite(accuracy)?Math.ceil(accuracy):null;healthUpdate();
            try{
              const here={lat:pos.coords.latitude,lon:pos.coords.longitude};
              Promise.resolve(BGMaps.update(here)).catch(()=>{});
@@ -764,7 +732,7 @@
    locate();
  };
  function pause(){
-   stopNative();paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
+   paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
    end(tr('GPS paused. Tap Resume to share again.','GPS বন্ধ আছে। আবার চালু করতে নিচে চাপুন।'),true);start.textContent=tr('Resume GPS','আবার GPS চালু করুন');
  }
  start.onclick=()=>{if(watch!==null)end('');begin()};
@@ -780,7 +748,7 @@
      resume();keepAwake();
    }
  });
- listen(window,'pagehide',()=>end('Sharing paused.',!nativeActive));
+ listen(window,'pagehide',()=>end('Sharing paused.',true));
  listen(window,'offline',()=>{
    if(!fresh||paused||!session)return end('Offline. Resume GPS when connected.',true);
    run++;clearTimeout(timer);if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
@@ -789,8 +757,8 @@
  return ()=>{
    document.documentElement.classList.remove('onTrip');
    el('trip').before(el('stop'));el('trip').after(el('back'));activeBar.remove();
-   tripResult=null;disposed=true;clearTimeout(jobTimer);events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
-   if(!done)stopNative();end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
+   if(health)health.hidden=true;tripResult=null;disposed=true;clearTimeout(jobTimer);events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
+   end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
    start.hidden=stop.hidden=el('hint').hidden=true;
  };
  }
