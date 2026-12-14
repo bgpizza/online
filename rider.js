@@ -535,6 +535,7 @@
    catch(e){if(!disposed)el('issueStatus').textContent=e.message||'Retry'}
    finally{if(!disposed)report.disabled=false}
  };
+ let backupTimer,warningTimer,jobTimer;
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
  let nativeActive=false,stopNative=()=>{};
@@ -651,16 +652,17 @@
 
  function end(message,clear=false){
    wake?.release().catch(()=>{});wake=null;closeScan();run++;fresh=0;collect.hidden=true;el('trip').hidden=true;
-   clearTimeout(retry);start.hidden=!session;stop.hidden=true;
+   clearTimeout(backupTimer);clearTimeout(warningTimer);clearTimeout(retry);start.hidden=!session;stop.hidden=true;
    clearTimeout(timer);
    if(watch!==null)navigator.geolocation.clearWatch(watch);
    watch=null;stop.disabled=true;start.disabled=!session;
    state.textContent=message;
    if(clear&&session)point.set({session,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
  }
+ jobTimer=setTimeout(()=>{if(!disposed&&!session)state.textContent=tr('Waiting for assignment sync. Check internet.','অর্ডার সিঙ্ক হচ্ছে। ইন্টারনেট দেখুন।')},10000);
  const offJob=db.collection('riderJobs').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
    if(snap.metadata.fromCache)return;
-   const job=snap.data();
+   clearTimeout(jobTimer);const job=snap.data();
    if(!job||session&&session!==job.session){session=null;return end('Assignment changed. Reopen your delivery link.');}
    session=openedSession=job.session;
    clearTimeout(expiry);expiry=setTimeout(()=>{dest.replaceChildren();session=null;end('Session expired. Ask Master to renew, then reopen this delivery.');},Math.max(0,job.started.toMillis()+7200000-Date.now()));
@@ -669,7 +671,7 @@
      start.disabled=false;state.textContent=tr('Assigned • Ready to leave','ডেলিভারি শুরু করতে পারেন');
      if(!paused)begin();
    }
- },()=>{session=null;end('Delivery ended or access unavailable. Check your login and assignment.');});
+ },()=>{clearTimeout(jobTimer);session=null;end('Delivery ended or access unavailable. Check your login and assignment.');});
  function reconnect(){
    if(!session||paused||done)return;
    end(tr('Reconnecting GPS…','GPS আবার চালু হচ্ছে…'));
@@ -688,23 +690,71 @@
    if(!navigator.geolocation)return end('GPS unavailable.');
    const key=++run;
    last=0;fresh=0;collect.hidden=true;start.disabled=true;stop.disabled=false;state.textContent=tr('Finding GPS…','GPS খোঁজা হচ্ছে…');
-   function locate(){
+   let best=Infinity,serial=0,pending=false;
+   function showRetry(message){
      if(run!==key)return;
-     watch=navigator.geolocation.watchPosition(async pos=>{
-       if(run!==key||Date.now()-last<12000||Date.now()-pos.timestamp>30000)return;
+     state.textContent=message;
+     start.hidden=false;start.disabled=false;start.textContent=tr('Retry GPS','GPS আবার চেষ্টা করুন');
+   }
+   function denied(){
+     if(run!==key)return;
+     pause();
+     state.textContent=tr('Allow location for bakeandgrill.in in Chrome and enable phone location. Then resume.','ফোনের লোকেশন চালু করুন। Chrome-এ bakeandgrill.in-এর লোকেশন অনুমতি দিয়ে আবার চালু করুন।');
+   }
+   async function receive(pos){
+       if(pending&&Date.now()-last>=12000)return;
+       if(run!==key||!pos?.coords||!Number.isFinite(pos.timestamp)||Math.abs(Date.now()-pos.timestamp)>30000)return;
+       const accuracy=pos.coords.accuracy??Infinity;
+       if(Date.now()-last<12000&&!(best>100&&accuracy<=100))return;
+       best=accuracy;
+       const seq=++serial;pending=true;
+       clearTimeout(warningTimer);
+       warningTimer=setTimeout(()=>{if(seq===serial&&pending)showRetry(tr('GPS found. Check internet for server sync.','GPS পাওয়া গেছে। সিঙ্কের জন্য ইন্টারনেট দেখুন।'))},10000);
+
        last=Date.now();
        state.textContent=tr('Sending GPS…','GPS পাঠানো হচ্ছে…');
        try{
          await point.set({session,fix:new Date(pos.timestamp),lat:pos.coords.latitude,lng:pos.coords.longitude,at:firebase.firestore.FieldValue.serverTimestamp()});
-         if(run===key&&Notification.permission==='granted'&&Date.now()-pos.timestamp<55000){
-           if(pos.coords.accuracy<=35&&tripPin&&BGMaps.distance(tripPin,{lat:pos.coords.latitude,lon:pos.coords.longitude})<=.05)arrival(false);
-           BGMaps.update({lat:pos.coords.latitude,lon:pos.coords.longitude});fresh=pos.timestamp;
+         if(run!==key||seq!==serial)return;
+         clearTimeout(warningTimer);pending=false;
+         if(Notification.permission==='granted'&&Date.now()-pos.timestamp<55000){
+           start.hidden=true;
+           fresh=pos.timestamp;
+           try{
+             const here={lat:pos.coords.latitude,lon:pos.coords.longitude};
+             Promise.resolve(BGMaps.update(here)).catch(()=>{});
+             if(accuracy<=35&&tripPin&&BGMaps.distance(tripPin,here)<=.05)arrival(false);
+           }catch{/* Map failures must not restart a successful GPS upload. */}
            if(!pendingBox.hidden){const pending=queued(prefix+id);if(pending?.session===session)syncOne(pending)}
-           el('trip').hidden=!hasStop;collect.hidden=!Number.isFinite(total);state.textContent=tr('Sharing • ','GPS চালু • ')+new Date().toLocaleTimeString();
+           el('trip').hidden=!hasStop;collect.hidden=!Number.isFinite(total);state.textContent=(accuracy>100?tr('Approximate location • ','আনুমানিক লোকেশন • '):tr('Sharing • ','GPS চালু • '))+new Date().toLocaleTimeString();
          }
-       }catch(err){if(run===key){if(err.code==='permission-denied')end('Check assignment and permissions.');else reconnect();}}
-     },err=>{if(run===key){if(err.code===1)pause();else reconnect();}},{enableHighAccuracy:true,maximumAge:4000,timeout:25000});
-     timer=setTimeout(()=>{navigator.geolocation.clearWatch(watch);locate();},30000);
+       }catch(err){
+         if(run!==key||seq!==serial)return;
+         pending=false;clearTimeout(warningTimer);
+         if(err.code==='permission-denied')end(tr('GPS sync denied. Check assignment and automatic phone time.','GPS সিঙ্ক হয়নি। অর্ডার ও ফোনের অটোমেটিক সময় দেখুন।'));
+         else reconnect();
+       }
+   }
+   function locate(){
+     if(run!==key)return;
+     const recent=()=>pending||fresh&&Date.now()-fresh<30000;
+     const weak=()=>{if(!recent())showRetry(tr('Weak GPS. Check phone location or move outdoors.','GPS দুর্বল। ফোনের লোকেশন দেখুন বা খোলা জায়গায় যান।'))};
+     clearTimeout(backupTimer);
+     backupTimer=setTimeout(()=>{
+       if(run!==key||recent())return;
+       navigator.geolocation.getCurrentPosition(p=>{
+         if(run===key&&!recent()&&p?.coords?.accuracy<=150)receive(p);
+         else if(run===key)weak();
+       },e=>e.code===1?denied():weak(),{enableHighAccuracy:false,maximumAge:10000,timeout:7000});
+     },3500);
+     if(!recent())warningTimer=setTimeout(weak,12000);
+     const handle=navigator.geolocation.watchPosition(receive,e=>{
+       if(run!==key)return;
+       if(e.code===1)denied();else weak();
+     },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+     if(run!==key){navigator.geolocation.clearWatch(handle);return}
+     watch=handle;
+     timer=setTimeout(()=>{if(run===key){navigator.geolocation.clearWatch(watch);locate()}},30000);
    }
    locate();
  };
@@ -712,7 +762,7 @@
    stopNative();paused=true;try{sessionStorage.removeItem(tripKey)}catch{}
    end(tr('GPS paused. Tap Resume to share again.','GPS বন্ধ আছে। আবার চালু করতে নিচে চাপুন।'),true);start.textContent=tr('Resume GPS','আবার GPS চালু করুন');
  }
- start.onclick=begin;
+ start.onclick=()=>{if(watch!==null)end('');begin()};
  stop.onclick=pause;
  function resume(){if(session&&!paused&&!done&&watch===null&&navigator.onLine!==false)begin()}
  listen(window,'online',resume);
@@ -734,7 +784,7 @@
  return ()=>{
    document.documentElement.classList.remove('onTrip');
    el('trip').before(el('stop'));el('trip').after(el('back'));activeBar.remove();
-   tripResult=null;disposed=true;events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
+   tripResult=null;disposed=true;clearTimeout(jobTimer);events.abort();offPay();offStop();offJob();clearInterval(clock);clearTimeout(expiry);
    if(!done)stopNative();end('',!done);session=null;paused=true;BGMaps.clear();dest.replaceChildren();
    start.hidden=stop.hidden=el('hint').hidden=true;
  };
