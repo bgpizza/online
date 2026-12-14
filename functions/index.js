@@ -396,3 +396,5 @@ Object.assign(exports,riderEvents);
 exports.riderPickupV1=createRiderPickup(MASTER_UID);
 
 exports.settleRiderV1=require('./finish-delivery').settle(MASTER_UID);
+
+Object.assign(exports,require('./rider-native'));
