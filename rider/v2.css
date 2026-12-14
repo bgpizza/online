@@ -95,3 +95,50 @@ body{background:#f1f5f3!important}main.bgRide{padding-bottom:calc(110px + env(sa
  .bgRide #cashBox{grid-template-columns:minmax(0,1fr) auto}
  .bgRide #fullCash{padding-inline:8px}
 }
+
+/* Rider sign-in */
+.loginRoute{display:none}
+#riderLogin .mobileField{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px;padding:0 16px;background:#f7faf9;border-color:#b6cac1}
+#riderLogin .mobileField>span{white-space:nowrap;overflow-wrap:normal;word-break:normal;line-height:24px;padding-right:14px;border-right:1px solid #b6cac1;font-size:17px;font-variant-numeric:tabular-nums}
+#riderLogin #mobile{width:100%;min-width:0;padding:0;height:56px;background:transparent;font-size:17px;text-align:left;font-weight:500}
+#riderLogin #mobile::placeholder{color:#697b74;opacity:1;font-weight:400}
+#riderLogin .mobileField:focus-within{box-shadow:0 0 0 5px #17825a14}
+main.bgRide:has(#riderLogin:not([hidden])){
+ --pad:clamp(20px,5vw,34px);
+ width:min(100% - 32px,480px);padding:0;margin:0 auto;border-radius:26px;
+ box-shadow:0 18px 54px #0a38261a,0 2px 6px #103a2b09;background:white
+}
+body:has(#riderLogin:not([hidden])){
+ display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;min-height:100vh;min-height:100svh;
+ padding:calc(24px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));
+ background:radial-gradient(ellipse at 50% 40%,#fff 0%,#edf5f1 85%)!important
+}
+.bgRide:has(#riderLogin:not([hidden])) header{
+ margin:0;padding:26px var(--pad) 28px;border-radius:26px 26px 0 0;
+ background:linear-gradient(112deg,#082f26,#105744)
+}
+.bgRide:has(#riderLogin:not([hidden])) .brand{flex-wrap:wrap;gap:10px;font-size:17px}
+.bgRide:has(#riderLogin:not([hidden])) .brand svg{flex:none}
+.bgRide:has(#riderLogin:not([hidden])) #install{font-weight:700;font-size:13px;background:#ffd16a;color:#103a2b}
+.bgRide:has(#riderLogin:not([hidden])) header h1{font-size:clamp(26px,6vw,32px);margin:30px 0 6px;line-height:1.15;letter-spacing:-.035em}
+.bgRide:has(#riderLogin:not([hidden])) #state{margin:0;padding:0;border:0;background:none;font-size:15px;color:#d4ede4;font-weight:400;max-width:72%}
+#riderLogin{margin:0;border:0;box-shadow:none;border-radius:0 0 26px 26px;padding:28px var(--pad) 30px}
+#riderLogin #loginMsg:empty{display:none}
+#riderLogin #sendCode{margin:18px 0 0;border:0;border-radius:14px}
+#riderLogin .tripTools:has(button[hidden]){display:none}
+#riderLogin small{margin:16px auto 0;text-align:center;max-width:340px;text-wrap:balance}
+@media(min-width:410px){
+ .bgRide:has(#riderLogin:not([hidden])) .loginRoute{display:block;position:absolute;right:15px;bottom:16px;width:24%;pointer-events:none}
+}
+@media(max-width:409px){
+ .bgRide:has(#riderLogin:not([hidden])) #state{max-width:100%}
+ .bgRide:has(#riderLogin:not([hidden])) .brand{font-size:15px;gap:7px}
+ .bgRide:has(#riderLogin:not([hidden])) .brand small{font-size:9px}
+ .bgRide:has(#riderLogin:not([hidden])) #install{font-size:12px;padding-inline:9px}
+ #riderLogin .mobileField{padding-inline:12px;gap:10px}
+ #riderLogin .mobileField>span{padding-right:10px}
+}
+@media(max-width:350px){
+ .bgRide:has(#riderLogin:not([hidden])) #install{width:100%;margin:6px 0 0}
+}
+@media(max-height:580px){body:has(#riderLogin:not([hidden])){justify-content:flex-start}}
