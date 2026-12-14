@@ -61,7 +61,28 @@
  auth.onAuthStateChanged(u=>{if(u?.phoneNumber!==phone)location.reload();});
 
  const account=db.collection('riderAccounts').doc(phone);
- let ready=false,offLedger;
+ let ready=false;
+ // Start live reads during device registration. Keep the inbox gated until both permissions pass.
+ const feeds=new Map();
+ function warmInbox(){
+   if(id||feeds.size)return;
+   for(const name of ['riderJobs','riderUpcoming']){
+     const entry={};feeds.set(name,entry);
+     function receive(ok,value){
+       if(entry.handlers)entry.handlers[ok?0:1](value);
+       else entry.last=[ok,value];
+     }
+     entry.stop=db.collection(name).where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>receive(true,s),err=>receive(false,err));
+   }
+ }
+ function connect(name,onData,onError){
+   const entry=feeds.get(name);
+   entry.handlers=[onData,onError];
+   if(entry.last){
+     const [ok,value]=entry.last;delete entry.last;
+     (ok?onData:onError)(value);
+   }
+ }
  const gpsPermission=navigator.permissions?.query({name:'geolocation'}).catch(()=>null);
  el('switchRider').hidden=false;
  let profile;
@@ -76,6 +97,7 @@
    alerts.disabled=true;
    try{
      if(!window.Notification||(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'))throw Error();
+     warmInbox();
      const VAPID_KEY='BD8gsCB9m77XRsjC1n0sgdTCZM_s6a6pjXJhbuP3iYV0euXIiwmni9-duvE5snYKB_cmfUieX9FmgiF5oNxFABo';
      const reg=await Promise.race([window.riderRegistration,new Promise(res=>setTimeout(()=>res(null),12000))]);
      if(!reg)throw Error('Restart Chrome and open the rider site again.');
@@ -97,7 +119,7 @@
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();
-   }catch(e){alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
+    }catch(e){for(const feed of feeds.values())feed.stop();feeds.clear();alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
  }
  alerts.onclick=enter;
  if(window.Notification?.permission==='granted'&&(await gpsPermission)?.state==='granted')enter();
@@ -116,6 +138,10 @@
    window.addEventListener('popstate',()=>{if(new URLSearchParams(location.search).has('job'))location.reload();else closeTrip()});
    el('inbox').hidden=false;
    const cards=new Map();
+   let renderFrame;
+   function scheduleRender(){
+     if(!renderFrame)renderFrame=requestAnimationFrame(()=>{renderFrame=null;if(!leave)ui.render()});
+   }
    function card(j){
      const link=document.createElement('a');
      link.href='/rider/?job='+encodeURIComponent(j.id);
@@ -166,7 +192,7 @@
      let asked=false;
      const off=db.collection('riderStops').doc(j.id).onSnapshot({includeMetadataChanges:true},s=>{
        if(s.metadata.fromCache)return;
-       const d=s.data()||{};fill(d);ui.render();
+       const d=s.data()||{};fill(d);scheduleRender();
        if(!asked&&!d.name&&d.version!==2){
          asked=true;
          window.riderApp.functions('us-central1').httpsCallable('riderRefreshStopV1')({id:j.id}).catch(()=>{});
@@ -199,7 +225,7 @@
      }catch(e){alert(e.message||tr('Refresh your orders','অর্ডার রিফ্রেশ করুন'))}
      finally{pickupBusy='';draw()}
    }
-   db.collection('riderUpcoming').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>{
+   connect('riderUpcoming',s=>{
      upcoming=s.metadata.fromCache?[]:s.docs.map(d=>({id:d.id,...d.data()}));
      draw();
    },()=>{upcoming=[];draw()});
@@ -207,7 +233,10 @@
      const active=jobs.filter(j=>Date.now()-j.started.toMillis()<7200000);
      const pending=upcoming.filter(o=>o.status==='READY'&&!active.some(j=>j.id===o.id));
      if(!leave)state.textContent=pending.length?pending.length+tr(' ready for pickup','টি পিকআপের জন্য প্রস্তুত'):active.length?active.length+tr(' out for delivery','টি ডেলিভারি চলছে'):tr('Connected • Waiting for orders','সংযুক্ত • অর্ডারের অপেক্ষা');
-     const queue=el('upcoming');queue.replaceChildren();
+     const queue=el('upcoming');
+     const signature=JSON.stringify([pickupBusy,pending.map(o=>[o.id,o.assignment,o.name,o.total])]);
+     if(queue.dataset.rendered!==signature){
+     queue.dataset.rendered=signature;queue.replaceChildren();
      for(const o of pending){
        const row=document.createElement('section');
        const title=document.createElement('strong'),info=document.createElement('p'),go=document.createElement('button');
@@ -219,6 +248,7 @@
        row.append(title,info,go);
        queue.append(row);
      }
+     }
      el('count').textContent=active.length+pending.length;
      for(const [key,c] of cards)if(!active.some(j=>j.id===key&&j.session===c.session)){
        c.off();c.link.remove();cards.delete(key);
@@ -227,14 +257,17 @@
      active.forEach((j,i)=>{
        if(!cards.has(j.id))cards.set(j.id,card(j));
        const link=cards.get(j.id).link;
-       if(list.children[i]!==link)list.insertBefore(link,list.children[i]||null);
+       if(link.parentNode!==list)list.append(link);
      });
-     ui.render();openPickup();
+     if(!leave)ui.render();openPickup();
      el('empty').hidden=active.length>0||pending.length>0;
    }
-   const tick=setInterval(draw,30000);
-   db.collection('riderJobs').where('phone','==',phone).onSnapshot({includeMetadataChanges:true},snap=>{
-     if(snap.metadata.fromCache){jobs=[];upcoming=[];draw();if(!leave)state.textContent=tr('Reconnecting…','সংযোগ হচ্ছে…');return;}
+   const tick=setInterval(()=>{
+     if(!document.hidden&&!leave&&jobs.length)draw();
+   },30000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!leave)draw()});
+   connect('riderJobs',snap=>{
+     if(snap.metadata.fromCache){jobs=[];draw();if(!leave)state.textContent=tr('Reconnecting…','সংযোগ হচ্ছে…');return;}
      el('loadingCards').hidden=true;
      jobs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
      draw();
@@ -310,12 +343,16 @@
    if(!p?.onlinePaise||!upi||!fresh||Date.now()-fresh>55000||collect.hidden)return;
    const show=true;
      const payload='upi://pay?pa='+encodeURIComponent(upi)+'&pn=Bake%20%26%20Grill&cu=INR';
+     const canvas=el('code');
+     if(canvas.qrPayload!==payload){
      const qr=new RiderQR(-1,0);qr.addData(payload);qr.make();
-     const canvas=el('code'),n=qr.getModuleCount(),ctx=canvas.getContext('2d');
+     const n=qr.getModuleCount(),ctx=canvas.getContext('2d');
      canvas.width=canvas.height=(n+8)*8;
      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
      ctx.fillStyle='#000';
      for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*8,(y+4)*8,8,8);
+     canvas.qrPayload=payload;
+     }
      if(show&&fresh&&Date.now()-fresh<=55000&&!collect.hidden){
        const copy=el('scanCode');
        copy.width=copy.height=canvas.width;
@@ -510,7 +547,7 @@
            BGMaps.update({lat:pos.coords.latitude,lon:pos.coords.longitude});fresh=pos.timestamp;el('trip').hidden=!hasStop;collect.hidden=!Number.isFinite(total);state.textContent=tr('Sharing • ','GPS চালু • ')+new Date().toLocaleTimeString();
          }
        }catch(err){if(run===key){if(err.code==='permission-denied')end('Check assignment and permissions.');else reconnect();}}
-     },err=>{if(run===key){if(err.code===1)pause();else reconnect();}},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+     },err=>{if(run===key){if(err.code===1)pause();else reconnect();}},{enableHighAccuracy:true,maximumAge:4000,timeout:25000});
      timer=setTimeout(()=>{navigator.geolocation.clearWatch(watch);locate();},30000);
    }
    locate();
