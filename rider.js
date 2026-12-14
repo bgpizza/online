@@ -238,7 +238,7 @@
  let total,method='',upi='',fresh=0,done=false;
  const finish=el('finish'),collect=el('collect');
  const dest=el('destination');
- const scan=el('scan'),input=el('cashInput'),received=el('received');
+ const scan=el('scan'),input=el('cashInput');
  function closeScan(){if(scan.open)scan.close()}
  function paise(raw){
    const value=String(raw).trim();
@@ -264,7 +264,7 @@
  for(const b of el('calc').querySelectorAll('button'))b.onclick=()=>{tender.value=b.textContent.slice(1);changeDue()};
  function redraw(){
    changeDue();
-   closeScan();received.checked=false;finish.disabled=true;
+   closeScan();finish.disabled=true;
    const p=parts();
    el('cashBox').hidden=method!=='cash';
    el('breakdown').textContent=!method?'':!p?tr('Enter cash from ₹0 to ₹','নগদ টাকার সীমা ₹০ থেকে ₹')+total.toFixed(2):tr('Cash ','নগদ ')+money(p.cashPaise)+tr('  ·  Online ','  ·  অনলাইন ')+money(p.onlinePaise);
@@ -273,9 +273,9 @@
    el('showBalance').disabled=!upi;
    el('payee').textContent=upi?tr('Customer enters the online amount in their UPI app.','কাস্টমার নিজের UPI অ্যাপে টাকার পরিমাণ লিখবেন।'):tr('Waiting for shop UPI ID…','দোকানের UPI ID আসছে…');
    finish.hidden=!p||(needQR&&!upi);
-   el('verifyPay').hidden=finish.hidden||needQR;
-   el('verifyText').textContent=tr('I collected the full amount in cash.','পুরো টাকা নগদ পেয়েছি।');
-   finish.disabled=finish.hidden||!needQR;
+
+
+   finish.disabled=finish.hidden;
    
  }
  function showQR(){
@@ -307,7 +307,7 @@
  el('fullCash').onclick=()=>{input.value=total.toFixed(2);redraw()};
  input.oninput=redraw;
  el('showBalance').onclick=showQR;
- received.onchange=()=>{finish.disabled=!received.checked;el('slideBox').hidden=finish.disabled};
+
  el('online').disabled=true;
  const offPay=db.doc('dispatchConfig/payment').onSnapshot({includeMetadataChanges:true},s=>{
    upi=s.metadata.fromCache?'':s.data()?.upi||'8240266267@okbizaxis';
@@ -318,7 +318,7 @@
  finish.textContent=tr('Delivered','ডেলিভারি সম্পূর্ণ');
  finish.onclick=async()=>{
    const p=parts();
-   if(!p||submitting||(!p.onlinePaise&&!received.checked)||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
+   if(!p||submitting||finish.disabled||collect.hidden||(p.onlinePaise&&!upi))return;
    if(!fresh||Date.now()-fresh>55000||Notification.permission!=='granted')return alert(tr('Wait for fresh GPS and alerts.','GPS আপডেট হওয়া পর্যন্ত অপেক্ষা করুন।'));
    if(!changeDue()){tender.focus();return}
    if(!confirm(tr('Mark #','অর্ডার #')+id.slice(-6)+tr(' delivered? Cash ',' ডেলিভারি সম্পূর্ণ? নগদ ')+money(p.cashPaise)+tr(' + Online ',' + অনলাইন ')+money(p.onlinePaise)))return;
