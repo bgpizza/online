@@ -1535,56 +1535,68 @@ async function init(){
   function monitorReviews(){
     const host=document.getElementById('dispatchReviews');
     let checks=[],jobs=[],waiting=[],errors=new Set();
-    const warned=new Set();
+    const warned=new Set(),busy=new Set();
+    let previous='';
     function render(){
       if(auth.currentUser?.uid!==MASTER_UID)return;
+      const late=waiting.filter(d=>!d.data().ackAt&&d.data().updated&&Date.now()-d.data().updated.toMillis()>120000);
+      const expiring=jobs.filter(d=>d.data().started&&Date.now()-d.data().started.toMillis()>=6600000);
+      const signature=JSON.stringify([[...errors],...late.concat(expiring,checks).map(d=>{
+        const v=d.data();return [d.id,v.orderId,v.assignment,v.phone,v.onlinePaise,v.at?.toMillis(),v.session,v.started?.toMillis(),v.started&&Date.now()-v.started.toMillis()>=7200000,v.updated&&Math.floor((Date.now()-v.updated.toMillis())/60000)];
+      })]);
+      if(previous===signature)return;
+      previous=signature;
       host.replaceChildren();
-      function panel(label,list,kind){
+      const paths={late:'M12 8v5m0 3v.1 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',renew:'M12 7v5l3 2 M3 11a9 9 0 1 1 2 7 M3 5v6h6',verify:'M3 9h18L12 3 3 9Zm3 3v6m6-6v6m6-6v6M3 21h18'};
+      function panel(title,list,kind){
         if(!list.length)return;
         const box=document.createElement('details'),summary=document.createElement('summary');
-        box.style.cssText='padding:14px 18px;border-radius:15px;border:1px solid #fac36e;background:#fff5dc;color:#50330c';
-        summary.textContent=label+' · '+list.length;
-        summary.style.cssText='font-weight:750;cursor:pointer';
-        box.open=kind==='renew'||host.dataset[kind]==='open';
+        box.className=kind;
+        summary.innerHTML=`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[kind]}"/></svg>${title}<b>${list.length}</b>`;
+        box.open=host.dataset[kind]!=='closed';
         box.ontoggle=()=>{if(box.isConnected)host.dataset[kind]=box.open?'open':'closed'};
         box.append(summary);
         for(const doc of list){
           const d=doc.data(),row=document.createElement('div'),btn=document.createElement('button');
-          row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:10px';
           const verify=kind==='verify',amount='₹'+(d.onlinePaise/100).toFixed(2);
           const label='#'+(d.orderId||doc.id)+' · '+d.phone;
-          row.append(label+' · '+(verify?amount+' UPI · '+d.at.toDate().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):Date.now()-d.started.toMillis()>=7200000?'Expired':'Expires soon'));
-          btn.type='button';btn.className='desk-button';btn.textContent=verify?'Confirm bank credit':'Renew for 2 hours';
+          const open=d.phone==='OPEN',key=kind+':'+doc.id;
+          row.className='dispatchRow';
+          row.innerHTML=`<div><strong>#${esc(d.orderId||doc.id)}</strong><small>${open?'Offered to all online riders':'Rider · '+esc(d.phone)}</small></div>`;
+          const status=document.createElement('div');row.append(status);
+          if(kind==='late'){
+            status.innerHTML='<span class="tag">'+Math.floor((Date.now()-d.updated.toMillis())/60000)+' min waiting</span>';
+            if(open){btn.type='button';btn.className='act';btn.textContent='View order';btn.onclick=()=>{
+              const search=document.getElementById('orderSearch');
+              if(search){activeOrderTab='READY';document.getElementById('orderDay').value='';search.value=currentOrders.find(o=>o.orderDocId===doc.id)?.orderId||doc.id;renderOrderTabs();renderOrderBoard(true);search.scrollIntoView({block:'center'})}
+            };row.append(btn)}
+            else if(/^\+?\d{8,15}$/.test(d.phone)){
+              const call=document.createElement('a');call.className='act';call.href='tel:'+d.phone;call.textContent='Call rider';row.append(call);
+            }
+            const alertKey=doc.id+':'+d.assignment;
+            if(!warned.has(alertKey)&&helpChime())warned.add(alertKey);
+            box.append(row);continue;
+          }
+          if(verify){
+            status.innerHTML='<strong class="net">'+amount+' <span>UPI</span></strong><small>'+d.at.toDate().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST</small>';
+          }else status.innerHTML='<span class="tag">'+(Date.now()-d.started.toMillis()>=7200000?'Expired':'Expires soon')+'</span>';
+          btn.type='button';btn.className='act';btn.disabled=busy.has(key);btn.textContent=verify?'Confirm bank credit':'Renew for 2 hours';
           btn.onclick=async()=>{
             if(!confirm(label+'\n'+(verify?'Have you matched the '+amount+' credit in the shop bank account to this order?':'Extend access for this rider for two hours?')))return;
-            btn.disabled=true;
+            busy.add(key);btn.disabled=true;
             try{
               await firebase.app().functions('us-central1').httpsCallable('riderPickupV1')({id:doc.id,action:kind,...(verify?{onlinePaise:d.onlinePaise}:{session:d.session})});
             }catch(err){alert(err.message||'Check the latest order before retrying.')}
-            finally{btn.disabled=false}
+            finally{busy.delete(key);btn.disabled=false;if(!btn.isConnected&&auth.currentUser?.uid===MASTER_UID){previous='';render()}}
           };
           row.append(btn);box.append(row);
         }
         host.append(box);
       }
       if(errors.size)host.append('Refresh to reconnect · '+[...errors].join(', '));
-      const late=waiting.filter(d=>!d.data().ackAt&&d.data().updated&&Date.now()-d.data().updated.toMillis()>120000);
-      if(late.length){
-        const box=document.createElement('div');
-        box.style.cssText='background:#ffe7df;color:#772804;padding:12px;border-radius:14px';
-        box.textContent='No rider confirmation after 2 min · ';
-        for(const d of late){
-          const link=document.createElement('a'),v=d.data();
-          link.href='tel:'+v.phone;link.textContent='#'+d.id+' · Call '+v.phone;link.style.cssText='display:inline-block;padding:8px;color:inherit;font-weight:700';
-          if(v.phone==='OPEN'){link.removeAttribute('href');link.textContent='#'+d.id+' · Waiting for a rider'}
-          box.append(link);
-          const key=d.id+':'+v.assignment;
-          if(!warned.has(key)&&helpChime())warned.add(key);
-        }
-        host.append(box);
-      }
-      panel('Rider sessions needing renewal',jobs.filter(j=>j.data().started&&Date.now()-j.data().started.toMillis()>=6600000),'renew');
-      panel('UPI collections awaiting bank check',checks,'verify');
+      panel('Awaiting rider acceptance',late,'late');
+      panel('Rider session renewal',expiring,'renew');
+      panel('Verify UPI payments',checks,'verify');
     }
     const failed=key=>()=>{errors.add(key);render()};
     const a=db.collection('riderChecks').where('verified','==',false).onSnapshot(s=>{checks=s.docs;render()},failed('UPI checks'));
