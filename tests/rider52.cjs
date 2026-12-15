@@ -23,7 +23,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  window.RiderLedger=(n,p,fn)=>fn({total:'₹1,640',commission:'₹180',cash:'₹800',online:'₹840',due:'₹200',count:6})
  Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:f=>f({timestamp:Date.now(),coords:{latitude:22,longitude:88}})}})
  el('loadingCards').hidden=true;el('inbox').hidden=false;el('state').textContent='1 ready for pickup';
- const ui=BGUI.setup('+910000000000',{onSnapshot(){}},{name:'Sandip'})
+ const ui=window.riderUI=BGUI.setup('+910000000000',{onSnapshot(){}},{name:'Sandip'})
  const item=document.createElement('div');item.innerHTML='<a href="#">Trip</a><span class="estimate"></span><span class="seq"></span>';item.orderKey='BG4FC4E3';item.started=Date.now()-660000;item.stopData={name:'Riya Sen',address:'Gotalahat Road, Bibirhat',pin:{lat:22,lon:88},total:450,discountPaise:5000}
  item.querySelector('a').onclick=e=>{e.preventDefault();window.pay=item.payFocus};
  el('jobs').append(item);el('count').textContent=2;el('upcoming').innerHTML='<section class="offer"><strong>New pickup · #0A4B83</strong><p>Bake &amp; Grill · Ready for pickup · ₹320</p><button class="primary">Accept order</button></section>';ui.render()
@@ -31,10 +31,35 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  await p.waitForTimeout(350)
  await p.screenshot({path:'/tmp/rider'+w+'.png'})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await p.evaluate(()=>{
+   window.accepted=0;
+   document.querySelector('#upcoming button').onclick=()=>window.accepted++;
+   riderUI.offer([{id:'demo',assignment:'test',phone:'OPEN',total:320}],'',false)
+ })
+ await p.waitForSelector('#pickupOffer[open]')
+ await p.click('#takeOffer');assert.equal(await p.evaluate(()=>window.accepted),1)
+ await p.click('[data-tab="0"]')
  await p.click('#featurePay');assert(await p.evaluate(()=>window.pay))
  await p.click('#featureRoute');await p.waitForSelector('#mapPage #overviewMap')
  await p.click('[data-tab="0"]');await p.click('#viewOrders');await p.waitForSelector('#jobs')
  await p.click('[data-tab="3"]');await p.waitForSelector('#money')
+ await p.addScriptTag({url:'/rider-ledger.js'})
+ await p.evaluate(()=>{
+   window.db={collection:name=>({where(){return this},onSnapshot(opts,cb){
+     const data=name==='riderReceipts'?{commissionPaise:3000,cashPaise:20000,onlinePaise:25000,method:'split',amount:450}:{paise:10000};
+     cb({metadata:{},docs:[{id:'demo',data:()=>({...data,completed:{toMillis:()=>Date.now()}})}]});return ()=>{}
+   }})};
+   RiderLedger(document.querySelector('#ledger'),'+910000000000',()=>{})
+ })
+ for(const period of await p.locator('#ledger .period button').all()){
+   await period.click();assert.equal(await p.locator('.insights meter').evaluateAll(ms=>ms.reduce((a,m)=>a+m.value,0)),3000)
+ }
+ await p.click('.deposits summary')
+ assert((await p.locator('.deposits').innerText()).includes('₹100'))
+ await p.click('#ledger details:last-child summary')
+ assert((await p.locator('#ledger details:last-child').innerText()).includes('₹250'))
+ await p.screenshot({path:'/tmp/riderwallet'+w+'.png',fullPage:true})
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.click('[data-tab="4"]');await p.waitForSelector('#profilePage')
  assert.equal(errors.length,0)
  console.log('PASS',w)

@@ -21,7 +21,7 @@
 #upcoming section strong{font-size:18px}
 #upcoming section p{font-weight:600;margin:6px 0 14px}
 #upcoming button.primary{min-height:50px;font-size:16px;margin:0}
-</style><link rel="stylesheet" href="/rider/shift.css?v=48"><style>#syncQueue:not([hidden]){background:#fff2ce;color:#583500;border:1px solid #edcb76;font-size:14px}#upcoming button.ack{color:#105842;background:#e1f4eb}#syncQueue p{margin:6px 0}</style><link rel="stylesheet" href="/rider/premium.css?v=52"></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
+</style><link rel="stylesheet" href="/rider/shift.css?v=48"><style>#syncQueue:not([hidden]){background:#fff2ce;color:#583500;border:1px solid #edcb76;font-size:14px}#upcoming button.ack{color:#105842;background:#e1f4eb}#syncQueue p{margin:6px 0}</style><link rel="stylesheet" href="/rider/premium.css?v=53"></head><body style="margin:0;background:#faf7ef"><main class="bgRide">
 <header><div class="brand"><img width="38" height="38" style="border-radius:11px;border:1px solid #ffffff40" src="/rider/scooter-192.png" alt=""><div>Bake &amp; Grill<small>DELIVERY PARTNER</small></div><button id="install" class="accent">Install BG Rider</button></div><section id="installHelp" hidden></section>
 <svg class="loginRoute" aria-hidden="true" viewBox="0 0 118 88" fill="none">
 <path d="M10 70h63c26 0 26-27 6-27H45c-22 0-22-23-2-23h32" stroke="#9de2c6" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>
@@ -39,7 +39,13 @@
 </form>
 <button hidden id="switchRider" data-bn="অন্য নম্বরে লগইন">Use another number</button>
 <button hidden id="alerts" class="primary">Enable notifications & GPS</button>
-<div id="network" hidden role="alert"></div><section id="syncQueue" hidden aria-live="polite"></section><section id="inbox" hidden>
+<div id="network" hidden role="alert"></div><section id="syncQueue" hidden aria-live="polite"></section><dialog id="pickupOffer" aria-labelledby="offerHeading">
+<div class="offerPanel"><img src="/rider/scooter-192.png" width="80" height="80" alt=""><small>BAKE &amp; GRILL</small>
+<h2 id="offerHeading" data-bn="নতুন অর্ডার">New pickup</h2><p id="offerNumber"></p><strong id="offerValue"></strong>
+<p data-bn="যিনি প্রথমে নেবেন তিনিই ডেলিভারি করবেন।">First rider to accept gets this delivery.</p>
+<button type="button" class="primary" id="takeOffer" data-bn="অর্ডার নিন">Accept order</button>
+<button type="button" id="skipOffer" data-bn="পরে দেখব">Not now</button></div></dialog>
+<section id="inbox" hidden>
 <nav id="dock"><button data-tab="0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg><span>Home</span></button><button data-tab="1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v14H4ZM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Orders</span></button><button data-tab="2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15"/></svg><span>Map</span></button><button data-tab="3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v13a2 2 0 0 0 2 2h16V8M21 12h-6v5h6"/></svg><span>Wallet</span></button><button data-tab="4"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></nav>
 <div id="health" role="status"><span id="netChip"></span><span id="gpsChip"></span><span id="pushChip"></span></div>
 <div id="summary">
@@ -56,13 +62,13 @@
 <div class="between"><b class="tripBadge" data-bn="● পথে">● ON THE WAY</b><span id="featureId"></span></div>
 <div class="between"><button type="button" id="featureName"></button><strong id="featureSum"></strong></div>
 <div class="between"><span id="featureAddress"></span><span data-bn="আদায়যোগ্য">To collect</span></div>
-<div id="miniMap"></div><small id="featureEta"></small>
+<button id="planHome" hidden data-bn="স্টপ সাজান">Plan stops</button><div id="miniMap"></div><small id="featureEta"></small>
 <div class="featureActions"><button id="featureRoute" data-bn="রুট">Route</button><button class="primary" id="featurePay" data-bn="পেমেন্ট নিন">Collect payment</button></div></div>
 <details id="planning"><summary data-bn="রুট ও পরের অর্ডার">Route &amp; next order</summary><button id="sort" data-bn="কাছের অর্ডার আগে">Nearest first</button><p class="explain" data-bn="খাবার নিয়ে ডেলিভারি শুরু করুন চাপলে দোকান ও কাস্টমার GPS দেখবেন।">After pickup, tap Out for Delivery to start sharing GPS with the shop and customer.</p>
 <div class="tripTools"><button id="smart" data-bn="রুট সাজান">Plan stops</button><a id="multi" hidden target="_blank" rel="noopener" data-bn="Google Maps খুলুন">Open Google Maps</a></div>
 <small id="routeInfo" role="status"></small>
 <label class="nextSetting"><input type="checkbox" id="autoNext"><span data-bn="পরের অর্ডার নিজে থেকে খুলে GPS শেয়ার করুন">Auto-open next order and share GPS</span></label>
-</details><div id="loadingCards" aria-label="Loading"></div><div id="jobs"></div><div id="upcoming"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
+</details><div id="loadingCards" aria-label="Loading"><i></i><i></i><i></i></div><div id="jobs"></div><div id="upcoming"></div><p hidden id="empty">No orders yet. New deliveries will appear here.</p></div>
 <div hidden id="money"><h2 data-bn="আমার হিসাব">My collections</h2><div class="stats"><div><strong id="dailyCash">—</strong><span data-bn="আজ নগদ">Cash today</span></div><div><strong id="dailyOnline">—</strong><span data-bn="আজ অনলাইন">Online today</span></div></div><div id="openWallet"><span data-bn="দোকানে জমা বাকি">Cash due to shop</span> <b id="dueShop">—</b></div><div id="ledger"></div><p data-bn="সম্পূর্ণ ডেলিভারি · ভারতীয় সময়">Completed deliveries · India time</p></div></section>
 <p id="hint" hidden>GPS is shared with this customer and the shop during this delivery. Keep this screen open. Locking the phone can pause GPS.</p><div id="tripHealth" hidden></div>
 <button id="start" class="primary" hidden disabled>Start GPS sharing</button>
@@ -121,4 +127,4 @@ window.riderRegistration='serviceWorker' in navigator?navigator.serviceWorker.re
 <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js"></script>
 
 <script defer fetchpriority="low" crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.2.1/firebase-functions-compat.js"></script>
-<script defer src="/rider-ledger.js?v=44"></script><script defer src="/functions/rider-stop.js?v=2-bill2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=42"></script><script defer src="/rider/dashboard.js?v=52"></script><script defer fetchpriority="high" src="/rider.js?v=52"></script></body></html>
+<script defer src="/rider-ledger.js?v=53"></script><script defer src="/functions/rider-stop.js?v=2-bill2"></script><script defer src="/google-delivery.js?v=1"></script><script defer src="/rider/maps.js?v=53"></script><script defer src="/rider/dashboard.js?v=53"></script><script defer fetchpriority="high" src="/rider.js?v=53"></script></body></html>

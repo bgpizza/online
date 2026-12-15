@@ -68,7 +68,7 @@
  }
  const phone=auth.currentUser.phoneNumber;
  const prefix='bgPending44:'+auth.currentUser.uid+':',pendingBox=el('syncQueue');
- const sending=new Set(),notes=new Map();
+ const sending=new Set(),notes=new Map(),backoff=new Map();
  let tripResult=null;
  function queued(key){
    try{return JSON.parse(localStorage.getItem(key))}catch{return null}
@@ -98,6 +98,7 @@
  async function syncOne(p,manual=false){
    if(!ready||navigator.onLine===false||sending.has(p.attempt)||!auth.currentUser||auth.currentUser.phoneNumber!==phone)return;
    if(queued(prefix+p.id)?.attempt!==p.attempt)return;
+   if(!manual&&Date.now()<(backoff.get(p.attempt)?.next||0))return;
    if(!manual&&p.review)return; // Only retry a rejected collection after review.
    if(!manual&&Date.now()-p.saved>7200000){
      notes.set(p.attempt,tr('Check with Master before retrying','আবার চেষ্টা করার আগে দোকানে মিলিয়ে নিন'));renderQueue();return;
@@ -107,14 +108,18 @@
      const {data}=await window.riderApp.functions('us-central1').httpsCallable('finishRiderDeliveryV1',{timeout:18000})(p);
      if(!data?.ok)throw Error('No confirmation');
      if(queued(prefix+p.id)?.attempt===p.attempt)localStorage.removeItem(prefix+p.id);
-     notes.delete(p.attempt);
+     notes.delete(p.attempt);backoff.delete(p.attempt);
      tripResult?.(p);
    }catch(err){
      if(['functions/failed-precondition','functions/invalid-argument','functions/permission-denied'].includes(err.code)){
        const gps=err.message?.includes('fresh GPS');
        if(!gps&&queued(prefix+p.id)?.attempt===p.attempt)localStorage.setItem(prefix+p.id,JSON.stringify({...p,review:true}));
        notes.set(p.attempt,gps?tr('Open order and resume GPS','অর্ডার খুলে GPS চালু করুন'):tr('Check with Master · ','দোকানে জানান · ')+err.message);
-     }else notes.set(p.attempt,tr('Waiting for connection · Not confirmed','সংযোগের অপেক্ষা · সিঙ্ক বাকি'));
+     }else{
+       const delay=Math.min(60000,2*(backoff.get(p.attempt)?.delay||2500));
+       backoff.set(p.attempt,{delay,next:Date.now()+delay});
+       notes.set(p.attempt,tr('Not confirmed · Auto retry in ~','সিঙ্ক বাকি · আবার চেষ্টা ~')+(delay/1000)+tr('s',' সেকেন্ড'));
+     }
    }finally{sending.delete(p.attempt);renderQueue()}
  }
  function flush(){if(ready&&navigator.onLine!==false&&!document.hidden)for(const item of entries())syncOne(item)}
@@ -206,9 +211,10 @@
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();renderQueue();flush();
-     window.addEventListener('online',flush);
+     window.addEventListener('online',()=>{backoff.clear();flush()});
+     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pendingBox.hidden)flush()});
      window.addEventListener('storage',e=>{if(e.key?.startsWith(prefix))renderQueue()});
-     setInterval(()=>{if(!pendingBox.hidden)flush()},45000);
+     setInterval(()=>{if(!pendingBox.hidden)flush()},5000);
     }catch(e){stopFeeds();pushTask=null;alerts.disabled=false;alerts.hidden=false;state.textContent=window.Notification?.permission!=='granted'?'Enable notifications in site settings and retry.':e.code===1||e.code===2||e.code===3?'Enable precise GPS and retry.':'Could not connect • '+(e.code||e.message||'Check notifications and GPS');}
  }
  alerts.onclick=enter;
@@ -381,6 +387,7 @@
        queue.append(row);
      }
      }
+     ui.offer?.(pending,pickupBusy,!!leave);
      el('count').textContent=active.length+pending.length;
      for(const [key,c] of cards)if(!active.some(j=>j.id===key&&j.session===c.session)){
        c.off();c.link.remove();cards.delete(key);
@@ -418,7 +425,8 @@
    if(health.hidden)return;
    const age=fresh?Math.max(0,Math.floor((Date.now()-fresh)/1000)):null;
    const gps=age===null?tr('Awaiting GPS sync','GPS সিঙ্কের অপেক্ষা'):tr('Synced ','সিঙ্ক ')+age+tr('s ago',' সেকেন্ড আগে')+(accuracyM!=null?' · ±'+accuracyM+tr(' m',' মি'):'');
-   health.textContent=gps+' · '+(wake&&!wake.released?tr('Screen awake','স্ক্রিন চালু'):tr('Keep screen on','স্ক্রিন চালু রাখুন'));
+   if(health.dataset)health.dataset.signal=age==null||age>45?'lost':accuracyM==null||accuracyM>50?'weak':'good';
+   health.textContent=(age!=null&&accuracyM>50?tr('Low accuracy · ','নির্ভুলতা কম · '):'')+gps+' · '+(wake&&!wake.released?tr('Screen awake','স্ক্রিন চালু'):tr('Keep screen on','স্ক্রিন চালু রাখুন'));
  }
  function keepAwake(){
    if(!document.hidden&&!wake&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{
