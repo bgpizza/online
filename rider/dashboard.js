@@ -154,7 +154,7 @@
        link.km=here&&s.pin?BGMaps.distance(s.pin,here):Infinity;
        const minutes=Math.ceil((link.started+1200000-Date.now())/60000);
        const label=link.querySelector('.estimate');
-       label.textContent=[s.total!=null?'₹'+s.total:'',Number.isFinite(link.km)?link.km.toFixed(1)+tr(' km direct',' কিমি সরাসরি'):'',minutes>0?minutes+tr(' min left',' মিনিট বাকি'):tr('Over 20 min','২০ মিনিট পেরিয়েছে')].filter(Boolean).join(' · ');
+       label.textContent=[s.total!=null?'₹'+s.total+(s.discountPaise>0?tr(' · Discount included ₹',' · ছাড় অন্তর্ভুক্ত ₹')+(s.discountPaise/100).toFixed(2):''):'',Number.isFinite(link.km)?link.km.toFixed(1)+tr(' km direct',' কিমি সরাসরি'):'',minutes>0?minutes+tr(' min left',' মিনিট বাকি'):tr('Over 20 min','২০ মিনিট পেরিয়েছে')].filter(Boolean).join(' · ');
        label.classList.toggle('late',minutes<=0);
        if(minutes<=0&&!link.warned){link.warned=true;ring()}
      }

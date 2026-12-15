@@ -36,4 +36,4 @@ func run()error{
  fmt.Println("Updated. Reopen POS as Owner. In Website orders connect Master once, then select Remember on a private register. Leave both windows open.")
  return nil
 }
-func main(){fmt.Println("Bake & Grill | Windows POS | Register sync 1.0");err:=run();if err!=nil{fmt.Println(err)};if runtime.GOOS=="windows"{fmt.Print("Press Enter to close.");bufio.NewScanner(os.Stdin).Scan()};if err!=nil{os.Exit(1)}}
+func main(){fmt.Println("Bake & Grill | Windows POS | Register sync 2.0");err:=run();if err!=nil{fmt.Println(err)};if runtime.GOOS=="windows"{fmt.Print("Press Enter to close.");bufio.NewScanner(os.Stdin).Scan()};if err!=nil{os.Exit(1)}}
