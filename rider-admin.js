@@ -3,9 +3,9 @@
  panel.innerHTML=`<button id="rClose">Close</button><small>BAKE & GRILL / DISPATCH</small><h2>Riders & collections</h2>
  <select id="rSelect" aria-label="Rider account"></select><p id="rAuto"></p><div id="rFigures"></div>
  <section><label>Rider name<input maxlength="50" id="rName"></label><label>Mobile number<input id="rPhone" type="tel" maxlength="10" placeholder="10 digits"></label>
- <label>Commission per future delivery (₹)<input type="number" min="0" step="0.01" id="rRate"></label><button class="primary" id="rSave">Save & auto-assign</button><button id="rEdit">Save without changing default</button>
+ <label>Commission per future delivery (₹)<input type="number" min="0" step="0.01" id="rRate"></label><button class="primary" id="rSave">Save as direct dispatch fallback</button><button id="rEdit">Save without changing default</button>
  <div class="period"><button id="rPause">Pause</button><button class="danger" id="rRemove">Remove</button></div>
- <button id="rOff">Turn off auto-assignment</button></section>
+ <button id="rOff">Clear direct dispatch fallback</button></section>
  <details id="rDeposit"><summary>Record cash received by shop</summary><input id="rAmount" type="number" min="0.01" step="0.01" placeholder="Cash handed in (₹)"><button id="rBank">Record deposit</button></details><details><summary>Shop payment QR</summary><input aria-label="Shop UPI ID" id="rUpi"><button id="rPay">Update UPI ID</button></details>
  <p>Totals include completed rider collections recorded here. Online payments are manually confirmed. History stays after removal.</p>`;
  document.body.append(panel);
@@ -22,7 +22,7 @@
    el('Phone').disabled=!!r;el('Phone').value=r?p.slice(-10):'';el('Name').value=r?.name||'';
    el('Pause').textContent=r?.active?'Pause':'Resume';
    el('Pause').disabled=el('Remove').disabled=!r;
-   el('Auto').textContent='Auto rider • '+(auto||'Off');
+   el('Auto').textContent='Ready orders go to all online riders • Direct dispatch fallback • '+(auto||'Off');
    if(r)el('Auto').textContent+=(r.onDuty===false?' • Off duty':' • On duty')+' • '+(r.lastAlert||'No alert sent yet');
    const selected=p||auto;
    if(selected)db.collection('riderDevices').doc(selected).get({source:'server'}).then(s=>{
@@ -41,7 +41,7 @@
    select();
    if(auto&&!rows.some(r=>r.id===auto)){
      el('Phone').value=auto.slice(-10);
-     el('Auto').textContent+=' • Account missing. Confirm number and Save & auto-assign.';
+     el('Auto').textContent+=' • Account missing. Confirm number and Save as direct dispatch fallback.';
    }
  }
  el('Select').onchange=select;
@@ -50,7 +50,7 @@
  async function save(assign){
    const n=el('Phone').value.trim(),phone='+91'+n,name=el('Name').value.trim()||'Rider '+n.slice(-4);
    if(!/^[6-9]\d{9}$/.test(n))return alert('Enter a valid mobile number.');
-   if(!confirm('Enable '+phone+(assign?' for automatic delivery assignment?':' as a rider?')))return;
+   if(!confirm('Enable '+phone+(assign?' as fallback for direct dispatch only?':' as a rider?')))return;
    const rate=el('Rate').value.trim();
    if(rate&&!/^\d+(?:\.\d{1,2})?$/.test(rate))return alert('Check commission.');
    const b=db.batch();b.set(account(phone),{name,active:true,...(rate?{commissionPaise:Math.round(Number(rate)*100)}:{})},{merge:true});

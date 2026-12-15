@@ -111,7 +111,7 @@ service cloud.firestore {
     }
     match /riderUpcoming/{id} {
       allow read: if masterUser() || activeCourier(request.auth.token.phone_number)
-        && resource.data.phone == request.auth.token.phone_number;
+        && resource.data.phone in [request.auth.token.phone_number, 'OPEN'];
     }
     match /riderChecks/{id} {
       allow read: if masterUser();
