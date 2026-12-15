@@ -57,6 +57,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  await p.click('.deposits summary')
  assert((await p.locator('.deposits').innerText()).includes('₹100'))
  await p.click('#ledger details:last-child summary')
+ await p.locator('#ledger details:last-child div p').first().waitFor()
  assert((await p.locator('#ledger details:last-child').innerText()).includes('₹250'))
  await p.screenshot({path:'/tmp/riderwallet'+w+'.png',fullPage:true})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))

@@ -51,7 +51,7 @@ window.RiderLedger=(host,phone,onStats)=>{
       const bar=add('meter','',row);bar.max=max;bar.value=b.amount;bar.setAttribute('aria-label',b.label+' '+money(b.amount));
       add('b',money(b.amount),row);add('span','× '+b.count,row);
     }
-    add('small',tr('Commission × deliveries · IST','কমিশন ও ডেলিভারি · ভারতীয় সময়'));
+    add('small',tr('Commission · Delivery count · IST','কমিশন ও ডেলিভারি · ভারতীয় সময়'));
     const days=new Set(list.map(r=>r.date)).size;
     add('p',periods[index]+' · '+tr('Avg. per order ','অর্ডার পিছু গড় ')+(list.length?money(Math.round(commission/list.length)):'—')+' · '+tr('Active days ','কর্মদিবস ')+days);
     const paid=deposits.filter(r=>r.date>=from).sort((a,b)=>b.time-a.time);
@@ -86,7 +86,7 @@ window.RiderLedger=(host,phone,onStats)=>{
     const key=[historyVersion,index,today].join('/');
     if(!details.open||key===rendered)return;
     rendered=key;
-    const history=host.querySelector('details div');history.replaceChildren();
+    const history=details.querySelector('div');history.replaceChildren();
     const all=[...list,...deposits.filter(r=>r.date>=from)].sort((a,b)=>b.time-a.time);
     let offset=0;
     function more(){

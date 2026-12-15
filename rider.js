@@ -101,6 +101,7 @@
    if(!manual&&Date.now()<(backoff.get(p.attempt)?.next||0))return;
    if(!manual&&p.review)return; // Only retry a rejected collection after review.
    if(!manual&&Date.now()-p.saved>7200000){
+     if(notes.get(p.attempt)===tr('Check with Master before retrying','আবার চেষ্টা করার আগে দোকানে মিলিয়ে নিন'))return;
      notes.set(p.attempt,tr('Check with Master before retrying','আবার চেষ্টা করার আগে দোকানে মিলিয়ে নিন'));renderQueue();return;
    }
    sending.add(p.attempt);notes.set(p.attempt,tr('Syncing…','সিঙ্ক হচ্ছে…'));renderQueue();
@@ -210,7 +211,7 @@
      window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING','RIDER_READY'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_READY'?'Ready for pickup • Bake & Grill':p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',icon:'/rider/scooter-192.png',data:{url:'/rider/'}})}});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
-     openWork();renderQueue();flush();
+     renderQueue();openWork();flush();
      window.addEventListener('online',()=>{backoff.clear();flush()});
      document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pendingBox.hidden)flush()});
      window.addEventListener('storage',e=>{if(e.key?.startsWith(prefix))renderQueue()});
