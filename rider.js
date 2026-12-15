@@ -198,7 +198,7 @@
      await Promise.all([register(),gps?.state==='granted'?Promise.resolve():new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:16000,maximumAge:45000,enableHighAccuracy:true}))]);
      alerts.hidden=true;ready=true;
      el('notice').textContent=profile.data().name||'Delivery partner';
-     window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING','RIDER_READY'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_READY'?'Ready for pickup • Bake & Grill':p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',data:{url:'/rider/'}})}});
+     window.riderApp.messaging().onMessage(p=>{if(['RIDER_DISPATCH','RIDER_UPCOMING','RIDER_READY'].includes(p.data?.type)){ring();reg.showNotification(p.data.type==='RIDER_READY'?'Ready for pickup • Bake & Grill':p.data.type==='RIDER_UPCOMING'?'New order • Bake & Grill':'Delivery assigned • Bake & Grill',{body:'Open My deliveries',icon:'/rider/scooter-192.png',data:{url:'/rider/'}})}});
      setInterval(()=>{if(Notification.permission!=='granted')location.reload()},4000);
      navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state!=='granted')location.reload()}}).catch(()=>{});
      openWork();renderQueue();flush();
