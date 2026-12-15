@@ -18,7 +18,7 @@ func patch(src string)(out string,err error){
  s=out
  replace("webLogin,webRefresh,webDisconnect,webOpen,","webLogin,webRefresh,webDisconnect,webLinkBill,webOpen,")
  replace("money(Math.round(Number(o.total)*100)),(linked?", "esc(posSyncLabel(o,linked)),(posCanLink(o)?btn('Link existing bill','webLinkBill',o.orderId)+' ':'')+(linked?")
- if strings.Contains(s,"BG Sync · For PIN")}{replace("BG Sync · For PIN", "BG Sync 2 · For a separate New Sale use Link existing bill. For PIN")}
+ if strings.Contains(s,"BG Sync · For PIN"){replace("BG Sync · For PIN", "BG Sync 2 · For a separate New Sale use Link existing bill. For PIN")}
  out=s
  }}()
  if strings.Contains(s,"BG Register Link 20261215"){region("function posBillData(","let webStockBusy=",bills+"\n");return s,nil}
