@@ -65,3 +65,30 @@ html:not([data-page="1"]) #mapOpen{display:none}
 .onShift:not(.onTrip) .bgRide header #state{font-size:12px}
 .onShift .bgRide #inboxBell{cursor:pointer}
 #featured #miniMap a{padding:0;background:none;margin:0;width:auto;display:inline}
+#pickupOffer{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;box-sizing:border-box;overflow:auto;border:0;border-radius:0;color:#fff;background:radial-gradient(circle at 50% 20%,#1a6550,#073c30 55%,#06291f);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+#pickupOffer[open]{display:grid;place-items:center}
+#pickupOffer .offerPanel{width:min(100%,380px);text-align:center}
+#pickupOffer img{display:block;margin:0 auto 24px;border-radius:24px;box-shadow:0 0 0 10px #ffffff0d,0 0 0 21px #ffffff08}
+#pickupOffer small{color:#ffd064;letter-spacing:.15em}
+#pickupOffer h2{color:white;font-size:30px;margin:14px 0 4px}
+#pickupOffer strong{font-size:42px;letter-spacing:-.03em}
+#pickupOffer p{color:#d0eae2;line-height:1.6}
+#pickupOffer button{min-height:56px;width:100%;border:0;border-radius:17px}
+#pickupOffer #takeOffer{background:#ffd05c;color:#103a2e}
+#pickupOffer #skipOffer{background:#ffffff18;color:white}
+#tripHealth[data-signal="good"]{background:#ddf8e8;color:#114d32;border-left:5px solid #149259}
+#tripHealth[data-signal="weak"]{background:#fff1ce;color:#704700;border-left:5px solid #eba821}
+#tripHealth[data-signal="lost"]{background:#ffebe3;color:#872910;border-left:5px solid #b74b21}
+#ledger .insights,#ledger .deposits{padding:14px;margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;color:var(--ink)}
+#ledger .insights div{display:grid;align-items:center;grid-template-columns:46px 1fr auto auto;gap:8px;margin:14px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.insights meter{width:100%;min-width:0;height:18px}
+.insights meter::-webkit-meter-bar{background:var(--wash);border:none}
+.insights meter::-webkit-meter-optimum-value{background:#1d9972;border-radius:8px}
+#ledger .insights small,#ledger .insights p,#ledger .deposits p{font-size:13px;color:var(--mute);letter-spacing:normal;line-height:1.5}
+#planHome{margin:10px 0 0;padding:9px;background:var(--wash);color:var(--ink);font-size:14px}
+#loadingCards{padding:18px}
+#loadingCards i{display:block;background:var(--line);border-radius:12px;height:13px;margin-bottom:14px;width:66%}
+#loadingCards i:nth-child(2){width:91%}
+#loadingCards i:last-child{width:44%}
+@media(prefers-reduced-motion:no-preference){#pickupOffer[open] .offerPanel,#upcoming .offer{animation:rideIn .25s ease-out}@keyframes rideIn{from{opacity:0;transform:translateY(14px)}}}
+@media(prefers-reduced-motion:reduce){#loadingCards{animation:none}}

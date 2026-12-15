@@ -68,7 +68,7 @@
    const km=distance(p,a.pin);
    if(km<.035){a.info.textContent='Near delivery pin';a.line?.setMap(null);a.at=0;return}
    if(a.at&&Date.now()-a.at<90000)return;
-   if(a.last&&a.path&&distance(p,a.last)<.1)return;
+   if(a.last&&a.path&&distance(p,a.last)<.1&&Date.now()-a.at<300000)return;
    const stamp=a.at=Date.now();a.last=p;
    a.info.textContent=km.toFixed(2)+' km · Direct distance';
    try{
@@ -81,7 +81,9 @@
      a.line?.setMap(null);a.path=r.path;
      a.line=new google.maps.Polyline({map:a.m,path:a.path,strokeColor:'#126547',strokeWeight:6,strokeOpacity:.9});
      if(!a.fitted){fit(a.m,a.path);a.fitted=true}
-     a.info.textContent=(r.distanceMeters/1000).toFixed(1)+' km · ~'+Math.max(1,Math.ceil(r.durationMillis/60000))+' min';
+     const bn=document.documentElement.lang==='bn';
+     const eta=new Date(stamp+r.durationMillis).toLocaleTimeString(bn?'bn-IN':'en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'});
+     a.info.textContent=(r.distanceMeters/1000).toFixed(1)+' km · ~'+Math.max(1,Math.ceil(r.durationMillis/60000))+(bn?' মিনিট · সম্ভাব্য আগমন ':' min · ETA ')+eta;
    }catch{
      if(active===a&&a.at===stamp){a.line?.setMap(null);a.path=null;a.info.textContent=km.toFixed(2)+' km · Direct distance only'}
    }

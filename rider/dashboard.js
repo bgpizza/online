@@ -134,6 +134,7 @@
    let plan=[],revision=0;
    const smart=el('smart'),info=el('routeInfo'),multi=el('multi');
    const key=p=>JSON.stringify([p.id,p.pin?.lat,p.pin?.lon]);
+   el('planHome').onclick=()=>{show(1);el('planning').open=true;smart.click()};
    function reset(){
      revision++;plan=[];info.textContent='';multi.hidden=true;smart.disabled=false;
    }
@@ -151,6 +152,18 @@
          pool.sort((a,b)=>BGMaps.distance(from,a.pin)-BGMaps.distance(from,b.pin));
          ordered.push(pool.shift());from=ordered.at(-1).pin;
        }
+       // Improve the open path without adding a return trip or another API request.
+       if(ordered.length<=26)for(let pass=0;pass<4;pass++){
+         let changed=false;
+         for(let i=0;i<ordered.length-1;i++)for(let j=i+1;j<ordered.length;j++){
+           const a=i?ordered[i-1].pin:here,b=ordered[i].pin,c=ordered[j].pin,d=ordered[j+1]?.pin;
+           const dist=BGMaps.distance;
+           if(dist(a,c)+(d?dist(b,d):0)+.005<dist(a,b)+(d?dist(c,d):0)){
+             ordered.splice(i,j-i+1,...ordered.slice(i,j+1).reverse());changed=true;
+           }
+         }
+         if(!changed)break;
+       }
        if(ordered.length<2){info.textContent=tr('Need two pinned stops','দুটি পিন প্রয়োজন');return}
        const xy=p=>({lat:p.lat,lng:p.lon});
        let route=ordered,source=tr('Direct distance','সরাসরি দূরত্ব');
@@ -163,7 +176,7 @@
          const r=routes[0],indices=r.optimizedIntermediateWaypointIndices??(via.length===1?[0]:[]);
          if(indices.length===via.length&&new Set(indices).size===via.length&&indices.every(i=>via[i])&&r.distanceMeters){
            route=[...indices.map(i=>via[i]),ordered.at(-1)];
-           source='Google Maps · '+(r.distanceMeters/1000).toFixed(1)+' km';
+           source='Google Maps · '+(r.distanceMeters/1000).toFixed(1)+' km'+(Number.isFinite(r.durationMillis)?' · ~'+Math.max(1,Math.ceil(r.durationMillis/60000))+tr(' min driving',' মিনিট যাত্রা'):'');
          }
        }catch{}
        if(rev!==revision)return;
@@ -196,6 +209,7 @@
      });
      const pins=points.filter(p=>p.pin);
      smart.hidden=pins.length<2;
+     el('planHome').hidden=smart.hidden;
      multi.hidden=true;
      if(plan.length){
        const valid=pins.filter(p=>plan.includes(key(p)));
@@ -215,16 +229,24 @@
    });
    const check=el('checkPwa');
    if(check){
-     const version=52;
+     const version=53;
      el('pwaInfo').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?tr('Installed','ইনস্টল করা আছে'):tr('Browser','ব্রাউজার'))+' · BG Rider '+version;
-     check.onclick=async()=>{
-       if(check.disabled)return;
+     const idle=()=>!document.hidden&&!el('inbox').hidden&&!root.classList.contains('onTrip')&&!el('jobs').children.length&&!el('upcoming').children.length&&el('syncQueue').hidden&&el('loadingCards').hidden&&!el('pickupOffer').open&&navigator.onLine!==false&&page===0;
+     async function checkVersion(auto=false){
+       if(check.disabled||(auto&&!idle()))return;
        const msg=el('updateResult');
        check.disabled=true;msg.textContent=tr('Checking…','দেখছি…');
        try{
          const r=await fetch('/rider/index.html?v='+Date.now(),{cache:'no-store'});
          const next=Number((await r.text()).match(/\/rider\.js\?v=(\d+)/)?.[1]);
          if(!r.ok||!next)throw Error();
+         if(next>version&&auto&&idle()){
+           const flag='bgAutoReload:'+next;
+           if(!sessionStorage.getItem(flag)){
+             sessionStorage.setItem(flag,'1');
+             location.replace('/rider/?v='+next);return;
+           }
+         }
          if(next<=version)msg.textContent=tr('Up to date','সর্বশেষ ভার্সন চলছে');
          else{
            msg.textContent=tr('Update available. Reload when ready.','নতুন ভার্সন এসেছে। সুবিধামতো রিলোড করুন।');
@@ -233,7 +255,11 @@
          }
        }catch{msg.textContent=tr('Check internet and retry','ইন্টারনেট দেখে আবার চেষ্টা করুন')}
        finally{check.disabled=false}
-     };
+     }
+     check.onclick=()=>checkVersion();
+     setTimeout(()=>checkVersion(true),20000);
+     setInterval(()=>checkVersion(true),15*60000);
+
    }
    const tab=Number(new URLSearchParams(location.search).get('tab'));
    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el('inbox').hidden)locate()});
@@ -242,7 +268,32 @@
    RiderLedger(el('ledger'),phone,s=>{
      for(const [key,value] of Object.entries({dailyTotal:s.total,earned:s.commission,completed:s.count,dailyCash:s.cash,dailyOnline:s.online,dueShop:s.due}))el(key).textContent=value;
    });
-   return {render,show};
+   const modal=el('pickupOffer'),skipped=new Set();
+   let current='',offers=[],busy='',away=false;
+   function dismiss(){if(current)skipped.add(current);current='';modal.close()}
+   el('skipOffer').onclick=dismiss;
+   modal.oncancel=e=>{e.preventDefault();dismiss()};
+   function offer(list,lock,leaving){
+     offers=list;busy=lock;away=leaving;
+     const row=list.find(o=>o.phone==='OPEN'&&o.assignment&&o.total!=null&&!skipped.has(o.assignment));
+     if(!row||lock||leaving||document.hidden||root.classList.contains('onTrip')||!el('syncQueue').hidden||navigator.onLine===false){
+       if(modal.open)modal.close();current='';return;
+     }
+     if(!modal.showModal)return;
+     current=row.assignment;
+     el('offerNumber').textContent='#'+row.id.slice(-6);
+     el('offerValue').textContent='₹'+Number(row.total).toLocaleString('en-IN',{maximumFractionDigits:2});
+     el('takeOffer').onclick=()=>{
+       const index=offers.findIndex(o=>o.assignment===current&&o.phone==='OPEN');
+       const target=el('upcoming').children[index]?.querySelector('button.primary');
+       if(!target||target.disabled||busy||away||navigator.onLine===false)return;
+       dismiss();show(1);target.click();
+     };
+     if(!modal.open){modal.showModal();el('skipOffer').focus()}
+   }
+   document.addEventListener('visibilitychange',()=>offer(offers,busy,away));
+   window.addEventListener('offline',()=>{if(modal.open)modal.close()});
+   return {render,show,offer};
  }
  window.BGUI={tr,ring,setup};
 })();
