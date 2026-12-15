@@ -186,7 +186,7 @@
    });
    const check=el('checkPwa');
    if(check){
-     const version=48;
+     const version=49;
      el('pwaInfo').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?tr('Installed','ইনস্টল করা আছে'):tr('Browser','ব্রাউজার'))+' · BG Rider '+version;
      check.onclick=async()=>{
        if(check.disabled)return;

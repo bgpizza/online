@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
   const path=url.pathname;
   // Only the public rider shell is reusable. Never cache order data or auth responses.
   if(req.mode==='navigate'&&(path==='/rider/'||path==='/rider/index.html')){
-    const shell=new URL('/rider/index.html?release=48',url.origin).href;
+    const shell=new URL('/rider/index.html?release=49',url.origin).href;
     const cachePromise=caches.open(CACHE);
     let save;
     const fresh=fetch(req).then(response=>{
@@ -107,11 +107,11 @@ if (typeof firebase !== 'undefined' && firebase.messaging) {
         body:data.body,tag:'rider-help-'+data.orderId,icon:'./assets/icon-192.png',data:{url:'./master.html'}
       });
       if(data.type==='RIDER_READY')return self.registration.showNotification('Bake & Grill • Ready for pickup',{
-        body:'Collect the order, then tap Out for Delivery.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
+        body:'Collect the order, then tap Out for Delivery.',icon:'/rider/scooter-192.png',data:{url:'./rider/'}
       });
       if(data.type==='RIDER_DISPATCH'||data.type==='RIDER_UPCOMING'){
         return self.registration.showNotification(data.type==='RIDER_UPCOMING'?'Bake & Grill • New order':'Bake & Grill • Delivery assigned',{
-          body:'Open your rider inbox to see assigned orders.',icon:'./assets/icon-192.png',data:{url:'./rider/'}
+          body:'Open your rider inbox to see assigned orders.',icon:'/rider/scooter-192.png',data:{url:'./rider/'}
         });
       }
       if (data.type === 'OFFER_PUSH' && data.offerId && data.title) {
