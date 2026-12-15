@@ -25,7 +25,7 @@
  #dispatchReviews .dispatchRow{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
  #dispatchReviews .dispatchRow .act{grid-column:1/-1}
  #dispatchReviews .dispatchRow>div:nth-child(2){text-align:right;max-width:135px}
- #dispatchReviews .dispatchRow strong{font-size:14px}
+ #dispatchReviews .dispatchRow strong{font-size:13px;letter-spacing:-.015em}
  #dispatchReviews .tag{font-size:12px}
 }
 @container(max-width:360px){
