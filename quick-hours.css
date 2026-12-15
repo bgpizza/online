@@ -16,3 +16,4 @@
 #quickHours .hoursManual{border-top:1px solid #dae6df;padding-top:16px;flex-wrap:wrap}
 #quickHours button:disabled{opacity:.6}
 @media(max-width:400px){#quickHours .shop-hours-fields{grid-template-columns:1fr}#quickHours{padding:18px}}
+#quickHours #shopHoursForm{display:block;padding:0;border:0;min-width:0}#quickHours .shop-hours-actions{padding:0}#quickHours #shopHoursStatus:empty{display:none}
