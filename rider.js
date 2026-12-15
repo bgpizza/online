@@ -326,7 +326,7 @@
      const pending=upcoming.filter(o=>o.status==='READY'&&!active.some(j=>j.id===o.id));
      if(!leave)state.textContent=pending.length?pending.length+tr(' ready for pickup','টি পিকআপের জন্য প্রস্তুত'):active.length?active.length+tr(' out for delivery','টি ডেলিভারি চলছে'):tr('Connected • Waiting for orders','সংযুক্ত • অর্ডারের অপেক্ষা');
      const queue=el('upcoming');
-     const signature=JSON.stringify([pickupBusy,pending.map(o=>[o.id,o.assignment,o.name,o.total,!!o.ackAt])]);
+     const signature=JSON.stringify([pickupBusy,pending.map(o=>[o.id,o.assignment,o.name,o.total,o.discountPaise,!!o.ackAt])]);
      if(queue.dataset.rendered!==signature){
      queue.dataset.rendered=signature;queue.replaceChildren();
      for(const o of pending){
@@ -334,6 +334,7 @@
        const title=document.createElement('strong'),info=document.createElement('p'),go=document.createElement('button');
        title.textContent=(o.name||tr('Customer','কাস্টমার'))+' · #'+o.id.slice(-6);
        info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total: o.total===null?' · Check bill with shop':'');
+       if(o.discountPaise>0)info.textContent+=tr(' · Discount included ₹',' · ছাড় অন্তর্ভুক্ত ₹')+(o.discountPaise/100).toFixed(2);
        go.className='primary';go.disabled=!!pickupBusy||o.total===null;
        go.textContent=pickupBusy===o.id?tr('Starting…','শুরু হচ্ছে…'):tr('Out for Delivery','ডেলিভারি শুরু করুন');
        go.onclick=()=>depart(o);
@@ -574,6 +575,7 @@
      const node=document.createElement(tag);node.textContent=value;node.className=style;dest.append(node);return node;
    }
    line('h2',(d.name||'Customer')+' · #'+id.slice(-6));
+   if(d.discountPaise>0)line('p',tr('POS discount included ₹','POS ছাড় অন্তর্ভুক্ত ₹')+(d.discountPaise/100).toFixed(2));
    line('p',d.address||'Address unavailable • Call customer');
    if(d.landmark&&!d.address?.includes(d.landmark))line('p',tr('Landmark • ','কাছাকাছি • ')+d.landmark);
    if(d.instructions)line('p',d.instructions,'note');

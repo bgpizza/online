@@ -11,9 +11,27 @@ var bills string
 func patch(src string)(out string,err error){
  defer func(){if e:=recover();e!=nil{out="";err=fmt.Errorf("Unsupported register (%v). No change made.",e)}}()
  s:=strings.ReplaceAll(src,"\r\n","\n")
- if strings.Contains(s,"BG Register Link 20261215"){return "",fmt.Errorf("Update already installed.")}
+ if strings.Contains(s,"BG Bill Sync v2"){return "",fmt.Errorf("Update already installed.")}
  replace:=func(a,b string){if strings.Count(s,a)!=1{panic(a)};s=strings.Replace(s,a,b,1)}
  region:=func(a,b,c string){i:=strings.Index(s,a);if i<0{panic(a)};j:=strings.Index(s[i:],b);if j<0{panic(b)};s=s[:i]+c+s[i+j:]}
+ defer func(){if err==nil{
+ s=out
+ replace("webLogin,webRefresh,webDisconnect,webOpen,","webLogin,webRefresh,webDisconnect,webLinkBill,webOpen,")
+ replace("money(Math.round(Number(o.total)*100)),(linked?", "esc(posSyncLabel(o,linked)),(posCanLink(o)?btn('Link existing bill','webLinkBill',o.orderId)+' ':'')+(linked?")
+ if strings.Contains(s,"BG Sync · For PIN")}{replace("BG Sync · For PIN", "BG Sync 2 · For a separate New Sale use Link existing bill. For PIN")}
+ out=s
+ }}()
+ if strings.Contains(s,"BG Register Link 20261215"){region("function posBillData(","let webStockBusy=",bills+"\n");return s,nil}
+ if !strings.Contains(s,"posSession")&&strings.Contains(s,"const posBridgeOrigin='https://bakeandgrill.in';")&&strings.Contains(s,"const loyaltyDiscount=")&&strings.Contains(s,"const redeemedPoints="){
+ replace("popup.postMessage({type:'bg-pos-hello',nonce},posBridgeOrigin)","popup.postMessage({type:'bg-pos-hello',nonce,billSync:2},posBridgeOrigin)")
+ replace("pair=2&promo=20261126","pair=6&promo=20261215")
+ replace("['runQuery','batchGet','commit']","['runQuery','batchGet','commit','syncPosBill']")
+ replace("return {...order,orderId:id,updateTime:row.document.updateTime}","return {...order,orderId:id,posDocId:row.document.name.split('/').pop(),updateTime:row.document.updateTime}")
+ replace("Orders check every 5 seconds","BG Sync 2 · For a separate New Sale use Link existing bill. Orders check every 5 seconds")
+ legacy:=strings.NewReplacer("posSession","webSession","isOwner()","Boolean(webSession)").Replace(bills)
+ region("async function syncWebsiteReceipts()","let webStockBusy=",legacy+"\n")
+ return s,nil
+ }
  for _,v:=range []string{"function endPosSession()", "const isOwner=", "function closeWebPair()", "const orderTotal =", "const loyaltyDiscount=", "const redeemedPoints=", "function webPost(", "function receiveWebMessage(", "function syncWebsiteReceipts()", "function webPublishStock(", "function refreshPosActivity()", "function loginPos("}{if !strings.Contains(s,v){panic(v)}}
  start:="function webLogin("
  if strings.Contains(s,"function savedAutoRegisterKey()"){start="function savedAutoRegisterKey()"}

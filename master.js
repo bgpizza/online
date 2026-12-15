@@ -301,7 +301,7 @@ function posReceiptSummary(order){
   const receipt=order.posReceipt;
   if(receipt?.state==="loaded")return '<div class="order-meta"><span>POS</span><b>Loaded into register</b></div>';
   if((receipt?.state==="billed"||receipt?.state==="voided")&&receipt.billNumber){
-    const label=receipt.state==="voided"?"POS bill voided":"Receipt in POS";
+    const label=receipt.state==="voided"?"POS bill voided":Number.isSafeInteger(receipt.totalPaise)?"POS amount synced":"POS amount pending";
     return `<div class="order-meta"><span>${label}</span><b>${esc(receipt.billNumber)}</b></div>`;
   }
   return '';
@@ -761,7 +761,7 @@ function orderCardHtml(order) {
       <summary class="operations-order-summary">
         <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : scheduled ? "Scheduled delivery" : "Delivery"}</small></span>
         <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
-        <span class="desk-amount">${order.posReceipt?.state==='voided'?'POS void':amount(BGRiderStop.payable(order))}</span>
+        <span class="desk-amount">${order.posReceipt?.state==='voided'?'POS void':(order.posReceipt?.state==='billed'?(Number.isSafeInteger(order.posReceipt.totalPaise)?'POS ':'POS pending · Web '):'')+amount(BGRiderStop.payable(order))}</span>
         ${order.deliveryCollection ? `<span>Cash ₹${(order.deliveryCollection.cashPaise/100).toFixed(2)} · Online ₹${(order.deliveryCollection.onlinePaise/100).toFixed(2)}</span>` : ''}<span>${esc(operationsTime(order.createdAt))}</span>
         <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b>${order.status === "CANCELLED" ? `<small>Cancelled by ${cancellationSource(order)}</small>` : ""}</span>
         <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || scheduled || "—")}</span>

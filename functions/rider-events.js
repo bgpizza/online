@@ -122,8 +122,8 @@ exports.riderEventV1=onCall(async req=>{
 });
 
 function readyCard(order,phone){
-  const {name,total}=stop(order);
-  return {phone,status:'READY',name,total,assignment:randomUUID(),updated:FieldValue.serverTimestamp()};
+  const {name,total,discountPaise}=stop(order);
+  return {phone,status:'READY',name,total,discountPaise,assignment:randomUUID(),updated:FieldValue.serverTimestamp()};
 }
 exports.createRiderPickup=master=>onCall(async req=>{
   const {id,assign,assignment}=req.data||{};

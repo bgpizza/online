@@ -27,12 +27,16 @@ exports.create=master=>onCall({enforceAppCheck:true},async req=>{
     const fraction=(String(d.updateTime).match(/\.(\d+)Z$/)||[])[1]||'';
     if(snap.updateTime.seconds!==Math.floor(Date.parse(d.updateTime)/1000)||snap.updateTime.nanoseconds!==Number(fraction.padEnd(9,'0')))
       throw new HttpsError('aborted','Order changed. Refresh and retry.');
+    if(d.manualLink===true){
+      const matches=await t.get(db.collection('orders').where('posReceipt.billNumber','==',r.billNumber).limit(2));
+      if(matches.docs.some(x=>x.id!==d.id))throw new HttpsError('already-exists','Bill linked to a different order.');
+    }
     const target=o.orderType==='takeaway'?null:o.status==='READY'?'riderUpcoming':o.status==='OUT FOR DELIVERY'?'riderStops':null;
     const card=target?db.doc(target+'/'+d.id):null;
     const exists=card&&(await t.get(card)).exists;
     const next=stop({...o,posReceipt:r});
     t.update(ref,{posReceipt:r});
-    if(exists)t.update(card,{total:next.total});
+    if(exists)t.update(card,{total:next.total,discountPaise:next.discountPaise});
     return {ok:true};
   });
 });

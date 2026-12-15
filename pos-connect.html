@@ -20,7 +20,7 @@ const origin='https://firestore.googleapis.com/v1/';
 let connected=false, allowedOrigin=null, posAuth, posCheck;
 const download=document.getElementById('downloadOrders');
 const help=document.getElementById('pairHelp');
-let registerKey='';
+let registerKey='',legacyBills=false;
 function portal() {
   if(!posAuth){
     const app=firebase.initializeApp(globalThis.FIREBASE_CONFIG,registerKey?'BGTrustedRegister-'+registerKey:'BakeGrillPOSConnection');
@@ -51,6 +51,7 @@ window.addEventListener('message',async event=>{
   if(m.type==='bg-pos-hello'&&allowedOrigin===null&&
       trustedPosOrigin(event.origin)){
     allowedOrigin=event.origin;
+    legacyBills=registerOrigin(event.origin)&&m.billSync===2;
     send({type:'bg-pos-ready'});
     if(!posAuth && registerOrigin(event.origin) && /^[a-f0-9]{64}$/.test(m.registerKey)){
       registerKey=m.registerKey;
@@ -76,7 +77,7 @@ window.addEventListener('message',async event=>{
       }
     }
     if(connected){
-      status.textContent='Connected. Leave this window open and return to POS.';
+      status.textContent=(registerOrigin(allowedOrigin)&&!registerKey&&!legacyBills?'Connected for orders only. Install BG Sync 2 to send POS bill amounts.':'Connected. Leave this window open and return to POS.');
       send({type:'bg-pos-connected',remembered:!!registerKey&&localStorage.getItem('bgTrustedKey')===registerKey});
     }
     return;
@@ -96,7 +97,8 @@ window.addEventListener('message',async event=>{
   }
   if(allowedOrigin===null){
     allowedOrigin=event.origin;
-    status.textContent='Connected. Leave this window open and return to POS.';
+    legacyBills=registerOrigin(event.origin)&&m.billSync===2;
+    status.textContent=(registerOrigin(allowedOrigin)&&!registerKey&&!legacyBills?'Connected for orders only. Install BG Sync 2 to send POS bill amounts.':'Connected. Leave this window open and return to POS.');
   }
   try{
     const result=await requestWebsite(m.operation,m.body);
@@ -108,7 +110,7 @@ async function requestWebsite(operation,body) {
   if(user?.uid!==masterUid)throw Error('Master sign-in has ended.');
   const [identity,attestation]=await Promise.all([user.getIdToken(),posCheck.getToken(false)]);
   if(operation==='syncPosBill'){
-    if(!registerOrigin(allowedOrigin)||!registerKey)throw Error('Pair the updated register first.');
+    if(!registerOrigin(allowedOrigin)||(!registerKey&&!legacyBills))throw Error('Pair the updated register first.');
     const res=await fetch('https://us-central1-bake-grill.cloudfunctions.net/syncPosBillV1',{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+identity,'X-Firebase-AppCheck':attestation.token},
       body:JSON.stringify({data:body}),signal:AbortSignal.timeout(15000)});
@@ -153,7 +155,7 @@ function validVariantLimits(value){
 }
 function validOperation(operation,body){
   if(!body||typeof body!=='object')return false;
-  if(operation==='syncPosBill')return registerOrigin(allowedOrigin)&&!!registerKey&&
+  if(operation==='syncPosBill')return registerOrigin(allowedOrigin)&&(!!registerKey||legacyBills)&&
     ['billed','voided'].includes(body.state)&&['id','orderId','billNumber'].every(k=>typeof body[k]==='string'&&/^[-\w]{1,128}$/.test(body[k]))&&
     typeof body.updateTime==='string'&&['totalPaise','discountPaise','loyaltyPaise','points'].every(k=>Number.isSafeInteger(body[k])&&body[k]>=0);
   if(operation==='runQuery'){
@@ -244,7 +246,7 @@ form.addEventListener('submit',async event=>{
     if(remember)localStorage.setItem('bgTrustedKey',registerKey);
     connected=true;form.reset();form.hidden=true;download.hidden=!!registerKey;
     const paired=canPair&&allowedOrigin!==null;
-    status.textContent=paired?'Connected. Leave this window open and return to POS.':'Signed in. Download the order file and import it in POS.';
+    status.textContent=paired?(registerOrigin(allowedOrigin)&&!registerKey&&!legacyBills?'Connected for orders only. Install BG Sync 2 to send POS bill amounts.':'Connected. Leave this window open and return to POS.'):'Signed in. Download the order file and import it in POS.';
     if(paired)send({type:'bg-pos-connected',remembered:!!registerKey&&localStorage.getItem('bgTrustedKey')===registerKey});
     else announcePairing();
   }catch(error){status.textContent=stage+' failed: '+String(error.code||error.message||'Check sign-in and internet.');}

@@ -27,7 +27,9 @@
   function stop(o){
     const c=o.customerLocation||{},a=o.addressDetails||c.addressDetails||{};
     const address=[o.deliveryAddress,o.address,o.fullAddress,c.fullAddress,c.formattedAddress,c.address,a.formattedAddress,a.address].find(s=>typeof s==='string'&&s.trim()&&!/^https?:/i.test(s))||[a.houseNumber||a.house,a.building,a.street||a.road,a.area||a.village,a.pincode].filter(Boolean).join(', ');
-    return {version:2,name:String(o.name||o.customerName||''),phone:String(o.phone||''),alternatePhone:String(o.alternatePhone||''),address,landmark:String(a.landmark||o.landmark||''),instructions:String(o.orderInstructions||''),pin:pin(o),total:o.posReceipt?.state==='voided'?null:payable(o)||0};
+    const r=o.posReceipt;
+    const discountPaise=r?.state==='billed'&&Number.isSafeInteger(r.totalPaise)&&Number.isSafeInteger(r.discountPaise)?r.discountPaise:0;
+    return {discountPaise,version:2,name:String(o.name||o.customerName||''),phone:String(o.phone||''),alternatePhone:String(o.alternatePhone||''),address,landmark:String(a.landmark||o.landmark||''),instructions:String(o.orderInstructions||''),pin:pin(o),total:o.posReceipt?.state==='voided'?null:payable(o)||0};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={stop,pin,payable};
   else window.BGRiderStop={stop,pin,payable};
