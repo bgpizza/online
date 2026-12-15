@@ -125,6 +125,10 @@
  let ready=false;
  // Start live reads during device registration. Keep the inbox gated until both permissions pass.
  const feeds=new Map();
+ function inboxQuery(name){
+   const q=db.collection(name);
+   return name==='riderUpcoming'?q.where('phone','in',[phone,'OPEN']):q.where('phone','==',phone);
+ }
  function warmInbox(){
    if(id||feeds.size)return;
    for(const name of ['riderJobs','riderUpcoming']){
@@ -133,7 +137,7 @@
        if(entry.handlers)entry.handlers[ok?0:1](value);
        else entry.last=[ok,value];
      }
-     entry.stop=db.collection(name).where('phone','==',phone).onSnapshot({includeMetadataChanges:true},s=>receive(true,s),err=>receive(false,err));
+     entry.stop=inboxQuery(name).onSnapshot({includeMetadataChanges:true},s=>receive(true,s),err=>receive(false,err));
    }
  }
  function connect(name,onData,onError){
@@ -160,13 +164,13 @@
  }
  const gpsPermission=navigator.permissions?.query({name:'geolocation'}).catch(()=>null);
  el('switchRider').hidden=false;
- let profile,profileReady=false;
+ let profile,profileReady=false,refreshDuty=()=>{};
  const verified=new Promise((resolve,reject)=>{
    const warning=setTimeout(()=>{if(!profileReady)state.textContent=tr('Still connecting. Check internet and refresh.','সংযোগ হচ্ছে। ইন্টারনেট দেখে রিফ্রেশ করুন।')},10000);
    account.onSnapshot({includeMetadataChanges:true},snap=>{
      if(snap.metadata.fromCache)return;
      if(profileReady&&!snap.data()?.active){location.reload();return}
-     clearTimeout(warning);profile=snap;profileReady=true;resolve(snap);
+     clearTimeout(warning);profile=snap;profileReady=true;refreshDuty();resolve(snap);
    },err=>{clearTimeout(warning);if(profileReady)location.reload();else reject(err)});
  });
  if(window.Notification?.permission==='granted'){
@@ -295,7 +299,7 @@
    el('refreshInbox').onclick=async()=>{
      const button=el('refreshInbox');button.disabled=true;
      try{
-       const [live,next]=await Promise.all(['riderJobs','riderUpcoming'].map(n=>db.collection(n).where('phone','==',phone).get({source:'server'})));
+       const [live,next]=await Promise.all(['riderJobs','riderUpcoming'].map(n=>inboxQuery(n).get({source:'server'})));
        jobs=live.docs.map(d=>({id:d.id,...d.data()})).filter(j=>j.started).sort((a,b)=>b.started.toMillis()-a.started.toMillis());
        upcoming=next.docs.map(d=>({id:d.id,...d.data()}));draw();
      }catch{state.textContent='Could not refresh • Check connection'}finally{button.disabled=false}
@@ -317,16 +321,17 @@
      }catch(e){alert(e.message||tr('Refresh your orders','অর্ডার রিফ্রেশ করুন'))}
      finally{pickupBusy='';draw()}
    }
+   refreshDuty=()=>{if(!leave)draw()};
    connect('riderUpcoming',s=>{
      upcoming=s.metadata.fromCache?[]:s.docs.map(d=>({id:d.id,...d.data()}));
      draw();
    },()=>{upcoming=[];draw()});
    function draw(){
      const active=jobs.filter(j=>Date.now()-j.started.toMillis()<7200000);
-     const pending=upcoming.filter(o=>o.status==='READY'&&!active.some(j=>j.id===o.id));
+     const pending=upcoming.filter(o=>o.status==='READY'&&(o.phone!=='OPEN'||profile.data().onDuty!==false)&&!active.some(j=>j.id===o.id));
      if(!leave)state.textContent=pending.length?pending.length+tr(' ready for pickup','টি পিকআপের জন্য প্রস্তুত'):active.length?active.length+tr(' out for delivery','টি ডেলিভারি চলছে'):tr('Connected • Waiting for orders','সংযুক্ত • অর্ডারের অপেক্ষা');
      const queue=el('upcoming');
-     const signature=JSON.stringify([pickupBusy,pending.map(o=>[o.id,o.assignment,o.name,o.total,o.discountPaise,!!o.ackAt])]);
+     const signature=JSON.stringify([pickupBusy,pending.map(o=>[o.id,o.phone,o.assignment,o.name,o.total,o.discountPaise,!!o.ackAt])]);
      if(queue.dataset.rendered!==signature){
      queue.dataset.rendered=signature;queue.replaceChildren();
      for(const o of pending){
@@ -335,11 +340,26 @@
        title.textContent=(o.name||tr('Customer','কাস্টমার'))+' · #'+o.id.slice(-6);
        info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total: o.total===null?' · Check bill with shop':'');
        if(o.discountPaise>0)info.textContent+=tr(' · Discount included ₹',' · ছাড় অন্তর্ভুক্ত ₹')+(o.discountPaise/100).toFixed(2);
+       if(o.phone==='OPEN'){
+         title.textContent=tr('Available order','নতুন অর্ডার')+' · #'+o.id.slice(-6);
+         go.className='primary';go.disabled=!!pickupBusy||o.total===null;
+         go.textContent=pickupBusy===o.id?tr('Accepting…','নেওয়া হচ্ছে…'):tr('Accept order','অর্ডার নিন');
+         go.onclick=async()=>{
+           if(pickupBusy||leave)return;
+           pickupBusy=o.id;draw();
+           try{
+             await window.riderApp.functions('us-central1').httpsCallable('riderPickupV1')({id:o.id,assignment:o.assignment,action:'accept'});
+           }catch(err){
+             alert(err.code==='functions/failed-precondition'?tr('Order taken or unavailable','অর্ডারটি আর খালি নেই'):err.message||'Retry');
+           }finally{pickupBusy='';draw()}
+         };
+         row.append(title,info,go);queue.append(row);continue;
+       }
        go.className='primary';go.disabled=!!pickupBusy||o.total===null;
        go.textContent=pickupBusy===o.id?tr('Starting…','শুরু হচ্ছে…'):tr('Out for Delivery','ডেলিভারি শুরু করুন');
        go.onclick=()=>depart(o);
        const ack=document.createElement('button');ack.className='ack';
-       ack.textContent=o.ackAt?tr('✓ Acknowledged','✓ অর্ডার দেখেছি'):tr('Confirm receipt of order','অর্ডার দেখেছি');
+       ack.textContent=o.ackAt?tr('✓ Accepted','✓ অর্ডার নিয়েছেন'):tr('Confirm receipt of order','অর্ডার দেখেছি');
        ack.disabled=!!o.ackAt;
        ack.onclick=async()=>{
          ack.disabled=true;

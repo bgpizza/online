@@ -71,7 +71,7 @@
    duty(profile);el('duty').hidden=false;
    account.onSnapshot(s=>{if(s.exists)duty(s.data())});
    el('duty').onclick=async()=>{
-     if(onDuty&&!confirm(tr('Pause new auto-assignments? Existing orders stay with you.','নতুন অটো অ্যাসাইনমেন্ট বন্ধ করবেন? চলতি অর্ডার থাকবে।')))return;
+     if(onDuty&&!confirm(tr('Pause new pickup offers? Existing orders stay with you.','নতুন অর্ডারের অফার বন্ধ করবেন? চলতি অর্ডার থাকবে।')))return;
      try{await account.update({onDuty:!onDuty})}catch{alert('Unable to update duty status.')}
    };
    function drawMap(){

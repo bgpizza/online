@@ -34,6 +34,10 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
       return;
     }
     if(status==='READY'&&prior?.status==='READY'&&prior.assignment)return;
+    if(status==='READY'){
+      t.set(queue,{...readyCard(order,'OPEN'),name:''});
+      return 'OPEN';
+    }
     const phone=(await read('dispatchConfig/defaultRider'))?.phone;
     const rider=phone?await read('riderAccounts/'+phone):null;
     if(!rider?.active||rider.onDuty===false){
@@ -51,10 +55,12 @@ exports.riderOrderFeedV1=onDocumentWritten('orders/{orderId}',async event=>{
       t.set(db.doc('riderStops/'+id),stop(order));
       return;
     }
-    t.set(queue,readyCard(order,phone));
-    return phone;
+
   });
-  if(notify)await alertRider(db,notify,'RIDER_READY');
+  if(notify==='OPEN'){
+    const accounts=await db.collection('riderAccounts').where('active','==',true).get();
+    await Promise.allSettled(accounts.docs.filter(d=>d.data().onDuty!==false).map(d=>alertRider(db,d.id,'RIDER_READY')));
+  }
 });
 
 exports.riderAssignedAlertV1=onDocumentWritten('riderJobs/{orderId}',async event=>{
@@ -159,6 +165,18 @@ exports.createRiderPickup=master=>onCall(async req=>{
       const rider=(await t.get(db.doc('riderAccounts/'+assign))).data();
       if(!rider?.active||rider.onDuty===false)throw new HttpsError('failed-precondition','Select an active rider on duty.');
       t.set(queue,readyCard(order,assign));return {notify:assign};
+    }
+    if(req.data.action==='accept'){
+      if(!card||card.phone!=='OPEN'||card.status!=='READY'||!assignment||card.assignment!==assignment)
+        throw new HttpsError('failed-precondition','Order already taken or no longer available.');
+      const account=(await t.get(db.doc('riderAccounts/'+phone))).data();
+      const device=(await t.get(db.doc('riderDevices/'+phone))).data();
+      if(!account?.active||account.onDuty===false||!device?.token)
+        throw new HttpsError('permission-denied','Go online and enable notifications before accepting.');
+      if(order.posReceipt?.state==='voided'||(await t.get(db.doc('riderJobs/'+id))).exists)
+        throw new HttpsError('failed-precondition','Pickup unavailable. Check with shop.');
+      t.set(queue,{...readyCard(order,phone),ackAt:FieldValue.serverTimestamp()});
+      return {ok:true};
     }
     if(card?.phone!==phone||card.status!=='READY'||(card.assignment||'')!==assignment)
       throw new HttpsError('permission-denied','Assignment changed. Refresh orders.');

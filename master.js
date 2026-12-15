@@ -309,13 +309,14 @@ function posReceiptSummary(order){
 let pickupPhones=new Map(),acknowledged=new Set();
 function pickupLabel(id){
   const phone=pickupPhones.get(id);
-  return phone?(acknowledged.has(id)?'Rider acknowledged · ':'Awaiting acknowledgement · ')+phone+' · Reassign':'Assign rider · Awaiting pickup';
+  if(phone==='OPEN')return 'Open to riders · Awaiting acceptance';
+  return phone?(acknowledged.has(id)?'Accepted · ':'Awaiting acknowledgement · ')+phone+' · Reassign':'Awaiting rider';
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pickup]');
   if(!b||b.disabled)return;
   const id=b.dataset.pickup;
-  const number=prompt('Assign to an on-duty rider (10 digits)',pickupPhones.get(id)?.slice(-10)||'')?.trim();
+  const number=prompt('Assign to an on-duty rider (10 digits)',pickupPhones.get(id)==='OPEN'?'':pickupPhones.get(id)?.slice(-10)||'')?.trim();
   if(!number)return;
   if(!/^[6-9]\d{9}$/.test(number))return alert('Check the mobile number.');
   b.disabled=true;
@@ -1575,6 +1576,7 @@ async function init(){
         for(const d of late){
           const link=document.createElement('a'),v=d.data();
           link.href='tel:'+v.phone;link.textContent='#'+d.id+' · Call '+v.phone;link.style.cssText='display:inline-block;padding:8px;color:inherit;font-weight:700';
+          if(v.phone==='OPEN'){link.removeAttribute('href');link.textContent='#'+d.id+' · Waiting for a rider'}
           box.append(link);
           const key=d.id+':'+v.assignment;
           if(!warned.has(key)&&helpChime())warned.add(key);
