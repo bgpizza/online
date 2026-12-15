@@ -1,0 +1,31 @@
+name: Build Windows POS link
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/register-link/**','.github/workflows/build-pos-link.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - run: |
+          cd tools/register-link
+          node --check bills.js
+          node --check connection.js
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../BG-POS-Sync.exe main.go patch.go
+          go build -trimpath -o ../../check-copy main.go patch.go
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BG-POS-Sync
+          path: |
+            BG-POS-Sync.exe
+            check-copy
