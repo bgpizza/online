@@ -92,3 +92,13 @@ html:not([data-page="1"]) #mapOpen{display:none}
 #loadingCards i:last-child{width:44%}
 @media(prefers-reduced-motion:no-preference){#pickupOffer[open] .offerPanel,#upcoming .offer{animation:rideIn .25s ease-out}@keyframes rideIn{from{opacity:0;transform:translateY(14px)}}}
 @media(prefers-reduced-motion:reduce){#loadingCards{animation:none}}
+.onTrip #tripHealth:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:14px 16px;text-align:left;border-radius:17px;font-variant-numeric:tabular-nums;box-shadow:var(--lift)}
+#tripHealth #gpsStatus{display:flex;align-items:center;gap:8px;font-size:16px;line-height:1.3;color:inherit}
+#gpsStatus:before{content:'';background:currentColor;border-radius:50%;width:9px;height:9px;flex:none;box-shadow:0 0 0 4px #ffffff90}
+#tripHealth #gpsPrecision{background:#ffffffa8;color:inherit;padding:5px 10px;font-size:15px;border-radius:12px}
+#gpsSync,#gpsAdvice{font-weight:550;line-height:1.35;grid-column:1/-1}
+#gpsAdvice{font-size:12px}
+#destination .gpsModes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;border-radius:17px;background:var(--wash)}
+#destination .gpsModes button{border:0;box-shadow:none;min-height:46px;margin:0;background:transparent;color:var(--ink);font-size:14px;font-weight:700;padding:8px;border-radius:13px}
+#destination .gpsModes button[aria-pressed=true]{background:#114b3b!important;color:#fff!important}
+#destination p.eta{font-size:15px;font-weight:700;letter-spacing:normal;color:var(--ink);padding:9px 0;line-height:1.5}

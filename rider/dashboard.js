@@ -229,7 +229,7 @@
    });
    const check=el('checkPwa');
    if(check){
-     const version=53;
+     const version=54;
      el('pwaInfo').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?tr('Installed','ইনস্টল করা আছে'):tr('Browser','ব্রাউজার'))+' · BG Rider '+version;
      const idle=()=>!document.hidden&&!el('inbox').hidden&&!root.classList.contains('onTrip')&&!el('jobs').children.length&&!el('upcoming').children.length&&el('syncQueue').hidden&&el('loadingCards').hidden&&!el('pickupOffer').open&&navigator.onLine!==false&&page===0;
      async function checkVersion(auto=false){
