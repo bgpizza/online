@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="master-growth.css?v=20261209">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="stylesheet" href="/rider.css?v=3"><script defer src="/rider-ledger.js?v=20"></script><script defer src="/rider-admin.js?v=21"></script><link rel="stylesheet" href="/dispatch.css?v=1"></head>
+<link rel="stylesheet" href="/rider.css?v=3"><script defer src="/rider-ledger.js?v=20"></script><script defer src="/rider-admin.js?v=21"></script><link rel="stylesheet" href="/dispatch.css?v=1"><link rel="stylesheet" href="/quick-hours.css?v=1"></head>
 <body class="master-site">
 <div id="loginGate" class="login-gate">
   <div class="login-box">
@@ -73,7 +73,7 @@
     <header class="overview-header">
       <div><h1 id="masterOverviewTitle">Store overview</h1><p id="masterOverviewDate"></p></div>
       <div class="workspace-actions">
-        <button type="button" id="shopToggle" class="delivery-btn" disabled>Loading shop…</button>
+        <button type="button" id="shopToggle" aria-haspopup="dialog" aria-controls="quickHours" class="delivery-btn" disabled>Loading shop…</button>
         <button type="button" class="delivery-btn" id="defaultRider">Riders & collections</button>
         <button type="button" id="deliveryToggle" class="delivery-btn" disabled>Loading delivery…</button>
       </div>
@@ -625,7 +625,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=20261204-scheduled-delivery"></script>
 <script defer src="order-tracking.js?v=20261204-scheduled-delivery"></script>
-<script defer src="/functions/rider-stop.js?v=2-bill2"></script><script defer src="master.js?v=ops46-actions"></script>
+<script defer src="/functions/rider-stop.js?v=2-bill2"></script><script defer src="master.js?v=ops47-hours"></script>
 <script defer src="master-push.js?v=yellow-icon-v1"></script>
 <script defer src="master-ui.js?v=20261204-needed-items"></script>
 <script defer src="master-enhancements.js?v=yellow-icon-v1"></script>
@@ -636,5 +636,11 @@
 <script defer src="master-analytics.js?v=behaviour-v1-bill1"></script>
 <script defer src="master-insights.js?v=20261130-directory-bill1"></script>
 <script defer src="master-dashboard.js?v=20261130-pos-stock-bill1"></script>
+<dialog id="quickHours" aria-labelledby="hoursTitle">
+  <div class="hoursTop"><div><small>BAKE &amp; GRILL · DAILY SCHEDULE</small><h2 id="hoursTitle">Shop hours</h2></div><button type="button" id="hoursDismiss" aria-label="Close without saving">×</button></div>
+  <p>Every day · India time (IST)</p>
+  <div id="hoursSlot"></div>
+  <div class="hoursManual"><strong>Online ordering</strong><button type="button" id="hoursSwitch"></button></div>
+</dialog>
 </body>
 </html>

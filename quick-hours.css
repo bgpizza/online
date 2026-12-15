@@ -1,0 +1,19 @@
+#quickHours{box-sizing:border-box;width:min(440px,94vw);max-height:92dvh;margin:auto;padding:24px;border:0;border-radius:22px;background:white;color:#153d2e;box-shadow:0 20px 90px #092f2940;font:500 15px/1.45 system-ui}
+#quickHours::backdrop{background:#0c241cb0;backdrop-filter:blur(3px)}
+#quickHours .hoursTop,#quickHours .hoursManual{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#quickHours small{font-size:11px;letter-spacing:.09em;font-weight:800;color:#527367}
+#quickHours h2{font:800 26px/1.2 system-ui;margin:5px 0}
+#quickHours p{margin:0 0 18px;color:#53675e}
+#quickHours button{border:0;border-radius:12px;min-height:44px;padding:10px 14px;font:700 14px system-ui;background:#eff5f1;color:#124932;cursor:pointer}
+#quickHours #hoursDismiss{font-size:22px;line-height:1;width:44px}
+#quickHours .shop-hours-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#quickHours label{font-weight:700;font-size:13px;min-width:0}
+#quickHours input{box-sizing:border-box;display:block;width:100%;min-width:0;padding:10px 6px;min-height:48px;margin-top:6px;border:1px solid #bdd2c7;border-radius:11px;font:600 16px system-ui;color:#143f2e;background:#fafcfb}
+#quickHours .shop-hours-actions{display:block;margin:16px 0}
+#quickHours #saveShopHours{background:#124932;color:white;width:100%;min-height:48px}
+#quickHours #shopHoursStatus:not(:empty){margin:10px 0;font-weight:700}
+#quickHours .shop-hours-help{font-size:13px}
+#quickHours .hoursManual{border-top:1px solid #dae6df;padding-top:16px;flex-wrap:wrap}
+#quickHours button:disabled{opacity:.6}
+@media(max-width:400px){#quickHours .shop-hours-fields{grid-template-columns:1fr}#quickHours{padding:18px}}
+#quickHours #shopHoursForm{display:block;padding:0;border:0;min-width:0}#quickHours .shop-hours-actions{padding:0}#quickHours #shopHoursStatus:empty{display:none}

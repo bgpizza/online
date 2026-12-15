@@ -239,26 +239,48 @@ const shopToggle=$("#shopToggle");
 let shopEnabled=true;
 function renderShopToggle(settings){
   shopEnabled=settings.shopEnabled!==false;
-  shopToggle.textContent=shopEnabled?"Shop OPEN":"Shop OFF";
-  shopToggle.className="delivery-btn "+(shopEnabled?"on":"off");
-  shopToggle.setAttribute("aria-pressed",String(shopEnabled));
-  shopToggle.setAttribute("aria-label",shopEnabled?"Close shop ordering":"Open shop ordering");
-  shopToggle.disabled=shopToggle.dataset.saving==="true";
+  shopToggle.textContent=(shopEnabled?'Shop OPEN':'Shop OFF')+' ▾';
+  shopToggle.className='delivery-btn '+(shopEnabled?'on':'off');
+  shopToggle.setAttribute('aria-label',(shopEnabled?'Shop open':'Shop off')+' · Edit hours or ordering');
+  shopToggle.disabled=false;
+  hoursSwitch.textContent=shopEnabled?'Turn off ordering':'Turn on ordering';
 }
-shopToggle.addEventListener("click",async ()=>{
-  if(shopToggle.disabled)return;
-  shopToggle.dataset.saving="true";
-  shopToggle.disabled=true;
-  try{
-    await db.collection("settings").doc("delivery").set({shopEnabled:!shopEnabled},{merge:true});
-  }catch(error){
-    console.error("Shop availability save:",error);
-    alert("Could not update shop availability. Try again.");
-  }finally{
-    delete shopToggle.dataset.saving;
-    shopToggle.disabled=false;
-  }
+const hoursDialog=$('#quickHours'),hoursSwitch=$('#hoursSwitch'),hoursDismiss=$('#hoursDismiss');
+let hoursBefore,latestHours={},hoursBusy=false;
+function hoursLock(value){
+  hoursBusy=value;
+  for(const control of [hoursDismiss,hoursSwitch,$('#shopOpensAt'),$('#shopClosesAt')])control.disabled=value;
+}
+shopToggle.addEventListener('click',()=>{
+  if(shopToggle.disabled||hoursDialog.open||shopHoursForm.dataset.saving)return;
+  hoursBefore={parent:shopHoursForm.parentNode,edited:shopHoursForm.dataset.edited,start:$('#shopOpensAt').value,end:$('#shopClosesAt').value};
+  $('#shopHoursStatus').textContent='';
+  $('#hoursSlot').append(shopHoursForm);
+  hoursDialog.showModal();
 });
+hoursDismiss.onclick=()=>hoursDialog.close();
+hoursDialog.oncancel=e=>{if(hoursBusy)e.preventDefault()};
+hoursDialog.onclose=()=>{
+  hoursBefore.parent.append(shopHoursForm);
+  delete shopHoursForm.dataset.edited;
+  if(hoursBefore.edited){
+    shopHoursForm.dataset.edited='true';
+    $('#shopOpensAt').value=hoursBefore.start;
+    $('#shopClosesAt').value=hoursBefore.end;
+  }else renderShopHoursSettings(latestHours);
+  $('#shopHoursStatus').textContent='';
+};
+hoursSwitch.onclick=async()=>{
+  if(hoursBusy||!hoursDialog.open||shopToggle.disabled)return;
+  const next=!shopEnabled;
+  if(!confirm((next?'Turn on':'Turn off')+' online ordering now? This does not save changes to hours.'))return;
+  hoursLock(true);
+  try{
+    await db.collection('settings').doc('delivery').set({shopEnabled:next},{merge:true});
+    $('#shopHoursStatus').textContent=next?'Ordering enabled.':'Ordering turned off.';
+  }catch{alert('Could not update shop availability. Try again.')}
+  finally{hoursLock(false)}
+};
 const shopHoursForm=$("#shopHoursForm");
 shopHoursForm.addEventListener("input",()=>{shopHoursForm.dataset.edited="true";});
 shopHoursForm.addEventListener("submit",async event=>{
@@ -271,7 +293,8 @@ shopHoursForm.addEventListener("submit",async event=>{
     return;
   }
   const button=$("#saveShopHours");
-  if(button.disabled)return;
+  if(button.disabled||hoursBusy)return;
+  if(hoursDialog.open)hoursLock(true);
   button.disabled=true;
   shopHoursForm.dataset.saving="true";
   try{
@@ -279,16 +302,20 @@ shopHoursForm.addEventListener("submit",async event=>{
     if($("#shopOpensAt").value===opensAt&&$("#shopClosesAt").value===closesAt){
       delete shopHoursForm.dataset.edited;
     }
+    latestHours={...latestHours,shopOpensAt:opensAt,shopClosesAt:closesAt};
+    if(hoursDialog.open)hoursBefore.edited=false;
     status.textContent="Shop hours saved.";
   }catch(error){
     console.error("Shop hours save:",error);
     status.textContent="Could not save shop hours. Please try again.";
   }finally{
+    if(hoursDialog.open)hoursLock(false);
     delete shopHoursForm.dataset.saving;
     button.disabled=false;
   }
 });
 function renderShopHoursSettings(settings){
+  latestHours=settings;
   if(!shopHoursForm.dataset.edited){
     $("#shopOpensAt").value=settings.shopOpensAt||"10:00";
     $("#shopClosesAt").value=settings.shopClosesAt||"22:00";
@@ -1693,6 +1720,7 @@ async function init(){
       stopNeededItems();
       unsubscribeOrders?.();unsubscribeStock?.();unsubscribeMenu?.();unsubscribeDelivery?.();unsubscribeReviews?.();unsubscribeCustomerReviews?.();unsubscribeFraudFlags?.();fraudFlags.clear();lastOrdersSnapshot=null;masterOrderLoadFailed=false;masterStockLoaded=false;
       $("#masterNewCount").hidden=true;
+      if(hoursDialog.open)hoursDialog.close();
       $("#shopToggle").disabled=true;
       $("#shopToggle").textContent="Loading shop…";
       $("#deliveryToggle").disabled=true;
