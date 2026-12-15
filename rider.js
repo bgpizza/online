@@ -193,7 +193,7 @@
      const register=async()=>{
      let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
      if(known!==token||!id){
-       if(known===token){device.set({token}).catch(()=>{el('notice').textContent='Push registration failed • Refresh to retry'});return;}
+       if(known===token){device.set({token}).catch(()=>{el('network').hidden=false;el('network').textContent='Push registration failed • Refresh to retry'});return;}
        await device.set({token});
        try{sessionStorage.setItem('bgRegistered:'+phone,token)}catch{}
      }
@@ -254,6 +254,17 @@
        el('back').onclick=e=>{e.preventDefault();history.back()};
        document.querySelector('h1').textContent=tr('Delivery','ডেলিভারি')+' #'+j.id.slice(-6);
        window.scrollTo(0,0);
+       if(item.payFocus){
+         item.payFocus=false;
+         const panel=el('collect');
+         const observer=new MutationObserver(()=>{
+           if(!panel.hidden&&!el('trip').hidden){
+             observer.disconnect();panel.scrollIntoView({block:'start'});
+           }else if(!el('inbox').hidden)observer.disconnect();
+         });
+         for(const n of [panel,el('trip'),el('inbox')])observer.observe(n,{attributes:true,attributeFilter:['hidden']});
+         setTimeout(()=>observer.disconnect(),25000);
+       }
        leave=openTrip(j.id,()=>{
          const next=el('autoNext').checked&&[...el('jobs').children].find(n=>n.orderKey!==j.id&&Date.now()-n.started<7200000);
          if(!next)return history.back();
@@ -341,8 +352,8 @@
        info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total: o.total===null?' · Check bill with shop':'');
        if(o.discountPaise>0)info.textContent+=tr(' · Discount included ₹',' · ছাড় অন্তর্ভুক্ত ₹')+(o.discountPaise/100).toFixed(2);
        if(o.phone==='OPEN'){
-         title.textContent=tr('Available order','নতুন অর্ডার')+' · #'+o.id.slice(-6);
-         go.className='primary';go.disabled=!!pickupBusy||o.total===null;
+         row.className='offer';title.textContent=tr('New pickup','নতুন অর্ডার')+' · #'+o.id.slice(-6);
+         info.textContent=tr('Bake & Grill · ','বেক অ্যান্ড গ্রিল · ')+info.textContent;go.className='primary';go.disabled=!!pickupBusy||o.total===null;
          go.textContent=pickupBusy===o.id?tr('Accepting…','নেওয়া হচ্ছে…'):tr('Accept order','অর্ডার নিন');
          go.onclick=async()=>{
            if(pickupBusy||leave)return;
