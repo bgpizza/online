@@ -1,0 +1,21 @@
+name: Check Rider PWA
+on:
+  push:
+    paths: ['rider/**','rider.js','tests/rider52.cjs','.github/workflows/check-rider.yml']
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/layout" --ignore-scripts playwright-core@1.55.0
+      - run: NODE_PATH="$RUNNER_TEMP/layout/node_modules" node tests/rider52.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rider-preview
+          path: /tmp/rider*.png
+          retention-days: 1

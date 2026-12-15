@@ -30,7 +30,7 @@
  }
  window.addEventListener('offline',network);window.addEventListener('online',network);network();
  function setup(phone,account,profile){
-   const titles=bn?['হোম','অর্ডার','ম্যাপ','ওয়ালেট','প্রোফাইল']:['Home','Orders','Map','Wallet','Profile'];
+   const titles=bn?['হোম','অর্ডার','ম্যাপ','ওয়ালেট','প্রোফাইল']:['Home','Orders','Map','Wallet','Account'];
    const tabs=[...document.querySelectorAll('#dock button')];
    root.classList.add('onShift');
    const face=document.createElement('span');face.id='shiftFace';el('notice').before(face);
@@ -45,6 +45,18 @@
    const heading=document.querySelector('h1');
    const name=profile.name||'Rider';
    el('myName').textContent=name;el('myPhone').textContent=phone;
+   const hour=Number(new Date().toLocaleString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}));
+   el('hello').textContent=tr(hour<12?'Good morning, ':hour<17?'Good afternoon, ':'Good evening, ','নমস্কার, ')+name;
+   el('profilePage').append(el('install'),el('installHelp'));
+   el('profilePage').prepend(el('health'));
+   el('inboxBell').hidden=false;
+   el('inboxBell').onclick=()=>{show(1);if(el('upcoming').children.length)el('upcoming').scrollIntoView({block:'center'})};
+   el('mapOpen').onclick=()=>show(2);
+   el('viewOrders').onclick=()=>show(1);
+   el('summary').onclick=()=>show(3);
+   el('summary').tabIndex=0;
+   el('summary').setAttribute('role','button');
+   el('summary').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();show(3)}};
    const pic='bgPic:'+phone;
    function avatar(){
      const src=localStorage.getItem(pic);
@@ -75,10 +87,27 @@
      try{await account.update({onDuty:!onDuty})}catch{alert('Unable to update duty status.')}
    };
    function drawMap(){
-     if(page!==2)return;
-     el('overviewMap').hidden=!points.some(s=>s.pin)&&!here;
+     const card=el('featured'),first=el('jobs').firstElementChild,p=points[0],map=el('overviewMap');
+     card.hidden=page!==0||!first||!p;
+     if(!card.hidden){
+       el('featureId').textContent='#'+first.orderKey.slice(-6);
+       el('featureName').textContent=p.name||tr('Delivery','ডেলিভারি');
+       el('featureAddress').textContent=p.address||tr('Open for details','বিস্তারিত দেখুন');
+       el('featureSum').textContent=p.total==null?'—':'₹'+Number(p.total).toLocaleString('en-IN',{maximumFractionDigits:2});
+       el('featureEta').textContent=first.querySelector('.estimate').textContent.split(' · ').slice(p.total==null?0:1).join(' · ');
+       const pay=el('featurePay');
+       pay.textContent=p.total==null?tr('Open delivery','ডেলিভারি খুলুন'):tr('Collect payment','পেমেন্ট নিন');
+       pay.onclick=()=>{if(first.isConnected){first.payFocus=p.total!=null;first.querySelector('a').click()}};
+       el('featureName').onclick=()=>first.querySelector('a').click();
+       el('featureRoute').onclick=()=>{if(p.pin)show(2);else first.querySelector('a').click()};
+     }
+     if(page!==2&&card.hidden)return;
+     if(page===2&&map.parentNode!==el('mapPage'))el('mapKey').before(map);
+     if(page===0&&map.parentNode!==el('miniMap'))el('miniMap').append(map);
+     map.hidden=page===0?!p.pin:!points.some(s=>s.pin)&&!here;
+     if(map.hidden)return;
      el('mapKey').textContent=points.filter(s=>s.pin).length?tr('Numbers match the stops below · Blue is you','নম্বর অনুযায়ী নিচে অর্ডার দেখুন · নীল চিহ্ন আপনি'):tr('No customer pins yet','কোনও পিন নেই');
-     BGMaps.plot(points,here).catch(()=>{el('mapKey').textContent='Map unavailable'});
+     BGMaps.plot(page===0?[p]:points,here).catch(()=>{map.hidden=true;el('mapKey').textContent=tr('Map unavailable','ম্যাপ পাওয়া যায়নি')});
    }
    function show(i){
      page=i;root.dataset.page=i;
@@ -90,7 +119,7 @@
      drawMap();window.scrollTo(0,0);
    }
    tabs.forEach((b,i)=>{b.onclick=()=>show(i);b.querySelector('span').textContent=titles[i]});
-   el('openWallet').onclick=()=>show(3);
+
    el('lang').onclick=()=>{localStorage.setItem('bgLang',bn?'en':'bn');location.reload()};
    function mode(){const v=localStorage.getItem('bgNight');el('mode').textContent=tr('Theme · ','থিম · ')+(v===null?tr('Auto','অটো'):v==='1'?tr('Dark','গাঢ়'):tr('Light','হালকা'))}
    mode();el('mode').onclick=()=>{const v=localStorage.getItem('bgNight');if(v==='0')localStorage.removeItem('bgNight');else localStorage.setItem('bgNight',v===null?'1':'0');theme();mode()};
@@ -186,7 +215,7 @@
    });
    const check=el('checkPwa');
    if(check){
-     const version=50;
+     const version=52;
      el('pwaInfo').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?tr('Installed','ইনস্টল করা আছে'):tr('Browser','ব্রাউজার'))+' · BG Rider '+version;
      check.onclick=async()=>{
        if(check.disabled)return;
