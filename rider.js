@@ -193,7 +193,7 @@
      const register=async()=>{
      let known;try{known=sessionStorage.getItem('bgRegistered:'+phone)}catch{}
      if(known!==token||!id){
-       if(known===token){device.set({token}).catch(()=>{el('notice').textContent='Push registration failed • Refresh to retry'});return;}
+       if(known===token){device.set({token}).catch(()=>{el('network').hidden=false;el('network').textContent='Push registration failed • Refresh to retry'});return;}
        await device.set({token});
        try{sessionStorage.setItem('bgRegistered:'+phone,token)}catch{}
      }

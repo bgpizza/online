@@ -50,3 +50,18 @@ html:not([data-page="1"]) #mapOpen{display:none}
 #routes .line{flex-wrap:wrap}
 #routes #refreshInbox{padding:8px 11px}
 #featureName{max-width:65%}
+.onShift .bgRide #inbox{padding:0}
+#featureEta{letter-spacing:normal;font-weight:600}
+#featured .between #featureSum{max-width:50%;overflow-wrap:anywhere}
+#routes #featured #featureAddress{min-width:0}
+#routes #viewOrders{color:var(--ink)}
+#featured .between #featureName{border:0;color:var(--ink);width:auto;background:none;min-height:40px;font-size:clamp(17px,5vw,21px);padding:0;box-shadow:none;text-align:left;margin:5px 0 0;font-weight:800;overflow-wrap:anywhere}
+#featured .between #featureSum{margin-top:5px}
+#miniMap #overviewMap{height:134px}
+.onShift #routes{margin-top:10px}
+.onShift #routes .line{margin-bottom:4px}
+.onShift #summary .dash{padding:16px 18px}
+.onShift #summary .shiftStats{margin-top:12px;padding-top:12px}
+.onShift:not(.onTrip) .bgRide header #state{font-size:12px}
+.onShift .bgRide #inboxBell{cursor:pointer}
+#featured #miniMap a{padding:0;background:none;margin:0;width:auto;display:inline}

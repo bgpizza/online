@@ -14,6 +14,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  for(const w of [390,320,600]){
  await p.setViewportSize({width:w,height:880})
  await p.goto('https://rider.test/rider/index.html')
+ if(w===320){const font=fs.readFileSync(require.resolve('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-600-normal.woff2')).toString('base64');await p.addStyleTag({content:'@font-face{font-family:NotoBN;src:url(data:font/woff2;base64,'+font+')}body,body *{font-family:NotoBN, sans-serif!important}'})}
  await p.evaluate(w=>{localStorage.bgLang=w===320?'bn':'en';localStorage.bgNight=w===600?'1':'0'},w)
  await p.addScriptTag({url:'/rider/dashboard.js'})
  await p.evaluate(()=>{
@@ -32,7 +33,6 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.click('#featurePay');assert(await p.evaluate(()=>window.pay))
  await p.click('#featureRoute');await p.waitForSelector('#mapPage #overviewMap')
- await p.click('#viewOrders',{timeout:100}).catch(()=>{})
  await p.click('[data-tab="0"]');await p.click('#viewOrders');await p.waitForSelector('#jobs')
  await p.click('[data-tab="3"]');await p.waitForSelector('#money')
  await p.click('[data-tab="4"]');await p.waitForSelector('#profilePage')
