@@ -163,6 +163,7 @@ service cloud.firestore {
       allow update: if masterUser()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['posReceipt'])
         && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY', 'OUT FOR DELIVERY', 'DELIVERED', 'CANCELLED']
+        && !('totalPaise' in resource.data.get('posReceipt', {}))
         && request.resource.data.posReceipt is map
         && request.resource.data.posReceipt.keys().hasOnly(['state', 'billNumber'])
         && (

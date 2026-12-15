@@ -333,8 +333,8 @@
        const row=document.createElement('section');
        const title=document.createElement('strong'),info=document.createElement('p'),go=document.createElement('button');
        title.textContent=(o.name||tr('Customer','কাস্টমার'))+' · #'+o.id.slice(-6);
-       info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total:'');
-       go.className='primary';go.disabled=!!pickupBusy;
+       info.textContent=tr('Ready for pickup','পিকআপের জন্য প্রস্তুত')+(o.total!=null?' · ₹'+o.total: o.total===null?' · Check bill with shop':'');
+       go.className='primary';go.disabled=!!pickupBusy||o.total===null;
        go.textContent=pickupBusy===o.id?tr('Starting…','শুরু হচ্ছে…'):tr('Out for Delivery','ডেলিভারি শুরু করুন');
        go.onclick=()=>depart(o);
        const ack=document.createElement('button');ack.className='ack';
@@ -558,7 +558,15 @@
    collect.hidden=true;
    if(!snap.exists||snap.metadata.fromCache){hasStop=false;return;}
    hasStop=true;const d=snap.data();
-   total=Number(d.total);collect.hidden=!fresh||!Number.isFinite(total);
+   if(Number.isFinite(total)&&total!==Number(d.total)){
+     method='';input.value='';tender.value='';closeScan();
+     for(const key of ['cash','online','split'])el(key).classList.toggle('selected',false);
+     state.textContent=tr('POS bill changed. Select payment again.','POS বিল বদলেছে। পেমেন্ট আবার বেছে নিন।');
+   }
+   total=d.total==null?NaN:Number(d.total);collect.hidden=!fresh||!Number.isFinite(total);
+   if(!Number.isFinite(total)){
+     const warning=document.createElement('p');warning.textContent=tr('Payment on hold. Contact shop before collection.','টাকা নেওয়ার আগে দোকানে যোগাযোগ করুন।');dest.append(warning);
+   }
    el('due').textContent=tr('Collect ₹','আদায়যোগ্য ₹')+total.toFixed(2);
    redraw();
    const pin=tripPin=d.pin||BGRiderStop.pin(d);

@@ -54,7 +54,7 @@
         cancellations.set(reason, (cancellations.get(reason) || 0) + 1);
         continue;
       }
-      const rawAmount = Number(order.total);
+      const rawAmount = Number(BGRiderStop.payable(order));
       const amount = Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : 0;
       completed++;
       sales += amount;
