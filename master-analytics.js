@@ -143,7 +143,7 @@
       if (order.status === 'DELIVERED') {
         completed++;
         bucket.completed++;
-        sales += Number(order.total) || 0;
+        sales += Number(BGRiderStop.payable(order)) || 0;
       }
     }
     cards('bgOrderResults', [

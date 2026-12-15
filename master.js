@@ -761,7 +761,7 @@ function orderCardHtml(order) {
       <summary class="operations-order-summary">
         <span><b>#${reference}</b><small>${takeaway ? "Takeaway" : scheduled ? "Scheduled delivery" : "Delivery"}</small></span>
         <span class="operations-items" title="${esc(itemsLabel)}">${esc(itemsLabel || "—")}</span>
-        <span class="desk-amount">${amount(order.total)}</span>
+        <span class="desk-amount">${order.posReceipt?.state==='voided'?'POS void':amount(BGRiderStop.payable(order))}</span>
         ${order.deliveryCollection ? `<span>Cash ₹${(order.deliveryCollection.cashPaise/100).toFixed(2)} · Online ₹${(order.deliveryCollection.onlinePaise/100).toFixed(2)}</span>` : ''}<span>${esc(operationsTime(order.createdAt))}</span>
         <span><b class="status-badge ${statusKey(order.status)}">${esc(status)}</b>${order.status === "CANCELLED" ? `<small>Cancelled by ${cancellationSource(order)}</small>` : ""}</span>
         <span class="${etaOverdue ? "desk-overdue" : ""}">${esc(etaLabel || pickup || scheduled || "—")}</span>
@@ -794,7 +794,10 @@ function orderCardHtml(order) {
             ${order.orderInstructions ? `<div class="order-instructions-note"><b>Customer instructions</b><p>${esc(order.orderInstructions)}</p></div>` : ""}
             ${correctionControls(order)}
             ${order.couponCode ? `<div class="desk-order-total"><span>Coupon · ${esc(order.couponCode)}</span><b>−${amount(order.couponDiscount)}</b></div>` : ""}
-            <div class="desk-order-total"><span>Total</span><strong>${amount(order.total)}</strong></div>
+            ${order.posReceipt?.state==='billed'&&Number.isSafeInteger(order.posReceipt.totalPaise)?
+              (order.posReceipt.loyaltyPaise?'<div class="desk-order-total"><span>Loyalty discount · '+Number(order.posReceipt.points)+' pts</span><b>−'+amount(order.posReceipt.loyaltyPaise/100)+'</b></div>':'')+
+              (order.posReceipt.discountPaise>0?'<div class="desk-order-total"><span>All POS discounts (included)</span><b>'+amount(order.posReceipt.discountPaise/100)+'</b></div>':''):''}
+            <div class="desk-order-total"><span>${order.posReceipt?.state==='voided'?'Original total · POS void':order.posReceipt?.state==='billed'&&Number.isSafeInteger(order.posReceipt.totalPaise)?'POS final total':'Total'}</span><strong>${amount(BGRiderStop.payable(order))}</strong></div>
           </section>
           <section class="desk-order-panel desk-order-contact">
             <h3>Customer</h3>
@@ -1042,7 +1045,7 @@ function showNewOrder(o){
   const address=orderDeliveryAddress(o)||(mapUrl?"Address not saved · confirm with customer":"Delivery location unavailable");
   const scheduled=window.BGPickup.pickupLabel(o.deliveryAt,true);
   $("#newOrderSummary").innerHTML=`
-    <div class="new-order-customer-line"><b>${esc(o.name||"Customer")}</b><span>₹${Number(o.total||0).toLocaleString("en-IN")}</span></div>
+    <div class="new-order-customer-line"><b>${esc(o.name||"Customer")}</b><span>₹${Number(BGRiderStop.payable(o)||0).toLocaleString("en-IN")}</span></div>
     ${o.orderType==="takeaway"?`<div class="new-order-address"><small>PICKUP TIME</small><b>${esc(window.BGPickup.pickupLabel(o.pickupAt,true)||"Not recorded")}</b></div>`:`<div class="new-order-route new-order-route-prominent">
       <div><small>ROAD DISTANCE</small><strong>${distanceKm!==null?distanceKm.toFixed(1)+" km":"Not recorded"}</strong></div>
       <div><small>ROUTE TIME</small><strong>${routeText}</strong></div>
@@ -1234,11 +1237,11 @@ async function updateStatus(id,status){
           if(!input)return;
           if(!/^\d+(?:\.\d{1,2})?$/.test(input))return alert('Invalid cash amount.');
           split.cashPaise=Math.round(Number(input)*100);
-          split.onlinePaise=Math.round(Number(order.total)*100)-split.cashPaise;
+          split.onlinePaise=Math.round(Number(BGRiderStop.payable(order))*100)-split.cashPaise;
           if(split.cashPaise<=0||split.onlinePaise<=0)return alert('Enter a partial cash amount.');
           if(!confirm('Confirm ₹'+(split.cashPaise/100).toFixed(2)+' cash and ₹'+(split.onlinePaise/100).toFixed(2)+' online received?'))return;
         }
-        await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,session:job.session,amount:Number(order.total),method,...split});
+        await firebase.app().functions('us-central1').httpsCallable('finishRiderDeliveryV1')({id,session:job.session,amount:Number(BGRiderStop.payable(order)),method,...split});
         return;
       }
     }
@@ -1315,7 +1318,7 @@ function shareOrderWhatsApp(id){
 🛒 ITEMS
 ${lines||"• No item details"}
 
-${o.couponCode?"Coupon "+o.couponCode+" · −₹"+Number(o.couponDiscount).toLocaleString("en-IN")+"\n":""}💰 TOTAL: ₹${Number(o.total||0).toLocaleString("en-IN")}
+${o.couponCode?"Coupon "+o.couponCode+" · −₹"+Number(o.couponDiscount).toLocaleString("en-IN")+"\n":""}${o.posReceipt?.state==='billed'&&o.posReceipt.loyaltyPaise?'Loyalty discount · −₹'+o.posReceipt.loyaltyPaise/100+'\n':''}💰 TOTAL: ₹${Number(BGRiderStop.payable(o)||0).toLocaleString("en-IN")}
 
 Thank you — Bake & Grill.`;
   const target="8240266267";

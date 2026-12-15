@@ -28,7 +28,8 @@ exports.finishDelivery=master=>onCall(async req=>{
       if(!profile?.active||!device?.token||!loc?.fix||loc.session!==session||Math.abs(Date.now()-loc.fix.toMillis())>60000)
         throw new HttpsError('permission-denied','Check account, alerts and fresh GPS.');
     }
-    const total=Number(order.total);
+    const total=require('./rider-stop').payable(order);
+    if(order.posReceipt?.state==='voided')throw new HttpsError('failed-precondition','POS bill voided. Contact shop.');
     if(!Number.isFinite(total)||total<0||total!==amount||order.paid===true||order.isPaid===true||['paid','success','captured'].includes(String(order.paymentStatus).toLowerCase()))
       throw new HttpsError('failed-precondition','Check amount or existing payment with shop.');
     const cents=Math.round(total*100);

@@ -42,7 +42,7 @@
       const day = dayNumber(millis);
       if (day > today) continue;
       completed++;
-      const total = Number.isFinite(Number(order.total)) ? Number(order.total) : 0;
+      const total = Number.isFinite(Number(BGRiderStop.payable(order))) ? Number(BGRiderStop.payable(order)) : 0;
       revenue += total;
       firstDay = Math.min(firstDay, day);
       daily.set(day, (daily.get(day) || 0) + 1);

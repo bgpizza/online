@@ -20,11 +20,15 @@
     }
     return null;
   }
+  function payable(o){
+    const r=o.posReceipt;
+    return r?.state==='billed'&&Number.isSafeInteger(r.totalPaise)&&r.totalPaise>=0?r.totalPaise/100:Number(o.total);
+  }
   function stop(o){
     const c=o.customerLocation||{},a=o.addressDetails||c.addressDetails||{};
     const address=[o.deliveryAddress,o.address,o.fullAddress,c.fullAddress,c.formattedAddress,c.address,a.formattedAddress,a.address].find(s=>typeof s==='string'&&s.trim()&&!/^https?:/i.test(s))||[a.houseNumber||a.house,a.building,a.street||a.road,a.area||a.village,a.pincode].filter(Boolean).join(', ');
-    return {version:2,name:String(o.name||o.customerName||''),phone:String(o.phone||''),alternatePhone:String(o.alternatePhone||''),address,landmark:String(a.landmark||o.landmark||''),instructions:String(o.orderInstructions||''),pin:pin(o),total:Number(o.total)||0};
+    return {version:2,name:String(o.name||o.customerName||''),phone:String(o.phone||''),alternatePhone:String(o.alternatePhone||''),address,landmark:String(a.landmark||o.landmark||''),instructions:String(o.orderInstructions||''),pin:pin(o),total:o.posReceipt?.state==='voided'?null:payable(o)||0};
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={stop,pin};
-  else window.BGRiderStop={stop,pin};
+  if(typeof module!=='undefined'&&module.exports)module.exports={stop,pin,payable};
+  else window.BGRiderStop={stop,pin,payable};
 })();

@@ -389,6 +389,7 @@ exports.sendScheduledOfferPushesV1 = onSchedule({schedule:'every 1 minutes', tim
 Object.assign(exports, require('./growth').createGrowthFunctions(MASTER_UID));
 Object.assign(exports, require('./marketing').createMarketingFunctions(MASTER_UID));
 
+exports.syncPosBillV1=require('./pos-bill').create(MASTER_UID);
 exports.finishRiderDeliveryV1=require('./finish-delivery').finishDelivery(MASTER_UID);
 
 const {createRiderPickup,...riderEvents}=require('./rider-events');

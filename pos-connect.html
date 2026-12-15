@@ -7,7 +7,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
 <script src="./firebase-config.js"></script>
 </head><body><main><img src="./assets/logo.webp?v=yellow-icon-v1" alt="Bake &amp; Grill Pizza" width="90" height="90"><h1>Connect Bake &amp; Grill POS</h1><p id="pairHelp">Match this code with the one displayed in your POS.</p><p id="code"></p>
-<form id="connect"><label>Master email<input name="email" type="email" autocomplete="username" required></label><label>Master password<input name="password" type="password" autocomplete="current-password" required></label><button>Sign in and connect</button></form>
+<form id="connect"><label>Master email<input name="email" type="email" autocomplete="username" required></label><label>Master password<input name="password" type="password" autocomplete="current-password" required></label><label id="trustRow" hidden><input type="checkbox" name="trust" style="width:auto"> Remember this private register. Keep orders, stock and bill sync running after PIN logout. Only use on a shop-controlled Windows profile.</label><button>Sign in and connect</button></form>
 <button id="downloadOrders" hidden>Download website order file</button><p id="status" role="status"></p></main>
 <script>
 'use strict';
@@ -20,9 +20,10 @@ const origin='https://firestore.googleapis.com/v1/';
 let connected=false, allowedOrigin=null, posAuth, posCheck;
 const download=document.getElementById('downloadOrders');
 const help=document.getElementById('pairHelp');
+let registerKey='';
 function portal() {
   if(!posAuth){
-    const app=firebase.initializeApp(globalThis.FIREBASE_CONFIG,'BakeGrillPOSConnection');
+    const app=firebase.initializeApp(globalThis.FIREBASE_CONFIG,registerKey?'BGTrustedRegister-'+registerKey:'BakeGrillPOSConnection');
     posCheck=app.appCheck();
     const Enterprise=firebase.appCheck.ReCaptchaEnterpriseProvider;
     posCheck.activate(new Enterprise(globalThis.BG_APPCHECK_ENTERPRISE_SITE_KEY),true);
@@ -32,7 +33,8 @@ function portal() {
 }
 const canPair=openerWindow&&/^[a-f0-9]{32}$/.test(nonce);
 const sqlitePosOrigin='http://127.0.0.1:38673';
-const trustedPosOrigin=origin=>origin==='null'||origin===location.origin||origin===sqlitePosOrigin;
+const registerOrigin=o=>o===sqlitePosOrigin||o==='http://127.0.0.1:38743';
+const trustedPosOrigin=origin=>origin==='null'||origin===location.origin||registerOrigin(origin);
 function announcePairing() {
   if(!canPair||allowedOrigin!==null)return;
   // Status only, scoped to the local SQLite register. Order replies require a validated inbound origin.
@@ -50,14 +52,44 @@ window.addEventListener('message',async event=>{
       trustedPosOrigin(event.origin)){
     allowedOrigin=event.origin;
     send({type:'bg-pos-ready'});
+    if(!posAuth && registerOrigin(event.origin) && /^[a-f0-9]{64}$/.test(m.registerKey)){
+      registerKey=m.registerKey;
+      document.getElementById('trustRow').hidden=false;
+      try{
+        if(m.auto===true&&localStorage.getItem('bgTrustedKey')!==registerKey){form.hidden=true;send({type:'bg-pos-expired'});return;}
+        if(localStorage.getItem('bgTrustedKey')===registerKey){
+          form.hidden=true;
+          status.textContent='Checking saved connection…';
+          const auth=portal();
+          await new Promise((resolve,reject)=>{
+            const stop=auth.onAuthStateChanged(()=>{stop();resolve();},reject);
+          });
+          if(auth.currentUser?.uid!==masterUid)throw Error();
+          await Promise.all([auth.currentUser.getIdToken(true),posCheck.getToken(false)]);
+          connected=true;
+          download.hidden=!!registerKey;
+        }
+      }catch{
+        if(m.auto===true){form.hidden=true;send({type:'bg-pos-expired'});return;}
+        form.hidden=false;
+        status.textContent='Unable to restore connection. Check internet or sign in again.';
+      }
+    }
     if(connected){
       status.textContent='Connected. Leave this window open and return to POS.';
-      send({type:'bg-pos-connected'});
+      send({type:'bg-pos-connected',remembered:!!registerKey&&localStorage.getItem('bgTrustedKey')===registerKey});
     }
+    return;
+  }
+  if(m.type==='bg-pos-forget'&&registerKey&&registerOrigin(event.origin)&&allowedOrigin===event.origin){
+    connected=false;
+    localStorage.removeItem('bgTrustedKey');
+    try{await portal().signOut();}finally{window.close();}
     return;
   }
   if(!connected||m.type!=='bg-pos-request'||!Number.isSafeInteger(m.id)||!trustedPosOrigin(event.origin))return;
   if(allowedOrigin!==null&&event.origin!==allowedOrigin)return;
+  if(registerKey&&allowedOrigin!==event.origin)return;
   if(!validOperation(m.operation,m.body)){
     if(allowedOrigin!==null)send({type:'bg-pos-result',id:m.id,error:'The website rejected the POS request format.'});
     return;
@@ -75,6 +107,15 @@ async function requestWebsite(operation,body) {
   const user=portal().currentUser;
   if(user?.uid!==masterUid)throw Error('Master sign-in has ended.');
   const [identity,attestation]=await Promise.all([user.getIdToken(),posCheck.getToken(false)]);
+  if(operation==='syncPosBill'){
+    if(!registerOrigin(allowedOrigin)||!registerKey)throw Error('Pair the updated register first.');
+    const res=await fetch('https://us-central1-bake-grill.cloudfunctions.net/syncPosBillV1',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+identity,'X-Firebase-AppCheck':attestation.token},
+      body:JSON.stringify({data:body}),signal:AbortSignal.timeout(15000)});
+    const out=await res.json();
+    if(!res.ok||!out.result?.ok)throw Error(out.error?.message||'Bill sync pending');
+    return out.result;
+  }
   const response=await fetch(origin+root.slice(0,-1)+':'+operation,{method:'POST',headers:{
     'Content-Type':'application/json',Authorization:'Bearer '+identity,'X-Firebase-AppCheck':attestation.token
   },body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
@@ -112,6 +153,9 @@ function validVariantLimits(value){
 }
 function validOperation(operation,body){
   if(!body||typeof body!=='object')return false;
+  if(operation==='syncPosBill')return registerOrigin(allowedOrigin)&&!!registerKey&&
+    ['billed','voided'].includes(body.state)&&['id','orderId','billNumber'].every(k=>typeof body[k]==='string'&&/^[-\w]{1,128}$/.test(body[k]))&&
+    typeof body.updateTime==='string'&&['totalPaise','discountPaise','loyaltyPaise','points'].every(k=>Number.isSafeInteger(body[k])&&body[k]>=0);
   if(operation==='runQuery'){
     const query=body.structuredQuery;
     return Object.keys(body).length===1&&query&&Object.keys(query).every(k=>['from','orderBy','limit'].includes(k))&&query.limit===50&&query.from?.length===1&&query.from[0].collectionId==='orders'&&!query.from[0].allDescendants;
@@ -192,15 +236,19 @@ form.addEventListener('submit',async event=>{
     const auth=portal();
     await posCheck.getToken(false);
     stage='Master sign-in';
-    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    const remember=!!registerKey && data.has('trust');
+    if(registerKey)localStorage.removeItem('bgTrustedKey');
+    await auth.setPersistence(remember?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);
     const result=await auth.signInWithEmailAndPassword(String(data.get('email')).trim(),String(data.get('password')));
     if(result.user.uid!==masterUid){await auth.signOut();throw Error('Use the Bake & Grill Master account.');}
-    connected=true;form.reset();form.hidden=true;download.hidden=false;
+    if(remember)localStorage.setItem('bgTrustedKey',registerKey);
+    connected=true;form.reset();form.hidden=true;download.hidden=!!registerKey;
     const paired=canPair&&allowedOrigin!==null;
     status.textContent=paired?'Connected. Leave this window open and return to POS.':'Signed in. Download the order file and import it in POS.';
-    if(paired)send({type:'bg-pos-connected'});
+    if(paired)send({type:'bg-pos-connected',remembered:!!registerKey&&localStorage.getItem('bgTrustedKey')===registerKey});
     else announcePairing();
   }catch(error){status.textContent=stage+' failed: '+String(error.code||error.message||'Check sign-in and internet.');}
   finally{button.disabled=false;}
 });
 </script></body></html>
+
