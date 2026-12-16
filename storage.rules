@@ -7,6 +7,16 @@ service firebase.storage {
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
 
+    match /storefront-media/{fileName} {
+      allow get: if true;
+      allow create: if masterUser() && request.resource.size > 0
+        && ((request.resource.size < 5 * 1024 * 1024
+          && request.resource.contentType.matches('image/(jpeg|png|webp|gif)'))
+          || (request.resource.size < 15 * 1024 * 1024
+          && request.resource.contentType.matches('video/(mp4|webm)')));
+      allow delete: if masterUser();
+    }
+
     match /product-images/{fileName} {
       allow read: if true;
       allow create, update: if masterUser()
