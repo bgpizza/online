@@ -1,0 +1,22 @@
+name: Storefront media storage
+on:
+  push:
+    branches: [main]
+    paths: ['storage.rules','.github/workflows/storefront-storage.yml']
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --global firebase-tools
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BAKE_GRILL }}
+      - run: firebase deploy --only storage --project bake-grill --non-interactive
