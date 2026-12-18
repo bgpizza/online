@@ -343,7 +343,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pickup]');
   if(!b||b.disabled)return;
   const id=b.dataset.pickup;
-  const number=prompt('Assign to an on-duty rider (10 digits)',pickupPhones.get(id)==='OPEN'?'':pickupPhones.get(id)?.slice(-10)||'')?.trim();
+  const number=(await masterInput('Assign to an on-duty rider (10 digits)',pickupPhones.get(id)==='OPEN'?'':pickupPhones.get(id)?.slice(-10)||''))?.trim();
   if(!number)return;
   if(!/^[6-9]\d{9}$/.test(number))return alert('Check the mobile number.');
   b.disabled=true;
@@ -432,9 +432,30 @@ const MASTER_CANCEL_REASONS = {
 function recordedCancellation(order) {
   return (Array.isArray(order.statusHistory) ? order.statusHistory : []).findLast(entry => entry?.status === "CANCELLED");
 }
-function askCancellationReason() {
+function masterInput(message, value=""){
+  return new Promise(resolve=>{
+    const dialog=document.createElement("dialog");
+    dialog.className="eta-select-dialog";
+    dialog.innerHTML='<form method="dialog"><label style="white-space:pre-line"></label><input style="width:100%;margin:16px 0;padding:12px"><div class="eta-select-actions"><button type="button" class="eta-select-cancel">Cancel</button><button value="ok" class="eta-select-confirm">OK</button></div></form>';
+    const input=dialog.querySelector("input");
+    input.id="master-action-input";
+    const label=dialog.querySelector("label");
+    label.htmlFor=input.id;
+    label.textContent=message;
+    input.value=value;
+    dialog.querySelector("button").onclick=()=>dialog.close();
+    dialog.onclose=()=>{
+      dialog.remove();
+      resolve(dialog.returnValue==="ok"?input.value:null);
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    input.select();
+  });
+}
+async function askCancellationReason() {
   const options = Object.entries(MASTER_CANCEL_REASONS).map(([key, label]) => key + ". " + label);
-  const answer = prompt("Choose a cancellation reason (1–4):\n" + options.join("\n"));
+  const answer = (await masterInput("Choose a cancellation reason (1–4):\n" + options.join("\n")));
   if (answer === null) return null;
   const key = answer.trim();
   if (!Object.hasOwn(MASTER_CANCEL_REASONS, key)) {
@@ -512,7 +533,7 @@ async function toggleFraudFlag(id) {
       if (confirm("Remove the confirmed-fake flag for this number?")) await ref.delete();
       return;
     }
-    const reason = prompt("Why was this order confirmed fake? This note is visible only in Master.")?.trim();
+    const reason = (await masterInput("Why was this order confirmed fake? This note is visible only in Master."))?.trim();
     if (!reason) return;
     await ref.set({orderId: id, reason: reason.slice(0, 240), updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
   } catch (error) {
@@ -657,39 +678,59 @@ async function resolveOrderCorrection(button){
     });
   }catch{alert("The request could not be updated. Check the latest order status.");button.disabled=false;}
 }
-function renderOrders(snapshot){
-  lastOrdersSnapshot = snapshot;
-  masterOrderLoadFailed = false;
-  const all=[];
-  snapshot.forEach(doc=>{
+let orderPaintVersion=0;
+function renderOrders(snapshot, incremental=false){
+  const started=performance.now();
+  const reuse=incremental && lastOrdersSnapshot && typeof snapshot.docChanges==="function";
+  const changes=reuse?snapshot.docChanges():null;
+  const changed=new Set(changes?.map(c=>c.doc.id));
+  const all=reuse?currentOrders.filter(o=>!changed.has(o.orderDocId)):[];
+  const added=[];
+  function read(doc){
     const order=doc.data();
-    all.push({...order,orderId:order.orderId||doc.id,orderDocId:doc.id});
-  });
+    added.push({...order,orderId:order.orderId||doc.id,orderDocId:doc.id});
+  }
+  if(reuse){
+    for(const change of changes)if(change.type!=="removed")read(change.doc);
+  }else snapshot.forEach(read);
   const placedAt=order=>order.createdAt?.toMillis?.()??new Date(order.createdAt||0).getTime();
-  all.sort((a,b)=>placedAt(b)-placedAt(a));
+  for(const order of added)all.push(order);
+  if(added.length)all.sort((a,b)=>placedAt(b)-placedAt(a));
+  lastOrdersSnapshot=snapshot;
+  masterOrderLoadFailed=false;
   currentOrders=all;
-  window.renderAnalyticsOrderTotals?.();
-  window.renderCustomerInsights?.();
+
   if(activeNewOrderId){const active=currentOrders.find(o=>o.orderId===activeNewOrderId);if(!active||active.status!=="NEW") stopNewOrderAlert();}
   // Do not alert for NEW orders that were already present when the Master page first loaded.
   // Alert only when a genuinely new order document appears after the initial snapshot.
   if(!initialOrdersLoaded){
-    all.forEach(o=>knownOrderIds.add(o.orderId));
+    added.forEach(o=>knownOrderIds.add(o.orderId));
     initialOrdersLoaded=true;
   }else{
-    const fresh=all.filter(o=>o.status==="NEW"&&!knownOrderIds.has(o.orderId));
-    all.forEach(o=>knownOrderIds.add(o.orderId));
+    const fresh=added.filter(o=>o.status==="NEW"&&!knownOrderIds.has(o.orderId));
+    added.forEach(o=>knownOrderIds.add(o.orderId));
     if(fresh.length){
       const freshOrder=fresh[0];
       lastNewOrderId=freshOrder.orderId;
       showNewOrder(freshOrder);
     }
   }
-  renderKitchenLoad();
-  renderOrderTabs();
-  if ($("#viewCorrections").classList.contains("active-view")) renderCorrectionQueue();
-  refreshVisibleOrderBoard();
-  scheduleOrderDashboard();
+  const version=++orderPaintVersion;
+  const refresh=()=>{
+    if(version!==orderPaintVersion)return;
+    const before=performance.now();
+    refreshVisibleOrderBoard();
+    renderOrderTabs();
+    renderKitchenLoad();
+    if ($("#viewCorrections").classList.contains("active-view")) renderCorrectionQueue();
+    scheduleOrderDashboard();
+    window.renderAnalyticsOrderTotals?.();
+    window.renderCustomerInsights?.();
+    if(performance.now()-before>100)console.warn("Slow Master refresh (ms)",Math.round(performance.now()-before));
+  };
+  if(performance.now()-started>100)console.warn("Slow order processing (ms)",Math.round(performance.now()-started));
+  if(activeNewOrderId && !document.hidden)requestAnimationFrame(()=>setTimeout(refresh,0));
+  else refresh();
 }
 let orderDashboardTimer;
 function scheduleOrderDashboard(){
@@ -995,9 +1036,9 @@ if (correctionAlert) {
 }
 function watchOrderCorrections(play){
   let pending=null;
-  return snapshot=>{
+  return orders=>{
     const next=new Set();
-    snapshot.forEach(doc=>{if(doc.data().correction?.state==="pending")next.add(doc.id);});
+    for(const order of orders)if(order.correction?.state==="pending")next.add(order.orderDocId);
     const hasNewRequest=pending&&[...next].some(id=>!pending.has(id));
     pending=next;
     if(hasNewRequest && correctionAlert?.checked !== false)void play();
@@ -1086,9 +1127,11 @@ function showNewOrder(o){
     <div class="new-order-deadline">${o.pickupAcceptBy?`Accept by ${esc(window.BGPickup.pickupLabel(o.pickupAcceptBy,true))}`:"New order must be accepted within 2:00"}</div>
     ${phoneReviewControls(o)}
     ${phoneReviewReason(o) && fraudPhone(o) ? `<a class="wa-mini" href="tel:+91${fraudPhone(o)}">Call customer</a>` : ""}`;
+  ov.style.backdropFilter="none";
+  ov.style.zIndex="10040";
   ov.style.display="flex";
   ov.querySelector(".new-order-box").scrollTop=0;
-  startLoudSiren();
+
   const reviewButton = ov.querySelector(".order-phone-review");
   if (reviewButton) reviewButton.onclick = () => startPhoneReview(reviewButton.dataset.order, reviewButton);
   const created = o.createdAt?.toMillis?.() ?? Date.now();
@@ -1103,14 +1146,15 @@ function showNewOrder(o){
   $("#acceptNewOrder").onclick=()=>{stopNewOrderAlert();updateStatus(o.orderDocId||o.orderId,"ACCEPTED")};
   $("#dismissNewOrder").onclick=async()=>{
     if(scheduled){
-      if(await cancelMasterOrder(o.orderDocId||o.orderId,o.orderId,true))stopNewOrderAlert();
+      if(await cancelMasterOrder(o.orderDocId||o.orderId,o.orderId,true) && activeNewOrderId===o.orderId)stopNewOrderAlert();
       return;
     }
     if(!confirm("Cancel this new order? The customer will be notified."))return;
     stopNewOrderAlert();
     try{await updateStatus(o.orderDocId||o.orderId,"CANCELLED");}
-    finally{ov.style.display="none";stopSiren();}
+    finally{if(activeNewOrderId===o.orderId)stopNewOrderAlert();}
   };
+  void startLoudSiren();
 }
 window.showNewOrder=showNewOrder;
 window.addEventListener('focus',()=>{if(activeNewOrderId){const o=currentOrders.find(x=>x.orderId===activeNewOrderId);if(o&&o.status==='NEW')startLoudSiren();}});
@@ -1242,26 +1286,39 @@ async function editOrderEta(id){
     alert("ETA update failed: "+error.message);
   }
 }
+const busyOrders=new Set();
 async function updateStatus(id,status){
+  if(busyOrders.has(id))return;
+  busyOrders.add(id);
+  const notice=document.createElement("div");
+  notice.setAttribute("role","status");
+  notice.style.cssText="position:fixed;bottom:12px;left:12px;background:#163d32;color:white;padding:12px;border-radius:8px;z-index:10041;pointer-events:none";
+  notice.textContent="Checking order…";
+  document.body.append(notice);
+  const timer=setTimeout(()=>notice.textContent="Still waiting. Check your connection and order status before retrying.",8000);
+  try{await performOrderUpdate(id,status,notice);}
+  finally{clearTimeout(timer);notice.remove();busyOrders.delete(id);}
+}
+async function performOrderUpdate(id,status,notice){
   try{
     const ref=db.collection("orders").doc(id),snap=await ref.get();
     if(!snap.exists){alert("Order not found.");return;}
     const order={...snap.data(),orderDocId:snap.id},current=String(order.status||"NEW").toUpperCase();
     if(current==="DELIVERED"||current==="CANCELLED"){
       alert("This order is closed. Delivered/CANCELLED status cannot be changed.");
-      renderOrders(await db.collection("orders").get());return;
+      refreshVisibleOrderBoard();return;
     }
     if(status==="OUT FOR DELIVERY"||(order.orderType!=="takeaway"&&status==="DELIVERED"&&current!=="OUT FOR DELIVERY")){alert("Mark the order Ready. The assigned rider starts delivery.");return;}
     const trackingId=String(order.orderId||snap.id);
     if(status==="DELIVERED" && current==="OUT FOR DELIVERY"){
       const job=(await db.collection('riderJobs').doc(id).get({source:'server'})).data();
       if(job){
-        const method=prompt('Confirm money received. Type CASH, ONLINE or SPLIT after checking the payment.')?.trim().toLowerCase();
+        const method=(await masterInput('Confirm money received. Type CASH, ONLINE or SPLIT after checking the payment.'))?.trim().toLowerCase();
         if(!method)return;
         if(!['cash','online','split'].includes(method))return alert('Choose CASH, ONLINE or SPLIT.');
         const split={};
         if(method==='split'){
-          const input=prompt('Cash received (₹)')?.trim();
+          const input=(await masterInput('Cash received (₹)'))?.trim();
           if(!input)return;
           if(!/^\d+(?:\.\d{1,2})?$/.test(input))return alert('Invalid cash amount.');
           split.cashPaise=Math.round(Number(input)*100);
@@ -1278,6 +1335,7 @@ async function updateStatus(id,status){
       if (reason && !confirm(reason + "\n\nPress OK only after confirming the order by phone.")) return;
       if(current!=="NEW"){alert("This order is no longer waiting for acceptance.");return;}
       const scheduled=window.BGPickup.pickupLabel(order.deliveryAt,true);
+      notice.textContent="Waiting for acceptance confirmation…";
       const accept=firebase.app().functions("us-central1").httpsCallable("acceptVerifiedOrderV2");
       if(scheduled){
         if(!confirm("Accept delivery for "+scheduled+"?"))return;
@@ -1289,7 +1347,7 @@ async function updateStatus(id,status){
       }
       return;
     }
-    const reason=status==="CANCELLED"?askCancellationReason():null;
+    const reason=status==="CANCELLED"?await askCancellationReason():null;
     if(status==="CANCELLED"&&!reason)return;
     const now=Date.now();
     const update={status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),statusHistory:firebase.firestore.FieldValue.arrayUnion({status,at:now,by:auth.currentUser?.uid||null,...(reason?{reason}:{})})};
@@ -1543,9 +1601,11 @@ function startRealtime(){
     if (lastOrdersSnapshot) refreshVisibleOrderBoard();
   }, error => console.error("Fraud flags listener:", error));
   const checkCorrections=watchOrderCorrections(playCorrectionChime);
+  let firstSnapshot=true;
   unsubscribeOrders=db.collection("orders").onSnapshot(snapshot=>{
-    checkCorrections(snapshot);
-    renderOrders(snapshot);
+    renderOrders(snapshot,!firstSnapshot);
+    firstSnapshot=false;
+    checkCorrections(currentOrders);
   },e=>{console.error(e);masterOrderLoadFailed=true;window.renderMasterDashboard?.();window.renderCustomerInsights?.();refreshVisibleOrderBoard()});
   renderMenuEditor();
 }
@@ -1744,7 +1804,7 @@ document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-rider]');
   if(!button)return;
   const id=button.dataset.rider;
-  const phone=prompt('Rider mobile number (10 digits). Enter STOP to revoke access.');
+  const phone=(await masterInput('Rider mobile number (10 digits). Enter STOP to revoke access.'));
   if(phone===null)return;
   const job=db.collection('riderJobs').doc(id), point=db.collection('riderLocations').doc(id);
   const batch=db.batch();
@@ -1762,7 +1822,7 @@ document.addEventListener('click',async event=>{
     await batch.commit();
     if(stop)return alert('Tracking access removed.');
     const url=location.origin+'/rider.html#'+encodeURIComponent(id);
-    prompt('Assigned to rider inbox. Optional direct link',url);
+    (await masterInput('Assigned to rider inbox. Optional direct link',url));
   }catch{alert('Assignment failed. Check the connection and order status.');}
   finally{button.disabled=false;}
 });
