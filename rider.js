@@ -279,7 +279,7 @@
          if(!next.isConnected)return history.back();
          advancing=true;
          try{next.querySelector('a').click()}finally{advancing=false}
-       });
+       },!!item.navigate);item.navigate=false;
      };
      link.innerHTML='<span class="initial"></span><span class="who"><strong></strong><span class="meta"><b></b><time></time></span><span class="area"></span><span class="stage">'+tr('On the way','পথে')+'</span><span class="estimate"></span><span class="seq"></span></span><span class="go" aria-hidden="true">›</span>';
      const text=(key,value)=>link.querySelector(key).textContent=value;
@@ -295,7 +295,12 @@
          actions.append(a);
        };
        if(call.length===10){quick(tr('Call','ফোন'),'tel:+91'+call);quick('WhatsApp','https://wa.me/91'+call)}
-       if(item.stopData.pin)quick(tr('Directions','রাস্তা দেখুন'),'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(item.stopData.pin.lat+','+item.stopData.pin.lon));
+       if(item.stopData.pin){
+         const nav=document.createElement('button');nav.type='button';nav.className='quick';
+         nav.textContent=tr('Navigate','রাস্তা');
+         nav.onclick=()=>{item.navigate=true;link.click()};
+         actions.append(nav);
+       }
        actions.hidden=!actions.children.length;
        const name=String(d.name||'').trim();
        text('strong',name||'Order #'+j.id.slice(-6));
@@ -416,7 +421,7 @@
  }
 
  }
- function openTrip(id,returnList){
+ function openTrip(id,returnList,navWanted=false){
  const events=new AbortController();
  let wake,disposed=false,accuracyM=null;
  const health=el('tripHealth');
@@ -601,11 +606,66 @@
    finally{if(!disposed)report.disabled=false}
  };
  let backupTimer,warningTimer,jobTimer;
+ let closeNav=null, launchNav=null;
+ function openNavigation(map,eta,d,bar,mode){
+   if(closeNav||paused||!session||disposed||!map.isConnected)return;
+   if(!BGMaps.guide||typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal){
+     BGMaps.focusTrip('follow',mode);map.scrollIntoView({block:'center'});return;
+   }
+   const dialog=document.createElement('dialog'),anchor=document.createComment('trip map');
+   dialog.id='rideGuide';dialog.setAttribute('aria-label',tr('Delivery navigation','ডেলিভারি নেভিগেশন'));
+   function add(parent,tag,value,fn){
+     const node=document.createElement(tag);node.textContent=value;parent.append(node);
+     if(fn){node.type='button';node.onclick=fn}
+     return node;
+   }
+   const top=add(dialog,'div',''),prompt=add(top,'strong','');
+   const healthLine=add(top,'small','');
+   map.before(anchor);dialog.append(map);
+   const bottom=add(dialog,'div',''),stats=add(bottom,'strong','');
+   add(bottom,'small',(d.name||'Customer')+' · #'+id.slice(-6));
+   const tools=add(bottom,'nav','');
+   const follow=()=>BGMaps.focusTrip('follow',mode);
+   add(tools,'button',tr('Follow','অনুসরণ'),follow);
+   add(tools,'button',tr('Route','রুট'),()=>BGMaps.focusTrip('route',mode));
+   const call=bar.querySelector('a.tel');if(call)tools.append(call.cloneNode(true));
+   const pay=add(tools,'button',tr('Payment','পেমেন্ট'),()=>{
+     if(collect.hidden)return;
+     closeNav();collect.scrollIntoView({block:'start'});
+   });
+   add(tools,'button',tr('Exit','ফিরুন'),()=>closeNav());
+   let message='',timer;
+   function refresh(){
+     const stale=!localFix||Date.now()-localFix.time>30000||!(localFix.accuracy<=50);
+     const offline=navigator.onLine===false;
+     prompt.textContent=offline?tr('Offline · check connection','অফলাইন · নেটওয়ার্ক দেখুন'):
+       stale?tr('Waiting for precise GPS','সঠিক GPS-এর অপেক্ষা'):message;
+     stats.textContent=stale||offline?'—':eta.textContent;
+     healthLine.textContent=[el('gpsStatus').textContent,el('gpsSync').textContent].join(' · ');
+     pay.disabled=collect.hidden;
+   }
+   closeNav=()=>{
+     clearInterval(timer);BGMaps.guide(null);
+     anchor.replaceWith(map);dialog.close();dialog.remove();closeNav=null;
+     BGMaps.focusTrip('route',mode);
+   };
+   dialog.oncancel=e=>{e.preventDefault();closeNav()};
+   document.body.append(dialog);dialog.showModal();
+   BGMaps.guide(msg=>{message=msg;refresh()});follow();refresh();
+   timer=setInterval(refresh,1000);
+ }
+ function tryNavigate(){
+   if(navWanted&&launchNav&&!paused&&session&&!el('trip').hidden){
+     navWanted=false;launchNav();
+   }
+ }
+
  let session,watch=null,last=0,timer,run=0,requested=false,paused=true,retry,expiry,hasStop=false;
  const tripKey='bgTrip:'+id;
  const offStop=db.collection('riderStops').doc(id).onSnapshot({includeMetadataChanges:true},snap=>{
    if(snap.metadata.fromCache&&hasStop)return;
-   BGMaps.clear();closeScan();dest.replaceChildren();
+   if(closeNav){navWanted=true;closeNav()}
+   launchNav=null;BGMaps.clear();closeScan();dest.replaceChildren();
    collect.hidden=true;
    if(!snap.exists||snap.metadata.fromCache){hasStop=false;return;}
    hasStop=true;const d=snap.data();
@@ -637,7 +697,6 @@
      const a=line('a',label,'route');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
    }
    if(pin){
-     const {lat,lon}=pin;
      line('small',tr('CUSTOMER DROP-OFF PIN','কাস্টমারের পিন'));
      const map=line('div','','rideMap');
      const eta=line('p',tr('Waiting for GPS','GPS-এর অপেক্ষা'),'eta');
@@ -655,12 +714,9 @@
      follow.onclick=()=>BGMaps.focusTrip('follow',mode);
      overview.onclick=()=>BGMaps.focusTrip('route',mode);
      modes.append(follow,overview);mode('route');
-     const full=line('button',tr('Full screen','পূর্ণ স্ক্রিন'));
-     full.onclick=async()=>{
-       if(map.requestFullscreen)try{await map.requestFullscreen();return}catch{}
-       map.style.height=map.style.height?'':'80vh';map.scrollIntoView();
-     };
-     route(tr('Get directions to pin ↗','পিনের রাস্তা দেখুন ↗'),'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lon)+'&travelmode=driving');
+     launchNav=()=>openNavigation(map,eta,d,bar,mode);
+     const nav=line('button',tr('Navigate','রাস্তা'),'route');
+     nav.type='button';nav.onclick=launchNav;
    }else{
      line('p',tr('No GPS pin available. Confirm the address by phone.','পিন নেই। ফোনে ঠিকানা যাচাই করুন।'),'note');
      if(d.address)route('Search address ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address+', India'));
@@ -673,6 +729,7 @@
      if(node===mapNode)continue;
      if(node.tagName==='SMALL'&&mapNode){node.remove();continue}
      if(node.matches('a.tel')&&!bar.querySelector('a.tel')){const phoneLine=document.createElement('p');phoneLine.textContent=node.textContent;details.append(phoneLine);node.textContent=tr('Call','ফোন');bar.append(node)}
+     else if(node.matches('button.route'))bar.append(node);
      else if(node.matches('a.route')){node.textContent=tr('Navigate','রাস্তা');bar.append(node)}
      else if(node.tagName==='H2'||node.matches('.eta'))sheet.append(node);
      else details.append(node)
@@ -693,10 +750,12 @@
      window.riderApp.functions('us-central1').httpsCallable('riderRefreshStopV1')({id}).catch(()=>{});
    }
    if(session&&!paused)el('trip').hidden=false;
- },()=>{hasStop=false;dest.replaceChildren();collect.hidden=true;});
+   tryNavigate();
+ },()=>{closeNav?.();launchNav=null;BGMaps.clear();hasStop=false;dest.replaceChildren();collect.hidden=true;});
  const point=db.collection('riderLocations').doc(id);
 
  function end(message,clear=false){
+   if(closeNav){navWanted=!paused&&!!session&&!done;closeNav()}
    wake?.release().catch(()=>{});wake=null;closeScan();run++;localFix=null;confirmedAt=0;accuracyM=null;fresh=0;collect.hidden=true;el('trip').hidden=true;
    clearTimeout(backupTimer);clearTimeout(warningTimer);clearTimeout(retry);start.hidden=!session;stop.hidden=true;
    clearTimeout(timer);
@@ -738,6 +797,7 @@
    const key=++run;
    last=0;fresh=0;collect.hidden=true;start.disabled=true;stop.disabled=false;state.textContent=tr('Finding GPS…','GPS খোঁজা হচ্ছে…');
    localFix=null;confirmedAt=0;accuracyM=null;healthUpdate();
+   tryNavigate();
    let best=Infinity,serial=0,pending=false,lastDraw=0;
    function showRetry(message){
      if(run!==key)return;
@@ -761,7 +821,7 @@
          return;
        }
        if(localFix&&Date.now()-localFix.time<10000&&accuracy>Math.max(50,localFix.accuracy*3))return;
-       localFix={lat,lon,time:pos.timestamp,accuracy};accuracyM=Number.isFinite(accuracy)?Math.ceil(accuracy):null;
+       localFix={lat,lon,time:pos.timestamp,accuracy,heading:pos.coords.heading,speed:pos.coords.speed};accuracyM=Number.isFinite(accuracy)?Math.ceil(accuracy):null;
        if(Date.now()-lastDraw>=2500||best>100&&accuracy<=100){
          lastDraw=Date.now();healthUpdate();
          try{Promise.resolve(BGMaps.update(localFix)).catch(()=>{})}catch{}
