@@ -848,7 +848,7 @@ function orderCardHtml(order) {
             ${reviewReason ? phoneReviewControls(order) : ""}
             ${!takeaway && order.status==="READY" ? `<button type="button" class="desk-button" data-pickup="${id}">${esc(pickupLabel(order.orderDocId||order.orderId))}</button>` : ""}
             ${action ? `<button type="button" class="desk-button desk-primary advance-order" data-id="${id}" data-next="${action[0]}">${scheduled&&order.status==="NEW"?"Accept scheduled delivery":action[1]}</button>` : ""}
-            ${!takeaway && order.status==="OUT FOR DELIVERY" ? `<button type="button" class="desk-button" data-rider="${id}">Assign / stop rider</button>` : ""}
+            ${!takeaway && order.status==="OUT FOR DELIVERY" ? `<button type="button" class="desk-button" data-rider="${id}">Assign / stop rider</button><button type="button" class="desk-button" data-track-ride="${id}">Track Rider</button>` : ""}
             <button type="button" class="desk-button order-share-wa" data-id="${id}">Share order</button>
             ${tracking.isActive(order.status) && !(takeaway && order.status === "READY") ? `<button type="button" class="desk-button edit-order-eta" data-id="${id}">Update ETA</button>` : ""}
             <button type="button" class="desk-button kitchen-ticket" data-id="${id}">Print KOT</button>
