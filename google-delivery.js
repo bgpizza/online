@@ -14,8 +14,8 @@ window.BGGoogle=(()=>{
    });
    return loading;
  }
- function create(node,center,zoom){
-   return new google.maps.Map(node,{center,zoom,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,gestureHandling:'cooperative',clickableIcons:false});
+ function create(node,center,zoom,options={}){
+   return new google.maps.Map(node,{center,zoom,streetViewControl:false,mapTypeControl:false,fullscreenControl:false,gestureHandling:'cooperative',clickableIcons:false,...options});
  }
  function pin(map,position,element){
    const overlay=new google.maps.OverlayView();
