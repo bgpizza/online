@@ -1,6 +1,6 @@
 (()=>{
  const panel=document.createElement('dialog');panel.className='bgRide';
- panel.innerHTML=`<button id="rClose">Close</button><small>BAKE & GRILL / DISPATCH</small><h2>Riders & collections</h2>
+ panel.innerHTML=`<button id="rClose">Close</button><small>BAKE & GRILL / DISPATCH</small><h2>Riders & collections</h2><button type="button" class="primary" data-track-ride="">Live Map · All deliveries</button>
  <select id="rSelect" aria-label="Rider account"></select><p id="rAuto"></p><div id="rFigures"></div>
  <section><label>Rider name<input maxlength="50" id="rName"></label><label>Mobile number<input id="rPhone" type="tel" maxlength="10" placeholder="10 digits"></label>
  <label>Commission per future delivery (₹)<input type="number" min="0" step="0.01" id="rRate"></label><button class="primary" id="rSave">Save as direct dispatch fallback</button><button id="rEdit">Save without changing default</button>
