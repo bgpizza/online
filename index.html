@@ -339,11 +339,7 @@
 .bg-local a,.bg-local button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:25px;padding:10px 16px;background:#ffda84;color:#12382e;font-weight:750;text-decoration:none;border:0;cursor:pointer}
 .bg-local .bg-outline{background:transparent;color:white;border:1px solid #ffffff88}
 .bg-local nav{display:flex;flex-wrap:wrap;gap:8px}
-.bg-local [hidden],html[data-customer-page="offers"] .bg-local{display:none!important}
-#localStories{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
-#localStories article{padding:16px;background:#fffdf6;color:#163e32;border-radius:16px;overflow-wrap:anywhere}
-#localStories a{padding:0;background:none;text-decoration:underline}
-#localStories p{color:inherit;margin:6px 0}
+.bg-local [hidden],html[data-customer-page] .bg-local{display:none!important}
 #menu>.section:nth-child(n+2)>.grid>*{content-visibility:auto;contain-intrinsic-block-size:auto 315px}
 @media(max-width:1190px){.bg-local{margin-inline:12px}}
 @media(max-width:560px){.bg-local nav{width:100%}.bg-local nav>*{flex:1;font-size:13px;padding:8px}}
@@ -585,9 +581,11 @@
 
 
 <section id="localReviews" class="bg-local" style="scroll-margin-top:150px" aria-label="Google reviews">
-<div><small>GOOGLE MAPS</small><h2>What our customers say</h2><span id="localRating" aria-live="polite"></span></div>
-<nav aria-label="Review options"><button type="button" id="localRead">Show reviews</button><a href="https://maps.google.com/maps?cid=5368410699464973137" target="_blank" rel="noopener" class="bg-outline">Open Google Maps ↗</a><a id="localWrite" hidden target="_blank" rel="noopener noreferrer">Write a review</a></nav>
-<div id="localStories" hidden></div>
+<div><small>GOOGLE MAPS</small><h2>What our customers say</h2></div>
+<nav aria-label="Review options">
+  <a href="https://maps.google.com/maps?cid=5368410699464973137" target="_blank" rel="noopener noreferrer">Read on Google Maps ↗</a>
+  <a href="https://g.page/r/CVEbBI4WbYBKEAI/review" target="_blank" rel="noopener noreferrer" class="bg-outline">Write a review ↗</a>
+</nav>
 </section>
 <section class="delivery-guide" aria-labelledby="deliveryGuideTitle">
   <header class="delivery-guide-header">
@@ -957,7 +955,7 @@
 <script defer src="firebase-config.js?v=20261119-appcheck-enterprise-diag-v2"></script>
 <script defer src="firebase-init.js?v=20261119-appcheck-enterprise-diag-v2"></script>
 <script defer src="hero-carousel.js?v=20261128-light-storefront"></script>
-<script defer src="customer-reviews.js?v=20261224-local"></script>
+<script defer src="customer-reviews.js?v=20261121-google-review-link-v1"></script>
 <script defer src="menu-data.js?v=20261121-combo-details-v1"></script>
 <script defer src="pizza-image-overrides.js?v=20261124-classic-paneer-v1"></script>
 <script defer src="delivery-schedule.js?v=1"></script>
