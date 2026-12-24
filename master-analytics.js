@@ -118,6 +118,32 @@
 
   window.renderAnalyticsOrderTotals = () => {
     if (!q('viewAnalytics').classList.contains('active-view')) return;
+    const recent=q('bgRecentOrders'),note=q('bgRecentNote');
+    if(recent && (!lastOrdersSnapshot||masterOrderLoadFailed)){
+      recent.replaceChildren();
+      note.textContent=masterOrderLoadFailed?'Order records unavailable.':'Waiting for order records…';
+    }else if(recent){
+      const now=Date.now(), customers=new Set();
+      let placed=0, cancelled=0, delivered=0, active=0;
+      for(const order of currentOrders){
+        const ts=order.createdAt?.toMillis?.()??new Date(order.createdAt||NaN).getTime();
+        if(!(ts>now-1800000&&ts<=now))continue;
+        placed++;
+        if(order.status==='CANCELLED')cancelled++;
+        else if(order.status==='DELIVERED')delivered++;
+        else active++;
+        if(order.uid||order.customerUid)customers.add(order.uid||order.customerUid);
+      }
+      const rows=[['Placed',placed],['In progress',active],['Completed',delivered],['Cancelled',cancelled]];
+      if(customers.size)rows.push(['Known buyers',customers.size]);
+      cards('bgRecentOrders',rows);
+      for(const card of recent.children){
+        card.style.cssText='display:grid;gap:5px;background:#103c30;color:white;padding:15px;border-radius:16px';
+        card.lastChild.style.cssText='font-size:24px;color:white';
+        card.firstChild.style.color='#ffda84';
+      }
+      note.textContent='Orders placed in this window · '+time.format(new Date(now))+' IST · independent of period filter';
+    }
     if (!lastOrdersSnapshot) {
       q('bgOrderResults').textContent = masterOrderLoadFailed ? 'Order records unavailable.' : 'Loading order records…';
       q('bgOrderTrend').replaceChildren();
@@ -188,5 +214,5 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  setInterval(() => { if (!document.hidden && firebase.auth().currentUser) { window.renderAnalyticsOrderTotals(); refresh(); } }, 60000);
 })();

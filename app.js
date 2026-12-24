@@ -1237,15 +1237,34 @@ function compareCartSuggestions(a,b,remaining){
   return aCovers?a.price-b.price:b.price-a.price;
 }
 
+function pairWithCart(items,lines){
+  const ids=new Set(lines.map(x=>String(x.id)));
+  const selected=items.filter(x=>ids.has(String(x.id)));
+  const chicken=selected.some(x=>/chicken/i.test(x.category+" "+x.name));
+  const side=selected.some(x=>x.category==="Quick Bites");
+  const fries=selected.some(x=>/fries/i.test(x.name));
+  const used=new Set();
+  return items.filter(x=>!ids.has(String(x.id))&&
+    (x.category==="Quick Bites"||side&&["Veg Sandwich","Chicken Sandwich"].includes(x.category))&&
+    (chicken||/fries/i.test(x.name)||x.category==="Veg Sandwich")&&
+    !(fries&&/fries/i.test(x.name)))
+    .map(x=>cartSuggestionVariants(x).sort((a,b)=>a.price-b.price)[0]).filter(Boolean)
+    .sort((a,b)=>a.price-b.price)
+    .filter(({item})=>{
+      const key=/fries/i.test(item.name)?"fries":item.id;
+      if(used.has(key))return false;
+      used.add(key);return true;
+    }).slice(0,3);
+}
 function renderCartSuggestions(total,rule){
   const box=document.getElementById("cartSuggestions");
   if(!box)return;
-  if(!deliveryEnabled||!rule||!cart.length||total>=Number(rule.minOrder)){
+  if(!cart.length||(!isTakeaway()&&(!deliveryEnabled||!rule))){
     box.hidden=true;box.innerHTML="";return;
   }
-  const remaining=Math.max(0,Number(rule.minOrder)-Number(total));
+  const remaining=Math.max(0,Number(rule?.minOrder||0)-Number(total));
   const compare=(a,b)=>compareCartSuggestions(a,b,remaining);
-  const candidates=getMenuItems()
+  const candidates=remaining===0?pairWithCart(getMenuItems(),cart):getMenuItems()
     .map(item=>cartSuggestionVariants(item).sort(compare)[0])
     .filter(Boolean)
     .sort(compare)
@@ -1253,7 +1272,7 @@ function renderCartSuggestions(total,rule){
   if(!candidates.length){box.hidden=true;box.innerHTML="";return;}
   box.hidden=false;
   box.innerHTML=
-    '<div class="cart-suggestions-head"><div><b>Complete your order</b><small>Add '+money(remaining)+' more to reach your delivery minimum.</small></div></div>'+
+    (remaining?'<div class="cart-suggestions-head"><div><b>Complete your order</b><small>Add '+money(remaining)+' more to reach your delivery minimum.</small></div></div>':'<div class="cart-suggestions-head"><div><b>Pairs well with your order</b><small>Optional extras</small></div></div>')+
     '<div class="cart-suggestions-list">'+candidates.map(({item,size,price})=>{
       const image=item.image
         ?'<img src="'+escHtml(item.image)+'" alt="" loading="lazy">'

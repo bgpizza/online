@@ -332,6 +332,19 @@
   html[data-customer-page="offers"] :is(.ordering-hero,#categories,#menu,#stockNotice,#homeFavoritesSection,#heroPicksSection,.delivery-guide,#trackSection,.directions-card) {display:none!important}
 </style>
 <link rel="stylesheet" href="premium-ui.css?v=cart-product-row-v1">
+<style>
+.bg-local{max-width:1160px;margin:12px auto 20px;padding:clamp(16px,3vw,32px);background:linear-gradient(115deg,#103c30,#195942);color:white;border-radius:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.bg-local small{color:#ffda84;letter-spacing:.14em;font-weight:800}
+.bg-local h2{color:white;margin:6px 0;font-size:clamp(21px,3vw,32px);line-height:1.15}
+.bg-local a,.bg-local button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:25px;padding:10px 16px;background:#ffda84;color:#12382e;font-weight:750;text-decoration:none;border:0;cursor:pointer}
+.bg-local .bg-outline{background:transparent;color:white;border:1px solid #ffffff88}
+.bg-local nav{display:flex;flex-wrap:wrap;gap:8px}
+.bg-local [hidden],html[data-customer-page] .bg-local{display:none!important}
+#menu>.section:nth-child(n+2)>.grid>*{content-visibility:auto;contain-intrinsic-block-size:auto 315px}
+@media(max-width:1190px){.bg-local{margin-inline:12px}}
+@media(max-width:560px){.bg-local nav{width:100%}.bg-local nav>*{flex:1;font-size:13px;padding:8px}}
+@media print{#menu>.section>.grid>*{content-visibility:visible!important}}
+</style>
 </head>
 <body class="customer-storefront">
 <div class="location-gate" id="locationGate" aria-modal="true" role="dialog" aria-labelledby="deliveryGateTitle" aria-describedby="deliveryGateIntro">
@@ -538,6 +551,10 @@
 
 
 
+<section class="bg-local" aria-label="Sanjua and Bakhrahat menu">
+<div><small>SANJUA · BAKHRAHAT</small><h2>What are you craving?</h2>Pizza, burgers &amp; quick bites</div>
+<nav aria-label="Order shortcuts"><a href="#categories">Explore menu ↓</a><a class="bg-outline" href="#localReviews">Google reviews</a></nav>
+</section>
 <button id="openSharedCart" class="primary" type="button" hidden>Review shared cart</button>
 
 <nav id="categories" class="categories" aria-label="Menu categories"></nav>
@@ -563,6 +580,13 @@
 </section>
 
 
+<section id="localReviews" class="bg-local" style="scroll-margin-top:150px" aria-label="Google reviews">
+<div><small>GOOGLE MAPS</small><h2>What our customers say</h2></div>
+<nav aria-label="Review options">
+  <a href="https://maps.google.com/maps?cid=5368410699464973137" target="_blank" rel="noopener noreferrer">Read on Google Maps ↗</a>
+  <a href="https://g.page/r/CVEbBI4WbYBKEAI/review" target="_blank" rel="noopener noreferrer" class="bg-outline">Write a review ↗</a>
+</nav>
+</section>
 <section class="delivery-guide" aria-labelledby="deliveryGuideTitle">
   <header class="delivery-guide-header">
     <div>
@@ -938,7 +962,7 @@
 <script defer src="order-reference.js?v=1"></script>
 <script defer src="functions/pickup-slots.js?v=20261204-scheduled-delivery"></script>
 <script defer src="order-tracking.js?v=20261204-scheduled-delivery"></script>
-<script defer src="app.js?v=20261213-google-only"></script>
+<script defer src="app.js?v=20261224-pairings"></script>
 <script defer src="app-installations.js?v=20261124-app-coupons-v1"></script>
 <script defer src="storefront.js?v=20261210-coupon-discovery"></script>
 <script defer src="poulomi.js?v=20261122-poulomi-v1"></script>
