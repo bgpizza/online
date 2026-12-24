@@ -100,5 +100,53 @@
       });
     }
   }
+  const read=document.getElementById("localRead");
+  if(read && document.documentElement.dataset.customerPage!=="offers"){
+    const section=document.getElementById("localReviews");
+    async function configure(){
+      const settings=await getSettings(window.db);
+      read.hidden=!settings.googleEnabled;
+      const write=document.getElementById("localWrite");
+      write.href=settings.googleReviewUrl;
+      write.hidden=!settings.googleEnabled;
+    }
+    if(window.IntersectionObserver){
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(e=>e.isIntersecting)){observer.disconnect();configure();}
+      },{rootMargin:"300px"});
+      observer.observe(section);
+    }else window.addEventListener("load",configure);
+    read.onclick=async()=>{
+      const status=document.getElementById("localRating"),list=document.getElementById("localStories");
+      read.disabled=true;status.textContent="Loading Google Maps reviews…";
+      try{
+        const maps=await loadGoogleMaps();
+        const {Place}=await maps.importLibrary("places");
+        const place=new Place({id:"ChIJ827xCF1jAjoRURsEjhZtgEo"});
+        await place.fetchFields({fields:["rating","userRatingCount","reviews","attributions"]});
+        if(!place.rating)throw Error("No rating");
+        status.textContent=place.rating+" / 5 · "+place.userRatingCount+" ratings on Google Maps · Most relevant";
+        const link=(parent,name,url)=>{
+          const a=document.createElement("a");a.textContent=name;
+          if(/^https:\/\//i.test(url)){a.href=url;a.target="_blank";a.rel="noopener noreferrer";}
+          parent.append(a);
+        };
+        for(const r of (place.reviews||[]).filter(x=>x.text).slice(0,3)){
+          const card=document.createElement("article"),body=document.createElement("p");
+          link(card,r.authorAttribution?.displayName||"Google Maps user",r.authorAttribution?.uri);
+          body.textContent=r.text;
+          card.append(document.createElement("br"),r.rating+" / 5 · "+(r.relativePublishTimeDescription||""),body);
+          if(r.googleMapsURI)link(card,"View on Google Maps",r.googleMapsURI);
+          list.append(card);
+        }
+        for(const a of place.attributions||[])link(section,a.provider,a.providerURI);
+        list.hidden=!list.childElementCount;
+        read.hidden=true;
+      }catch{
+        status.textContent="Read customer reviews directly on Google Maps.";
+        read.hidden=true;
+      }
+    };
+  }
   window.BGReviews = { render, invalidateSettings: () => { settingsCache = null; settingsLoadedAt = 0; } };
 })();

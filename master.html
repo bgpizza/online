@@ -422,6 +422,9 @@
         </div>
       </header>
       <section class="analytics-report" aria-label="Website analytics report">
+        <div class="analytics-panel"><h3>Live orders · last 30 minutes</h3>
+        <div id="bgRecentOrders" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px"></div>
+        <small id="bgRecentNote">Waiting for order records…</small></div>
         <div class="analytics-controls">
           <label>Period <select id="bgAnalyticsDays"><option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
           <label>Breakdown <select id="bgAnalyticsDimension"><option value="deviceCategory">Device</option><option value="sessionSourceMedium">Traffic source</option><option value="newVsReturning">New / returning</option><option value="date">Date</option></select></label>
@@ -635,7 +638,7 @@
 <script defer src="master-growth.js?v=20261209-premium"></script>
 <script defer src="master-marketing.js?v=20261209-premium"></script>
 <script defer src="master-pwa.js?v=yellow-icon-v1"></script>
-<script defer src="master-analytics.js?v=behaviour-v1-bill1"></script>
+<script defer src="master-analytics.js?v=live-20261224"></script>
 <script defer src="master-insights.js?v=20261130-directory-bill1"></script>
 <script defer src="master-dashboard.js?v=20261130-pos-stock-bill1"></script>
 <dialog id="quickHours" aria-labelledby="hoursTitle">
