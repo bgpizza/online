@@ -1,5 +1,6 @@
 (async()=>{
  const {tr,ring}=BGUI;
+ const directionsURL=pin=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(pin.lat+','+pin.lon)+'&travelmode=driving';
  const state=document.querySelector('#state'),start=document.querySelector('#start'),stop=document.querySelector('#stop');
  const id=new URLSearchParams(location.search).get('job')||decodeURIComponent(location.hash.slice(1));
  const el=id=>document.getElementById(id);
@@ -296,6 +297,7 @@
        };
        if(call.length===10){quick(tr('Call','ফোন'),'tel:+91'+call);quick('WhatsApp','https://wa.me/91'+call)}
        if(item.stopData.pin){
+         quick(tr('Directions','দিকনির্দেশ'),directionsURL(item.stopData.pin));
          const nav=document.createElement('button');nav.type='button';nav.className='quick';
          nav.textContent=tr('Navigate','রাস্তা');
          nav.onclick=()=>{item.navigate=true;link.click()};
@@ -717,6 +719,7 @@
      launchNav=()=>openNavigation(map,eta,d,bar,mode);
      const nav=line('button',tr('Navigate','রাস্তা'),'route');
      nav.type='button';nav.onclick=launchNav;
+     route(tr('Directions ↗','দিকনির্দেশ ↗'),directionsURL(pin));
    }else{
      line('p',tr('No GPS pin available. Confirm the address by phone.','পিন নেই। ফোনে ঠিকানা যাচাই করুন।'),'note');
      if(d.address)route('Search address ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address+', India'));
@@ -730,7 +733,7 @@
      if(node.tagName==='SMALL'&&mapNode){node.remove();continue}
      if(node.matches('a.tel')&&!bar.querySelector('a.tel')){const phoneLine=document.createElement('p');phoneLine.textContent=node.textContent;details.append(phoneLine);node.textContent=tr('Call','ফোন');bar.append(node)}
      else if(node.matches('button.route'))bar.append(node);
-     else if(node.matches('a.route')){node.textContent=tr('Navigate','রাস্তা');bar.append(node)}
+     else if(node.matches('a.route')){bar.append(node)}
      else if(node.tagName==='H2'||node.matches('.eta'))sheet.append(node);
      else details.append(node)
    }
