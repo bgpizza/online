@@ -760,10 +760,13 @@ function cartStockMessage(line){
     const conflict = checkoutStockConflicts.get(id);
     if (conflict) return conflict;
   }
-  if(stockOrderLimit(line.id)<=0||stockVariantLimit(line.id,line.size)<=0)return "Out of stock";
-  if(productCartQty(line.id)>stockOrderLimit(line.id)||variantCartQuantity(line.id,line.size)>stockVariantLimit(line.id,line.size)){
-    return "Not enough stock · reduce quantity";
-  }
+  const productLimit = stockOrderLimit(line.id);
+  const variantLimit = stockVariantLimit(line.id,line.size);
+  if(productLimit<=0||variantLimit<=0)return "Out of stock · use − to remove this item";
+  const productExcess = productCartQty(line.id) - productLimit;
+  const variantExcess = variantCartQuantity(line.id,line.size) - variantLimit;
+  if(variantExcess>0)return "Reduce this size by "+variantExcess+" across your cart"+(productExcess>variantExcess?" · reduce this product by "+productExcess+" in total":"");
+  if(productExcess>0)return "Reduce this product by "+productExcess+" across your cart";
   if((line.extras||[]).some(extra=>!isInStock(extra.id)))return "Topping out of stock · remove it to continue";
   return "";
 }
